@@ -1,5 +1,6 @@
 """Local LLM backend — Gemini, Groq, OpenRouter, OpenAI, Claude or Ollama, selected by LLM_PROVIDER."""
 import re
+import threading
 import time
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -722,11 +723,30 @@ def _switch_to(provider: str, why: str) -> None:
           f"({current_model(provider)})", flush=True)
 
 
-def _next_provider(why: str) -> Optional[str]:
-    """Move to the first configured fallback, or None if there is none."""
+# Ranking asks for several chunks at once, so two of them can fail on the
+# same provider together. Only the first may move the run on.
+_switching = threading.Lock()
+
+
+def _next_provider(why: str, failed: Optional[str] = None) -> Optional[str]:
+    """Move to the first configured fallback, or None if there is none.
+
+    `failed` is the provider the caller was using. When another thread has
+    already moved the run past it, the answer is wherever the run is now --
+    without that, a second chunk failing on Gemini would mark the fallback
+    the first one had just switched to as failed as well.
+    """
+    with _switching:
+        now = _fallback_provider or current_provider()
+        if failed and failed != now and failed in _given_up:
+            return now
+        return _next_provider_locked(why, failed or now)
+
+
+def _next_provider_locked(why: str, failed: str) -> Optional[str]:
     # Never back to one this run already gave up on, or two failing free
     # tiers would hand the run back and forth for ever.
-    _given_up.add(_fallback_provider or current_provider())
+    _given_up.add(failed)
     # Someone who picked Ollama picked it to keep the transcript on this
     # computer. Handing the rest of the run to a cloud key saved for something
     # else breaks that without asking, and a tester saw it as the app
@@ -1004,7 +1024,7 @@ def call_local_llm(prompt: str) -> str:
             # OpenAI used to be the exception, so a bad OpenAI key ended runs
             # that Groq, set up right beside it, could have finished.
             label = PROVIDER_LABELS.get(provider, provider)
-            if not _next_provider(f"{label} failed ({_short_reason(e)})"):
+            if not _next_provider(f"{label} failed ({_short_reason(e)})", provider):
                 raise _final_error(provider, e) from e
             return call_local_llm(prompt)
     if provider != "gemini":
@@ -1014,7 +1034,7 @@ def call_local_llm(prompt: str) -> str:
         )
 
     if _gemini_spent_today():
-        if _next_provider("today's Gemini quota is already spent"):
+        if _next_provider("today's Gemini quota is already spent", "gemini"):
             return call_local_llm(prompt)
         raise DailyQuotaExceeded(
             "Gemini's free-tier daily quota is already used up for today. It "
@@ -1025,7 +1045,7 @@ def call_local_llm(prompt: str) -> str:
     try:
         return call_gemini_llm(prompt)
     except DailyQuotaExceeded:
-        if not _next_provider("Gemini's daily quota ran out"):
+        if not _next_provider("Gemini's daily quota ran out", "gemini"):
             raise
         return call_local_llm(prompt)
     except Exception as e:
@@ -1034,6 +1054,6 @@ def call_local_llm(prompt: str) -> str:
         # -- a bad key, a withdrawn model -- would fail on another provider
         # too, but failing over costs one request and losing the run costs
         # half an hour, so the trade is worth making either way.
-        if not _next_provider(f"Gemini kept failing ({str(e).splitlines()[0][:60]})"):
+        if not _next_provider(f"Gemini kept failing ({str(e).splitlines()[0][:60]})", "gemini"):
             raise _final_error("gemini", e) from e
         return call_local_llm(prompt)

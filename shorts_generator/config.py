@@ -350,3 +350,20 @@ def gemini_keys() -> list:
         if k and k not in keys:
             keys.append(k)
     return keys
+
+
+# How many ranking chunks of a long video go to the model at once. They are
+# independent requests, so a few at a time turns a dozen sequential waits
+# into four. Three stays well inside every free tier's per-minute allowance
+# (Gemini's smallest is 10 a minute, and one chunk takes 20-60s to answer).
+# Ollama is one at a time: it is this computer's own GPU, and asking it for
+# three answers at once only makes each of them three times slower.
+RANK_PARALLEL_DEFAULT = 3
+RANK_PARALLEL_RANGE = (1, 6)
+
+
+def rank_parallel() -> int:
+    if current_provider() == "ollama":
+        return 1
+    lo, hi = RANK_PARALLEL_RANGE
+    return _int_setting("RANK_PARALLEL", RANK_PARALLEL_DEFAULT, lo, hi)
