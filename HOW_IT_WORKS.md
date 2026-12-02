@@ -80,9 +80,13 @@ shows **frames from each winner to a vision model** so its title names what is
 actually on screen, then renders the winners with **ffmpeg + OpenCV** into 9:16
 video (following whoever is talking when two people share the shot), and edits
 each one: word-by-word **captions** burned in with libass,
-quiet pauses cut, punch-ins on emphasis, and a scorecard saying why it ranked
-where it did. Any clip can then be trimmed, re-captioned or re-framed by hand,
-each rendered again from the original download. Once clips are on YouTube, it
+quiet pauses cut, punch-ins on emphasis, music ducked under the voice and sound
+effects on the beats if asked, and a scorecard saying why it ranked where it
+did. The edit can be copied from an example Short the user likes. Any clip can
+then be trimmed, re-captioned, re-titled or re-framed by hand (the webcam
+marked by hand, for one clip or the whole run), each rendered again from the
+original download. Clips go to YouTube directly; TikTok and Instagram get a
+one-click kit and a reminder at the planned time. Once clips are on YouTube, it
 reads their view counts back, reports what is and is not working on the
 channel, and tunes the ranking on whatever survives a test against chance. It ships as a **FastAPI** backend behind a **vanilla-JS** single-page UI,
 wrapped in a native **pywebview** window and packaged by **PyInstaller** into a
@@ -771,6 +775,18 @@ and the declared duration has to cover that tail, because it is the bound the
 clamp measures against. Declaring `end - start` while carrying segments to
 `end + 60` meant every highlight found in that last minute was clamped to zero
 length and dropped, silently, on three of every four chunks.
+
+**Three chunks at a time.** The chunks are independent requests, so since
+v1.33.0 `get_highlights` sends `config.rank_parallel()` of them at once (3 by
+default, `RANK_PARALLEL` 1–6; always 1 on Ollama, where the "server" is this
+PC's own GPU and three answers at once are each three times slower). Three
+stays inside every free tier's per-minute allowance. Results are collected
+per chunk index and stitched back **in chunk order**, so the output is the
+same as the sequential version, and each finished chunk still goes to the
+checkpoint as soon as it lands, under a lock. The provider fallback had to
+change with it: two threads that hit the same spent quota must switch
+provider once, not twice, so `_next_provider(why, failed)` takes the provider
+that failed and does nothing if another thread has already moved past it.
 
 ### 6.6 Resumable checkpoints
 
@@ -1675,6 +1691,29 @@ Every step fails soft. No faster-whisper means no words, so no captions, cuts
 or punch-ins. An encode that fails keeps the plain render. `polish()` never
 raises into the run. What was done is recorded on the clip as `edit`.
 
+**Sound** (`sound.py`, since v1.33.0) is mixed in the same encode. Music
+comes from the profile's `music` folder; ClipMint ships none, because nothing
+it could ship would be safe from a claim. Each clip's track is picked by a
+CRC of its start and end, so a re-render gets the same one and neighbours
+mostly differ, and the name is kept on the clip as `music_track`. The track
+is looped, trimmed to the clip, brought to -16 LUFS with `loudnorm`, set to
+the chosen level and **ducked under the clip's own sound** with
+`sidechaincompress`, keyed by the voice. The duck is gentle on purpose
+(threshold 0.06, ratio 4): on a stream the game never stops, and the first,
+harder setting measured 8 to 19 dB of extra cut, which held the music under
+for the whole clip. Effects are planned on the new timeline
+(`plan_effects`): the creator's own files from the `sounds` folder when their
+name is said, then a boom on the peak, a whoosh just before each punch-in and
+a pop on each emoji, at most eight, 1.2s apart. The built-in three are made by
+ffmpeg's `anoisesrc` and `sine` sources, so nothing is downloaded. Everything
+meets in one `amix` with `normalize=0` and an `alimiter`. When only the sound
+changed, the picture is stream-copied, about a second a clip.
+
+**Titles by hand.** `overlay_text` and `overlay_mode` (`hook`, `title`,
+`off`) on a clip override what `analyse` would put across the top
+(`_apply_overlay`), and a clip with either runs the edit even when nothing
+else asked for it.
+
 ### 7.8 Why it ranked — `scorecard.py`
 
 Every clip already carried the numbers it was ranked on: `hook_score` and
@@ -1721,7 +1760,7 @@ produce:
 - **`asks`**: a mixed request as groups with their own counts,
   `[{"count": 2, "want": "funny moments"}, {"count": 2, "want": "moments that
   ask the viewer a question"}]`. Kept only with two or more groups (one group
-  is what the brief already says), capped at `MAX_CLIPS` (30) by trimming the last
+  is what the brief already says), capped at `MAX_CLIPS` (100) by trimming the last
   group, and `num_clips` becomes their sum.
 - **`reply`**: one sentence in the user's language saying what it will make,
   shown under the box like a chat answer.
@@ -1800,7 +1839,8 @@ LayoutSpec(
     webcam_corner="auto",          # or a corner the words named
     cam_panel_fraction=0.42,       # clamped 0.15–0.75
     face_zoom=5.0,                 # clamped 2.0–12.0
-    num_clips=10,                  # clamped 1–30 (MAX_CLIPS)
+    num_clips=10,                  # clamped 1–100 (MAX_CLIPS)
+    auto_clips=False,              # Auto: clips_for_length(), one per 4 minutes
     match_source_quality=True,
     time_ranges=[],                # [[start, end], …] → skips transcribe + rank
     clip_seconds=None,             # [min, max] → becomes a prompt instruction
@@ -2189,6 +2229,25 @@ Note `small` on CUDA beats `base` on CUDA. On a GPU the *more accurate* model is
 also the faster one, which matters because model size is the main defence
 against the hallucination described next.
 
+So since v1.33.0 the default is `small`, and the **beam** follows the device
+(`config.whisper_beam`): 5 on a GPU, where it is nearly free, 1 on a CPU,
+where 5 roughly doubles the time. On a three-minute clip on this laptop's CPU,
+`small` went from 68s at beam 5 to 21s at beam 1, and a side-by-side of the
+text changed no word. `LOCAL_WHISPER_BEAM` overrides it. An empty
+`LOCAL_WHISPER_MODEL=` in a `.env` now means the default instead of failing
+the caption pass.
+
+**The language it heard is kept.** When the first transcription detects the
+language itself (probability at least 0.6), it writes it beside the `.srt`
+cache as a `.lang` file, and a cached transcript reads it back. The job keeps
+it as `heard_language`. Each clip's caption pass (`words.py`) then listens in
+that language rather than guessing again from a few seconds of shouting, which
+is how a Spanish stream got Portuguese captions. `words.caption_model()` also
+picks a bigger model for non-English captions, `large-v3-turbo` on CUDA and
+`small` on a CPU, since `base` is weakest outside English;
+`CAPTION_WHISPER_MODEL` overrides it, and a model that fails to load falls
+back to the run's own.
+
 **Language pinning.** The spoken language defaults to `en` rather than
 auto-detect. Whisper re-decides the language on unclear audio, and on a game
 stream — music beds, effects, non-speech — it drifts and then generates fluent,
@@ -2200,7 +2259,7 @@ fallback in [§9](#9-seo-the-packaging-step)), then into the filename on disk.
 
 **Settings that matter:**
 
-- `beam_size=5`
+- `beam_size` 5 on a GPU, 1 on a CPU (above)
 - `condition_on_previous_text=False` — stops Whisper looping a hallucinated
   phrase forward through a long VOD. Note this limits *propagation* of a
   hallucination, not its *occurrence*; language pinning addresses the latter.
@@ -2439,6 +2498,16 @@ because a new span is new words.
 `PUT /api/jobs/{id}/clips/{file}/captions` shares the same `_rerender()`: same
 span, same edit, with the corrected words passed in, so nothing is transcribed
 again (§7.7).
+
+**Re-rendering in the background.** Marking the webcam or changing the words
+across the top does not hold the request open. `STORE.rerender_clips(job,
+files)` flags those clips `rerender` and queues the job in `clips` mode;
+`_execute_clips` renders exactly the flagged ones from the source, carrying
+over everything set by hand (`frame`, `caption_y`, `cam_mark`, `heard_words`,
+`caption_words`, `overlay_text`, `overlay_mode`, `music_track`), deletes the
+superseded file and clears the flag. A webcam marked "for every clip" is saved
+on `job.spec.cam_mark` and every other clip's own mark is cleared, so the
+run's mark wins for all of them.
 
 ### 11.8 Security posture
 
@@ -2817,10 +2886,51 @@ was), and clips from before this kept nothing. For those, `_frame_geometry`
 runs `locate_webcam` again over the clip's span, which takes a few seconds,
 once.
 
+**Marking the webcam.** The automatic search (`locate_webcam`) misses
+overlays with borders, odd sizes or a background that matches the game. The
+frame editor's second mode lets the box be drawn over the webcam itself.
+`framing.normalise_cam` stores it as fractions of the source (at least 3% each
+way), and `framing.cam_crop` turns it into the face panel's crop, padded out
+to the panel's aspect so the face is not stretched. A clip's own `cam_mark`
+wins over the run's.
+
 Captions set by hand are clamped to 25–88% of the height. The hook line sits
 across the top for the first seconds of every clip, and a caption dragged up
 there would sit on it. `Plan.caption_height()` is the one place autoedit asks
 where captions go, so the emoji move with them.
+
+### 12.7b Copying a look — `style_match.py`
+
+"Give it an example video to copy" turns into the settings the app already
+has, so nothing new is rendered differently and the result is visible on the
+switches. `POST /api/style/match` takes a link (downloaded at 720p into the
+upload folder's `examples`) or a path `/api/upload` returned; any other local
+path is refused, since this reads the file and sends frames of it to a model.
+`match()` measures what needs no model: the length, cuts from ffmpeg's
+`scene` score (above 0.32), words a minute and the share of silence from a
+Whisper word pass. A cut every 3 seconds or faster means punch-ins; 165+ words
+a minute or under 12% silence means pause cuts. Five frames at 768px then go
+to `call_vision_llm` with a JSON-only prompt listing the exact options
+(styles, fonts, positions, sizes), and `read_look` keeps only answers that
+name something this app has. If no provider can see, the measurements stand
+and `why_not` says so. The page applies the result to `editChoice`, skipping
+fields the prompt's words own, and keeps saved looks in `localStorage` per
+profile.
+
+### 12.7c Posting to TikTok and Instagram — `webapp/post_plan.py`
+
+Neither platform can be posted to from a desktop app: TikTok's Content Posting
+API forces `SELF_ONLY` until an app passes its audit, and Instagram's Graph API
+needs a Business account and a public URL to fetch the video from. So the
+Boost panel's two tabs end in a kit. **Post it** copies the caption with any
+hashtags it does not already contain (the page owns the clipboard), and
+`POST …/post-kit` selects the file in the file manager and opens the
+platform's upload page, looked up by name in `post_plan.PLATFORMS`, never sent.
+**Remind me** stores `{job, file, title, platform, at}` in
+`post_plan.json` in the settings folder; a daemon thread started at launch
+checks every 30 seconds and raises a desktop notification (`notify.send`) for
+anything due, marking it `told`. One that came due while the app was closed is
+raised at the next launch. Entries a week past their time are dropped.
 
 ### 12.8 Settings drawer
 
@@ -4396,6 +4506,9 @@ rather than guessing from what the button last did.
 | `GET /api/brand` · `GET`/`POST`/`DELETE /api/brand/logo` · `POST /api/brand/corner` | The channel's logo: whether there is one and its corner, the image itself, upload (PNG or JPEG by magic bytes, ≤ 5 MB), removal, and which corner |
 | `PUT /api/jobs/{id}/clips/{file}/captions` | Re-burn a clip's captions from corrected text: retimed onto the heard words, rendered again from the same span with the same edit |
 | `POST /api/settings/gemini-spares` | Replace the spare Gemini keys (one per line; empty removes them). Only their count is ever sent back |
+| `POST /api/settings/any-key` | File a pasted key by whose it is (`config.key_owner`): first Gemini key the main one, another a spare, any other provider's that provider's key. Returns the provider and `role` (`main` / `spare` / `fallback` / `replaced` / `already`), never the key. The failed-run card uses it before **Try again** |
+| `GET /api/sound` · `POST /api/sound/open` | What is in the profile's `music` and `sounds` folders, and opening one (`which`: `music` or `sounds`, never a path) |
+| `POST /api/style/match` | Watch an example (`source`: a link, or a path from `/api/upload`) and return the edit settings that copy it, the measurements, a summary and `clip_seconds` |
 | `GET`/`POST /api/profiles` · `POST /api/profiles/{id}/switch` · `PUT`/`DELETE /api/profiles/{id}` | Channel profiles: list and active, create (and switch to), switch, rename, remove. A switch waits for runs and uploads (409); removing one disconnects its YouTube first |
 | `POST /api/settings/pexels` | Store (or, empty, remove) the Pexels key B-roll is fetched with. Kept apart from the model keys: it chooses no provider |
 | `GET /api/settings` | Whether a key exists, which provider, where it came from, ffmpeg presence, available Gemini models with free-tier limits. **Never returns the key itself** |
@@ -4436,7 +4549,7 @@ rather than guessing from what the button last did.
 | `POST …/clips/{file}/trim` | Re-cut from source at new timestamps, optionally muted |
 | `GET …/clips/{file}/frame` | The frame editor's geometry: source and window size, which panel, where it sits, the webcam, the caption height |
 | `GET …/clips/{file}/still?t=` | One source frame from inside the clip's span, as JPEG, ≤960px wide |
-| `PUT …/clips/{file}/frame` | Place the window (`x`, `y` as 0-1 of its travel) and the captions (`caption_y`), or `auto` / `caption_auto` to hand them back; re-renders from source |
+| `PUT …/clips/{file}/frame` | Place the window (`x`, `y` as 0-1 of its travel) and the captions (`caption_y`), or `auto` / `caption_auto` to hand them back; or mark the webcam (`cam`, fractions of the source; `cam_all` for the whole run, `cam_auto` to search again). Re-renders from source, the rest of the run in the background |
 | `POST …/clips/{file}/save` | Copy out of the working folder into the save location |
 | `DELETE …/clips/{file}` | Delete the clip and its file |
 | `POST /api/jobs/{id}/continue` | Carry on a run the app never finished (distinct from `/resume`, which lifts a pause). **428** if no LLM key is set |
@@ -4446,6 +4559,9 @@ rather than guessing from what the button last did.
 | `POST /api/jobs/{id}/seo` | Write or rewrite upload metadata (`?force=true` to overwrite, `?only={file}` for one clip) |
 | `PUT …/clips/{file}/seo` | Save metadata the user typed — YouTube, Reels and TikTok fields — or a corrected `subject`; renames the mp4 to a new title |
 | `POST /api/jobs/{id}/reveal` | Show a clip in the file manager |
+| `PUT …/clips/{file}/text` | The words across the top: `mode` (`hook` / `title` / `off`) and `text`; re-renders in the background |
+| `POST /api/jobs/{id}/post-kit` | Show a clip's file and open TikTok's or Instagram's upload page (`platform`, looked up, never a URL) |
+| `GET /api/post-plan` · `POST /api/jobs/{id}/post-plan` · `DELETE /api/post-plan/{id}` | Planned TikTok and Instagram posts: list (optionally for one clip), add (`file`, `platform`, `at` with a zone), remove |
 
 ### Uploading to YouTube
 
