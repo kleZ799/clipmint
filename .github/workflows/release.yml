@@ -410,9 +410,13 @@ jobs:
           # answers with an error page instead of the file looks like success
           # -- that is what killed the v1.11.0 Linux build -- so every attempt
           # is tested as a zip before it counts, and fetched again if not.
+          # Two hosts, tried in turn: the first one rate-limited every request
+          # for the v1.32.0 build (HTTP 429), and one small site going quiet
+          # should not leave a release without its Mac download.
           fetch() {
-            name="$1"; url="$2"
+            name="$1"; primary="$2"; backup="$3"
             for attempt in 1 2 3 4 5; do
+              if [ $((attempt % 2)) -eq 1 ]; then url="$primary"; else url="$backup"; fi
               echo "downloading $url (attempt $attempt of 5)"
               # Bounded too: a stalled transfer is a failed attempt, not a
               # step that waits out the job's whole time limit.
@@ -424,7 +428,7 @@ jobs:
               echo "  not a usable archive"
               rm -f "$name.zip"
               if [ "$attempt" -eq 5 ]; then
-                echo "::error::could not download a working $name from $url after 5 attempts"
+                echo "::error::could not download a working $name from $primary or $backup"
                 exit 1
               fi
               sleep $((15 * attempt))
@@ -440,8 +444,8 @@ jobs:
             chmod +x "bin/$name"
             rm -rf "$name.zip" ffmpeg-tmp
           }
-          fetch ffmpeg  https://www.osxexperts.net/ffmpeg711arm.zip
-          fetch ffprobe https://www.osxexperts.net/ffprobe711arm.zip
+          fetch ffmpeg  https://www.osxexperts.net/ffmpeg711arm.zip                         https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip
+          fetch ffprobe https://www.osxexperts.net/ffprobe711arm.zip                         https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffprobe.zip
 
           # An x86_64 binary in an arm64 app is not a build failure, it is a
           # user needing Rosetta for a tool they were promised was included.
