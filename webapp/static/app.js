@@ -84,7 +84,7 @@ function fmtSize(b) {
 let toastTimer = null;
 function toast(msg, bad) {
   const t = $("toast");
-  t.textContent = msg;
+  t.textContent = window.I18N ? I18N.t(String(msg ?? "")) : msg;
   t.classList.toggle("bad", !!bad);
   t.classList.add("on");
   clearTimeout(toastTimer);
@@ -2885,7 +2885,7 @@ async function matchLook(source) {
   $("lookGo").disabled = true;
   $("lookResult").classList.add("hidden");
   const msg = $("lookMsg");
-  msg.textContent = "Watching it. This takes a minute or two: a link downloads first, then a model looks at it.";
+  msg.textContent = I18N.t("Watching it. This takes a minute or two: a link downloads first, then a model looks at it.");
   msg.classList.remove("hidden");
   try {
     lookFound = await api("/api/style/match", json("POST", { source }));
@@ -2897,7 +2897,7 @@ async function matchLook(source) {
   $("lookGo").disabled = false;
   const skipped = applyLook(lookFound.settings);
   msg.textContent = lookFound.looked
-    ? "Copied. The switches below now match it."
+    ? I18N.t("Copied. The switches below now match it.")
     : `Copied its pace and length. Its captions could not be read: ${lookFound.why_not || "no model that can see images is set up"}.`;
   $("lookSummary").textContent = lookFound.summary || "";
   $("lookList").innerHTML = Object.entries(lookFound.settings || {})
@@ -2926,7 +2926,7 @@ $("lookFileInput").onchange = async () => {
   if (!file) return;
   const fd = new FormData();
   fd.append("file", file);
-  $("lookMsg").textContent = "Reading the file…";
+  $("lookMsg").textContent = I18N.t("Reading the file…");
   $("lookMsg").classList.remove("hidden");
   try {
     const d = await api("/api/upload", { method: "POST", body: fd });
