@@ -2436,6 +2436,7 @@ body.player-on .player-body { transform: none; }
 .fb-strip .btn { flex: 0 0 auto; }
 @media (max-width: 640px) { .fb-strip-txt i { display: none; } }
 .follow-ico { color: var(--red); }
+.w-ask { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
 .follow-strip .ibtn { flex: 0 0 auto; }
 
 /* Its own row under the four profiles. The address has to stay readable --
