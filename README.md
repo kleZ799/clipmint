@@ -48,11 +48,15 @@ browser rather than in a window of its own.
 [![Released](https://img.shields.io/github/release-date/kleZ799/clipmint?style=flat-square&label=released&color=555)](https://github.com/kleZ799/clipmint/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/kleZ799/clipmint/total?style=flat-square&label=downloads&color=555)](https://github.com/kleZ799/clipmint/releases)
 
-**Built by [Parth Bhadana](https://github.com/kleZ799)**
-&nbsp;·&nbsp; [Website](https://klez799.github.io/clipmint/)
-&nbsp;·&nbsp; [YouTube](https://www.youtube.com/@ParthBhadana799)
-&nbsp;·&nbsp; [GitHub](https://github.com/kleZ799)
-&nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/parth-bhadana-530014202/)
+**Built by [Parth Bhadana](https://github.com/kleZ799).** I post builds, streams and
+what's coming next. If ClipMint saved you an evening, follow along:
+
+[![Subscribe on YouTube](https://img.shields.io/badge/Subscribe-@ParthBhadana799-ff0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@ParthBhadana799?sub_confirmation=1)
+[![Follow on GitHub](https://img.shields.io/github/followers/kleZ799?style=for-the-badge&logo=github&label=Follow&color=24292f)](https://github.com/kleZ799)
+[![Connect on LinkedIn](https://img.shields.io/badge/Connect-LinkedIn-0a66c2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/parth-bhadana-530014202/)
+[![Star ClipMint](https://img.shields.io/github/stars/kleZ799/clipmint?style=for-the-badge&logo=github&label=Star&color=f5c518)](https://github.com/kleZ799/clipmint)
+
+[Website](https://klez799.github.io/clipmint/)
 &nbsp;·&nbsp; [Discord](https://discord.gg/jnMrGbBz3m)
 &nbsp;·&nbsp; [Feedback](#feedback)
 &nbsp;·&nbsp; [Buy me a coffee](https://buymeacoffee.com/parthbhadana)
