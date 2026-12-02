@@ -156,6 +156,9 @@ class LayoutSpec:
     webcam_corner: str = AUTO_CORNER
     cam_panel_fraction: float = 0.42
     face_zoom: float = 5.0
+    # The webcam's rectangle in the source, marked by hand for the whole run
+    # (framing.normalise_cam), or None to find it automatically per clip.
+    cam_mark: Optional[Dict] = None
     # Ten by default: one run should hand back a full week's posting slate,
     # ranked, rather than three clips and another wait. Up to MAX_CLIPS on request.
     num_clips: int = 10
@@ -263,6 +266,8 @@ class LayoutSpec:
         self.cam_panel_fraction = max(0.15, min(0.75, float(self.cam_panel_fraction)))
         # Below 2x the crop is inside the face; above 12x the webcam is a speck.
         self.face_zoom = max(2.0, min(12.0, float(self.face_zoom)))
+        from . import framing
+        self.cam_mark = framing.normalise_cam(self.cam_mark)
         self.num_clips = max(1, min(MAX_CLIPS, int(self.num_clips)))
         self.content_kind = content_kinds.normalise(self.content_kind)
         self.layout_set = bool(self.layout_set)

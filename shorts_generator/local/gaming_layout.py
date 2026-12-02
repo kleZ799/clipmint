@@ -405,20 +405,30 @@ def render_stacked_clip(
     face_context_multiple: float = FACE_CONTEXT_MULTIPLE,
     log_label: str = "",
     frame: Optional[Dict] = None,
+    cam_mark: Optional[Dict] = None,
 ) -> Dict:
     """Cut [start, end] and render it as webcam-over-gameplay in one ffmpeg pass.
 
     `frame` is where someone put the gameplay window by hand (see framing.py):
     the webcam panel is still found automatically, and only the part of the
     game shown under it moves.
+
+    `cam_mark` is a webcam rectangle someone marked by hand
+    (framing.normalise_cam). It replaces the search entirely: the search
+    looks for a recurring face, and the clips it gets wrong are the ones
+    where the face it finds is not the streamer's.
     """
     src_w, src_h = _probe_dimensions(source_path)
     cam_h = int(out_h * cam_panel_fraction)
     cam_h -= cam_h % 2
     game_h = out_h - cam_h
-    cam = locate_webcam(source_path, start, end, corner=corner,
-                        face_context_multiple=face_context_multiple,
-                        panel_aspect=out_w / cam_h)
+    mark = framing.normalise_cam(cam_mark)
+    if mark:
+        cam = framing.cam_crop(mark, src_w, src_h, out_w / cam_h)
+    else:
+        cam = locate_webcam(source_path, start, end, corner=corner,
+                            face_context_multiple=face_context_multiple,
+                            panel_aspect=out_w / cam_h)
 
     # Said here, before the encode, rather than after it. Whether the webcam
     # was found decides which of the layouts below gets rendered, and that
@@ -426,7 +436,9 @@ def render_stacked_clip(
     # on the way out it vanishes precisely when it matters, leaving a log whose
     # plan line promises a stacked layout above a command that centre-crops.
     if log_label:
-        if cam and cam.get("full_frame"):
+        if cam and cam.get("marked"):
+            said = f"{cam['w']}x{cam['h']} at ({cam['x']},{cam['y']}), where it was marked by hand"
+        elif cam and cam.get("full_frame"):
             said = "fills the frame - following the face instead of stacking"
         elif cam:
             said = (f"{cam['w']}x{cam['h']} at ({cam['x']},{cam['y']}) from "
@@ -506,7 +518,10 @@ def render_stacked_highlights(
     cam_panel_fraction: float = CAM_PANEL_FRACTION,
     face_context_multiple: float = FACE_CONTEXT_MULTIPLE,
     name_prefix: str = "short",
+    cam_mark: Optional[Dict] = None,
 ) -> List[Dict]:
+    """`cam_mark` is the run's webcam, marked by hand; a clip's own mark
+    (its "cam_mark") wins over it."""
     out_dir = out_dir or LOCAL_OUTPUT_DIR
     os.makedirs(out_dir, exist_ok=True)
     results: List[Dict] = []
@@ -521,6 +536,7 @@ def render_stacked_highlights(
                 face_context_multiple=face_context_multiple,
                 log_label=f"[stack] {i}",
                 frame=h.get("frame"),
+                cam_mark=h.get("cam_mark") or cam_mark,
             )
             results.append({**h, "clip_url": out_path, "layout": info})
         except Exception as e:
