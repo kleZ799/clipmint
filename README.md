@@ -471,7 +471,7 @@ hand, so you can see and change every part of it. One click adds its length
 to the prompt, and **Save it** keeps the look by name, one click away next
 time.
 
-<img src="assets/screenshots/12-edit.png" alt="The Edit box under Render: Comic captions, then the Font row with Luckiest Guy chosen, green picked for the spoken word, Placement set to Middle, pauses cut and punch-ins ticked, emoji and B-roll off, and the logo on" width="880">
+<img src="assets/screenshots/12-edit.png" alt="The Edit box under Render: a box to paste a link and copy its look at the top, Comic captions, then the Font row with Luckiest Guy chosen, green picked for the spoken word, Placement set to Middle, Size at Medium, pauses cut and punch-ins ticked, emoji and B-roll off, and the logo on" width="880">
 
 **Whisper got a name wrong?** Open the clip and press **Captions**. Type the
 line as it should read and burn it in again. Words you keep stay exactly where
@@ -548,7 +548,7 @@ box.
 
 <img src="assets/screenshots/05-boost.png" alt="Boost on the top clip: a Worth a look scorecard with its reason, the five bars with their numbers, two notes and what the edit did, then what the clip is filed under and the title options, best first" width="880">
 
-<img src="assets/screenshots/07-reels.png" alt="Boost on the same clip, on the Instagram Reels tab: the caption with its character count, ready to copy" width="880">
+<img src="assets/screenshots/07-reels.png" alt="Boost on the same clip, on the Instagram Reels tab: caption options best first, hashtags, cover text and alt text, then Post it on Instagram, a time picker with Remind me then, and a link to schedule it in Meta Business Suite" width="880">
 
 ### Post it to your channel, now or on a schedule
 
@@ -602,7 +602,7 @@ ClipMint reads the views, likes and comments of every clip that's on your
 channel, including ones you uploaded yourself, which it finds by title. Then it
 says what the numbers show:
 
-<img src="assets/screenshots/16-performance.png" alt="How your Shorts did: 43 clips on YouTube with a median of 10 views, a finding marked Looks real that clips with a title the AI actually wrote got a median of 20 views against 4 for the rest, three more marked Looks real, one marked Worth watching, a line listing what has no clear link yet, and a note that the ranking now leans less on reaction words" width="880">
+<img src="assets/screenshots/16-performance.png" alt="How your Shorts did: 73 clips on YouTube with a median of 8 views, two findings marked Looks real (clips with a title the AI actually wrote got a median of 9 views against 4.5 for the rest), two marked Worth watching, a line listing what has no clear link yet, and a note that nothing is strong enough to move the ranking yet" width="880">
 
 - **Every pattern is tested against chance.** With a few dozen Shorts, most
   differences are noise, and the panel says so: a finding is marked **Looks
@@ -773,7 +773,7 @@ source in a few seconds, and stays put through any later trim or caption fix.
   every clip in this run** fixes the rest of the run in the background, so a
   webcam the search keeps missing only has to be found once.
 
-<img src="assets/screenshots/15-frame.png" alt="The clip player with the Frame panel open: the whole source picture with the part the Short shows boxed in red, a slider for which moment to look at, a note that the frame follows the face until you place it, and a Captions slider" width="880">
+<img src="assets/screenshots/15-frame.png" alt="The clip player with the Frame panel open on Move the picture, beside Mark the webcam: the whole source picture with the part the Short shows boxed in red, a slider for which moment to look at, a note that the frame follows the face until you place it, and a Captions slider" width="880">
 
 <img src="assets/screenshots/04-player-trim.png" alt="The clip player, its burned-in comic caption on screen, with the trim panel open showing in and out handles" width="880">
 
