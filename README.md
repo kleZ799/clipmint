@@ -149,6 +149,10 @@ frames never leave your computer. Settings lists the models you have pulled and
 says which can see frames; one that can (`qwen2.5vl:7b`, `gemma3`) checks each
 clip's opening shot too. Be realistic about it: a model that fits an 8 GB GPU
 picks clips less well than the cloud providers, and a long video takes a while.
+A run you start on Ollama stays on Ollama: it never hands your transcript to a
+cloud key you saved for something else. If Ollama fails, the run stops and
+**Try again** picks it up. If a small model answers "request too large", lower
+the piece size under **Settings → Long videos**.
 
 Got more than one Gemini key? Paste the spares under **Settings → Model**, one
 per line. Each Google project has its own free day, so when one key's runs out
@@ -398,7 +402,8 @@ Each clip's **hook line** goes across the top for its first couple of
 seconds, on a dark box in the same typeface: one short line that tells a
 stranger what they are about to see before the moment arrives. When the clip
 opens on a replay of its loudest moment, the line is on that too, so it is up
-from the very first frame.
+from the very first frame. Don't want it? Untick **Show the hook line over the
+first seconds**, or write *"no hook line"* in the prompt; the captions stay.
 
 Want the title on screen instead? Tick **Keep the clip's title across the top**
 under the edit, or write *"title at the top"* in the prompt, and the clip's
@@ -1081,7 +1086,7 @@ speaker. Everything that makes this a stream tool, and everything that makes it
 an application, is mine:**
 
 **The application** — none of this existed upstream
-- A **desktop app**: a FastAPI server on a free port, run from a background thread, behind a native WebView2 window. No browser, no address bar, no terminal.
+- A **desktop app**: a FastAPI server on a steady local port, run from a background thread, behind a native WebView2 window that keeps its settings between launches. No browser, no address bar, no terminal.
 - A **job runner** — queued work, one CPU-bound job at a time, progress streamed to the browser over SSE.
 - A **clip editor** — re-cut, mute, save or delete a finished clip without re-running the pipeline, and fix a misheard word in its captions.
 - **The edit after the cut** — burned-in word-by-word captions in four styles, ten fonts and any colours, pause and filler cuts that listen before they cut, punch-ins on emphasis, emoji, Pexels B-roll and a channel logo, in one encode per clip.
@@ -1589,7 +1594,7 @@ Local mode is what this repo is built around. API mode is inherited from upstrea
 
 ```mermaid
 flowchart TB
-    W[WebView2 window<br/>no browser, no address bar] -->|http| S[FastAPI<br/>127.0.0.1, free port]
+    W[WebView2 window<br/>no browser, no address bar] -->|http| S[FastAPI<br/>127.0.0.1, steady port]
     S -->|enqueue, return now| Q[Job queue<br/>one worker thread]
     Q --> P[pipeline<br/>download - transcribe - rank - render]
     P -.->|stdout parsed into stages| Q

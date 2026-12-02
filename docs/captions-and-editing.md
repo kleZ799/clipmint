@@ -105,6 +105,10 @@ arrives, and it never repeats the title. When the clip opens on a replay of its
 loudest moment, the line goes over the replay too, so it is on screen from the
 first frame. Turning captions **Off** turns the hook line off with them.
 
+Since v1.32.0 you can turn off just the hook line and keep the captions: untick
+**Show the hook line over the first seconds** under the edit, or write *"no hook
+line"* or *"remove the hook text"* in the prompt.
+
 ### A title across the top instead
 
 Since v1.29.0, ticking **Keep the clip's title across the top the whole time**
@@ -203,6 +207,7 @@ change it, change the words.
 | `add b-roll` / `no b-roll` | B-roll on or off |
 | `add my logo` / `no logo` | your logo on or off |
 | `title at the top`, `title card` / `no title on screen` | the clip's title across the top, all the way through, or not |
+| `no hook line`, `remove the hook text` | no hook line over the first seconds; captions stay |
 
 These combine with everything else the prompt understands: *"30 second clips,
 follow my face, comic captions, keep the pauses"*.

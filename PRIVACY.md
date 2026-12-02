@@ -1,6 +1,6 @@
 # ClipMint privacy policy
 
-_Last updated: 16 November 2026 (v1.31.0)_
+_Last updated: 3 December 2026 (v1.32.0)_
 
 ClipMint is a free, open-source desktop app that turns long videos into Shorts.
 It is made by Parth Bhadana. This policy covers the ClipMint app for Windows,
@@ -127,6 +127,9 @@ on macOS, `~/.config/ClipMint` on Linux) or beside your clips:
   Ollama, in the same settings file.
 - **Your Pexels key**, if you add one for B-roll, in the settings file. It
   stays until you remove it in Settings.
+- **The app window's own storage**, in a `webview` folder inside the settings
+  folder: your interface choices (theme, language, the edit boxes, the channel
+  profile) and the window's browser cache. It never leaves your computer.
 - **Your logo**, if you upload one, in the settings folder. It stays until
   you remove it in Settings.
 - **How busy a stream's chat was**, second by second, when the video you gave

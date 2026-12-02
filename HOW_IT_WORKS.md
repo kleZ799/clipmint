@@ -1623,6 +1623,13 @@ the exact slice `hook_open` will replay (its own `REPLAY_LEAD` and
 spec has the cold open on. Checked on a real clip with a 1.9s cold open: the
 line is up from 0 to 4.5s and gone at 4.8. Captions off means no hook line.
 
+**Turning it off** (`hook_line`, v1.32.0). A tester wanted captions without the
+hook and had no way to say so. `LayoutSpec.hook_line` (default on) is an edit
+field like the others: a box in the edit panel, or *"no hook line"* / *"remove
+the hook text"* in the prompt, where the words win. Off, `plan()` leaves
+`plan.hook` empty, so `hook_windows()` returns nothing and `build_ass()` writes
+no `Hook` line. A title asked for with `title_on_screen` still shows.
+
 **The title instead** (`title_on_screen`, v1.29.0). A tester wanted "a sort of
 title at the front" and the prompt had no way to ask. With it on, `plan()` puts
 the clip's SEO title in the hook's place (hashtags stripped), `hook_is_title`
@@ -3083,6 +3090,22 @@ A run also remembers every provider it has given up on (`_given_up`), so two
 free tiers that are both failing cannot hand the run back and forth for ever:
 each is tried once, then the real error surfaces.
 
+**A run on Ollama never leaves Ollama** (v1.32.0). People pick Ollama to keep
+the transcript on their own computer. A tester with a Groq key saved for other
+days saw a slow local model hand the rest of the run to Groq, which broke that
+promise without asking, and the switch read as the app changing provider by
+itself. So `_next_provider()` returns `None` when the chosen provider is
+`ollama`: the run stops with Ollama's own error and **Try again** resumes from
+the checkpoint. A request that runs out its 30 minutes says so, and suggests a
+smaller model, rather than reporting that Ollama isn't running.
+
+**Every Gemini call has a deadline** (v1.32.0). `google-genai` waits forever by
+default, so a connection that went quiet without dropping raised nothing and
+the retries never started: a one-hour video was still on one chunk a day later.
+`_gemini_client()` builds every client with a 10-minute `HttpOptions.timeout`
+(30 seconds for the settings page's probes), so a stall fails as a timeout and
+is retried like any other blip.
+
 **Every rung fails over the same way, and the last error says what came
 first.** Until v1.31.3 OpenAI was the exception: `call_local_llm()` called it
 bare, so a refused OpenAI key ended the run even with Groq set up beside it.
@@ -3461,6 +3484,19 @@ doesn't have.
 
 If pywebview is missing or the native window fails, it falls back to the default
 browser rather than failing: a working browser window beats no app at all.
+
+**Settings that survive a restart** (v1.32.0). The page keeps the theme, the
+language, the edit boxes, the channel profile and the upload choices in
+`localStorage`, and two things threw it away on every launch. pywebview's
+`start()` defaults to `private_mode=True`, which discards storage on exit, and
+`localStorage` belongs to an origin, port included, while the server took a new
+random port each launch. A tester reported "all settings completely reset every
+time". Now `start()` gets `private_mode=False` and `storage_path` set to
+`<settings folder>/webview`, and `_steady_port()` takes the first free port of
+`_STEADY_PORTS` (37211, 37212, 41711, 41712), below the dynamic range Windows
+reserves blocks of for Hyper-V, WSL2 and Docker, falling back to a random port
+only when all four are taken. Checked with two real launches: a value written
+in the first read back in the second.
 
 **Distribution note:** the `.exe` ships via GitHub Release. Pushing source
 changes nothing for people downloading the app, and the onedir and onefile builds
@@ -3855,8 +3891,8 @@ saying so rather than hiding it.
 `webbrowser`, in the user's real browser, never the app window: Google refuses
 sign-ins in embedded webviews. The redirect URI is this same local server,
 `http://127.0.0.1:{port}/api/youtube/callback`. Google allows any loopback port
-for a Desktop app client, so it survives the app picking a free port each
-launch.
+for a Desktop app client, so it survives the app landing on a fallback port
+when its usual one is taken.
 
 Two values guard the round trip:
 

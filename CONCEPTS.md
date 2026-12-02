@@ -1040,7 +1040,10 @@ when it changes. A **monotonic version counter** is a cheap, correct way to say
 The UI is HTML/CSS/JS in a native webview (`pywebview`), talking to `127.0.0.1`.
 You get browser rendering and devtools without shipping Electron. The tradeoffs
 — a bound port, a same-origin story, needing single-instance locking — are the
-cost.
+cost. The same-origin story bit in v1.32.0: `localStorage` is keyed by origin,
+port included, so a random port per launch (and pywebview's default private mode)
+silently wiped every saved setting. The fix is a steady port and a persistent
+webview profile.
 
 ### Server-Sent Events (SSE)
 
@@ -1252,7 +1255,9 @@ of something already known at the start, say so at the start.
 ### Provider fallback, and the ceiling on retrying
 
 Gemini (each spare key in turn) → Groq → OpenRouter → Ollama → OpenAI → Claude. A **fallback
-chain**, with usage accounting to know when to switch.
+chain**, with usage accounting to know when to switch. One exception: a run that
+*starts* on Ollama never falls over to the cloud, because the person chose Ollama
+to keep the transcript local, and a fallback must not break the reason for the choice.
 
 The idea worth carrying away: **retrying has a ceiling.** Exponential backoff
 handles a *blip*. It does nothing for a provider that is genuinely saturated —
