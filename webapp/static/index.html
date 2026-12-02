@@ -319,6 +319,26 @@ addEventListener("load", function () {
               <h3>Edit</h3>
               <span class="p-hint">Applied to every clip after it is cut</span>
             </div>
+            <div class="look-box" id="lookBox">
+              <span class="ar-label">Copy the look of a video you like</span>
+              <div class="look-row">
+                <input type="text" id="lookSrc" placeholder="Paste a link to a Short or a TikTok" aria-label="Link to an example video">
+                <button class="btn" id="lookGo">Copy its look</button>
+                <button class="linkish" id="lookFile">or choose a file</button>
+                <input type="file" id="lookFileInput" accept="video/*" hidden>
+              </div>
+              <p class="hint hidden" id="lookMsg"></p>
+              <div class="look-result hidden" id="lookResult">
+                <p class="look-summary" id="lookSummary"></p>
+                <ul class="look-list" id="lookList"></ul>
+                <div class="look-actions">
+                  <button class="btn" id="lookLength">Make my clips this long too</button>
+                  <input type="text" id="lookName" placeholder="Name this look" aria-label="Name this look" maxlength="40">
+                  <button class="btn" id="lookSave">Save it</button>
+                </div>
+              </div>
+              <div class="chipbar look-saved hidden" id="lookSaved"></div>
+            </div>
             <div class="ar-row">
               <span class="ar-label">Captions. Burned in, the spoken word lit up <em class="said hidden" data-said="captions">set by your words</em></span>
               <div class="chipbar capbar" id="capBar">

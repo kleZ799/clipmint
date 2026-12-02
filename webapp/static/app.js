@@ -2799,6 +2799,156 @@ for (const [field, id] of Object.entries(EDIT_BOXES)) {
   };
 }
 
+// ---------------------------------------------------------------- looks
+//
+// "Give it an example video to copy": the server watches one and answers
+// with edit settings (style_match.py). They go straight onto the controls
+// above -- the same switches a person would flip -- and a look worth keeping
+// is saved by name, per channel profile, and put back with one click.
+
+const LOOKS_KEY = PROFILE_ID === "main" ? "clipmint.looks" : `clipmint.looks.${PROFILE_ID}`;
+let lookFound = null;       // the last example's answer
+
+const LOOK_NAMES = {
+  captions: (v) => v === "off" ? "No captions" : `${v[0].toUpperCase()}${v.slice(1)} captions`,
+  caption_font: (v) => v ? `${(captionFonts[v] || {}).label || v} font` : "",
+  caption_color: (v) => v ? `Spoken word in #${v}` : "",
+  caption_text_color: (v) => v ? `Other words in #${v}` : "",
+  caption_position: (v) => `Captions at the ${v}`,
+  caption_size: (v) => ({ s: "Small captions", m: "Medium captions", l: "Large captions", xl: "Huge captions" })[v] || "",
+  punch_ins: (v) => v ? "Punch-ins on" : "No punch-ins",
+  cut_pauses: (v) => v ? "Pauses cut" : "Pauses kept",
+  emoji: (v) => v ? "Emoji on" : "No emoji",
+  title_on_screen: (v) => v ? "Title across the top" : "No title on top",
+};
+
+function loadLooks() {
+  try { return JSON.parse(localStorage.getItem(LOOKS_KEY) || "[]") || []; } catch (_) { return []; }
+}
+
+function saveLooks(list) {
+  try { localStorage.setItem(LOOKS_KEY, JSON.stringify(list)); } catch (_) { /* a nicety */ }
+}
+
+function applyLook(settings) {
+  const skipped = [];
+  for (const [k, v] of Object.entries(settings || {})) {
+    if (!(k in EDIT_DEFAULT) || typeof v !== typeof EDIT_DEFAULT[k]) continue;
+    if (editSaid.includes(k)) { skipped.push(k); continue; }
+    editChoice[k] = v;
+  }
+  saveEditChoice();
+  drawEdit();
+  refreshPreview();
+  return skipped;
+}
+
+function drawLooks() {
+  const list = loadLooks();
+  const bar = $("lookSaved");
+  bar.classList.toggle("hidden", !list.length);
+  bar.innerHTML = list.map((l, i) =>
+    `<button class="chip" data-look="${i}" title="${esc(l.summary || "")}">${esc(l.name)}<span class="x" data-drop="${i}" title="Remove">&times;</span></button>`
+  ).join("");
+}
+
+$("lookSaved").onclick = (ev) => {
+  const list = loadLooks();
+  const drop = ev.target.closest("[data-drop]");
+  if (drop) {
+    list.splice(Number(drop.dataset.drop), 1);
+    saveLooks(list);
+    drawLooks();
+    return;
+  }
+  const chip = ev.target.closest("[data-look]");
+  if (!chip) return;
+  const look = list[Number(chip.dataset.look)];
+  if (!look) return;
+  applyLook(look.settings);
+  if (look.clip_seconds) setLength(look.clip_seconds, false);
+  toast(`${look.name} is on`);
+};
+
+function setLength(seconds, say = true) {
+  const p = $("prompt");
+  // The prompt already names a length: that is the person's call.
+  if (/\b\d+\s*(?:s|sec|secs|seconds?)\b/i.test(p.value)) {
+    if (say) toast("Your prompt already sets a length.");
+    return;
+  }
+  p.value = `${p.value.trim()}${p.value.trim() ? ", " : ""}around ${seconds} seconds each`;
+  p.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+async function matchLook(source) {
+  $("lookGo").disabled = true;
+  $("lookResult").classList.add("hidden");
+  const msg = $("lookMsg");
+  msg.textContent = "Watching it. This takes a minute or two: a link downloads first, then a model looks at it.";
+  msg.classList.remove("hidden");
+  try {
+    lookFound = await api("/api/style/match", json("POST", { source }));
+  } catch (e) {
+    msg.textContent = e.message || "Could not watch that video.";
+    $("lookGo").disabled = false;
+    return;
+  }
+  $("lookGo").disabled = false;
+  const skipped = applyLook(lookFound.settings);
+  msg.textContent = lookFound.looked
+    ? "Copied. The switches below now match it."
+    : `Copied its pace and length. Its captions could not be read: ${lookFound.why_not || "no model that can see images is set up"}.`;
+  $("lookSummary").textContent = lookFound.summary || "";
+  $("lookList").innerHTML = Object.entries(lookFound.settings || {})
+    .map(([k, v]) => {
+      const name = LOOK_NAMES[k] ? LOOK_NAMES[k](v) : "";
+      if (!name) return "";
+      return `<li>${esc(name)}${skipped.includes(k) ? ` <em class="said">your words win</em>` : ""}</li>`;
+    }).join("");
+  const secs = lookFound.clip_seconds;
+  $("lookLength").classList.toggle("hidden", !secs);
+  $("lookLength").textContent = secs ? `Make my clips about ${secs}s too` : "";
+  $("lookName").value = "";
+  $("lookResult").classList.remove("hidden");
+}
+
+$("lookGo").onclick = () => {
+  const src = $("lookSrc").value.trim();
+  if (!src) { $("lookSrc").focus(); return; }
+  matchLook(src);
+};
+$("lookSrc").onkeydown = (ev) => { if (ev.key === "Enter") $("lookGo").click(); };
+$("lookFile").onclick = () => $("lookFileInput").click();
+$("lookFileInput").onchange = async () => {
+  const file = $("lookFileInput").files[0];
+  $("lookFileInput").value = "";
+  if (!file) return;
+  const fd = new FormData();
+  fd.append("file", file);
+  $("lookMsg").textContent = "Reading the file…";
+  $("lookMsg").classList.remove("hidden");
+  try {
+    const d = await api("/api/upload", { method: "POST", body: fd });
+    $("lookSrc").value = file.name;
+    matchLook(d.source);
+  } catch (e) {
+    $("lookMsg").textContent = e.message || "Could not read that file.";
+  }
+};
+$("lookLength").onclick = () => { if (lookFound && lookFound.clip_seconds) setLength(lookFound.clip_seconds); };
+$("lookSave").onclick = () => {
+  if (!lookFound) return;
+  const name = $("lookName").value.trim() || `Look ${loadLooks().length + 1}`;
+  const list = loadLooks().filter((l) => l.name !== name);
+  list.push({ name, settings: lookFound.settings, summary: lookFound.summary,
+              clip_seconds: lookFound.clip_seconds || null });
+  saveLooks(list);
+  drawLooks();
+  toast(`Saved as ${name}`);
+};
+drawLooks();
+
 $("musicLevelBar").onclick = (ev) => {
   const btn = ev.target.closest("[data-level]");
   if (btn) setCaptionLook("music_level", btn.dataset.level);

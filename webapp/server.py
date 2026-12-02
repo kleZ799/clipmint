@@ -664,6 +664,49 @@ async def delete_brand_logo() -> dict:
     return {"logo": False, "corner": brand.corner()}
 
 
+# --- copying the look of an example (shorts_generator/style_match.py) ----------
+
+class StyleRequest(BaseModel):
+    # A link to the example, or the path /api/upload returned for its file.
+    source: str
+
+
+@app.post("/api/style/match")
+async def match_style(req: StyleRequest) -> dict:
+    """Watch an example video and answer with the edit settings that copy it.
+
+    A local path is only accepted from the upload folder, where /api/upload
+    puts a chosen file: this reads the file and shows frames of it to a
+    model, so it must not be pointed at anything else on the machine.
+    """
+    from shorts_generator import style_match
+
+    source = (req.source or "").strip()
+    if not source:
+        raise HTTPException(400, "Paste a link to a video, or choose its file.")
+    if re.match(r"https?://", source, re.I):
+        pass
+    else:
+        try:
+            Path(source).resolve().relative_to(UPLOAD_DIR.resolve())
+        except ValueError:
+            raise HTTPException(400, "Paste a link to a video, or choose its file.")
+        if not Path(source).is_file():
+            raise HTTPException(404, "That file is gone. Choose it again.")
+
+    def work() -> dict:
+        path = style_match.fetch(source, str(UPLOAD_DIR / "examples"))
+        return style_match.match(path)
+
+    try:
+        return await asyncio.to_thread(work)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:  # noqa: BLE001 - a download or a decode, said plainly
+        first = (str(e).strip().splitlines() or [e.__class__.__name__])[-1][:200]
+        raise HTTPException(502, f"Could not watch that video: {first}")
+
+
 # --- music and sound effects (shorts_generator/sound.py) -----------------------
 
 def _sound_state() -> dict:

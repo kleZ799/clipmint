@@ -2684,6 +2684,18 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 .ed-head .p-hint { color: var(--text-3); font-size: 12px; margin-left: auto; }
 .edit-box .ar-row { margin-top: 0; }
 .edit-box .check { margin: 12px 0; }
+.look-box { margin: 4px 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.look-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.look-row input[type=text] { flex: 1 1 220px; min-width: 0; }
+.look-result { margin-top: 10px; }
+.look-summary { margin: 0 0 6px; color: var(--text); }
+.look-list { margin: 0 0 10px; padding-left: 18px; color: var(--text-2); font-size: 13px; }
+.look-list li { margin: 2px 0; }
+.look-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.look-actions input { flex: 1 1 140px; min-width: 0; }
+.look-saved { margin-top: 10px; }
+.look-saved .chip .x { margin-left: 6px; opacity: .6; }
+.look-saved .chip .x:hover { opacity: 1; }
 .sound-more { margin: -4px 0 12px 27px; }
 .sound-more .ar-row { margin-bottom: 6px; }
 .sound-more .hint { margin: 0; }
