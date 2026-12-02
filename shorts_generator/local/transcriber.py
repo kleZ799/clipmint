@@ -305,6 +305,7 @@ def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
     switch a stream's transcript into another language halfway through.
     """
     from faster_whisper import WhisperModel  # type: ignore
+    from ..config import whisper_beam
 
     partial = _partial_path(media_path)
     state = _load_partial(partial, total)
@@ -330,7 +331,7 @@ def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
                                      compute_type=compute_type)
             try:
                 segments_iter, info = model.transcribe(
-                    **dict(kwargs, audio=audio,
+                    **dict(kwargs, audio=audio, beam_size=whisper_beam(device),
                            language=kwargs.get("language") or state.get("language")))
                 out = []
                 for s in segments_iter:
@@ -402,12 +403,12 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
     compute_type = "float16" if device == "cuda" else "int8"
     print(f"[transcribe/local] faster-whisper model={LOCAL_WHISPER_MODEL} device={device}", flush=True)
 
-    from ..config import LOCAL_WHISPER_VAD_FILTER, LOCAL_WHISPER_VAD_PARAMETERS
+    from ..config import LOCAL_WHISPER_VAD_FILTER, LOCAL_WHISPER_VAD_PARAMETERS, whisper_beam
 
     transcribe_kwargs = {
         "audio": media_path,
         "language": language,
-        "beam_size": 5,
+        "beam_size": whisper_beam(device),
         "condition_on_previous_text": False,
     }
     if LOCAL_WHISPER_VAD_FILTER:
@@ -441,7 +442,8 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
         so the retry has to be able to redo the whole thing.
         """
         model = WhisperModel(LOCAL_WHISPER_MODEL, device=dev, compute_type=ct)
-        segments_iter, info = model.transcribe(**transcribe_kwargs)
+        segments_iter, info = model.transcribe(**dict(transcribe_kwargs,
+                                                      beam_size=whisper_beam(dev)))
         # The longest stage by far, and until now it said nothing at all
         # between "transcribing on the CPU" and its result -- half an hour of
         # an app that looks stuck. The segments arrive in order, so each one

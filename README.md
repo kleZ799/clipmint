@@ -1369,7 +1369,7 @@ Copy `.env.example` to `.env` and fill it in:
 LLM_PROVIDER=gemini
 GEMINI_API_KEY=your_key_here
 GEMINI_MODEL=gemini-3.6-flash
-LOCAL_WHISPER_MODEL=base
+LOCAL_WHISPER_MODEL=small
 LOCAL_WHISPER_DEVICE=auto
 LOCAL_OUTPUT_DIR=output
 LOCAL_OUTPUT_RESOLUTION=1080x1920
@@ -1570,7 +1570,7 @@ The knobs that change output quality most, in order:
 | `SCORE_THRESHOLD` | `shorts_generator/faces.py` | How sure YuNet must be to count a face, `0.7`. Raise it if a crop keeps catching faces in the game |
 | Provider | Settings | Gemini, Groq, OpenRouter, OpenAI, Claude, or Ollama on your own computer with no key. Add a **free Groq key** as a fallback so a busy Gemini cannot end a run, and spare Gemini keys to use in turn |
 | Channel profile | Settings | Which channel's sign-in, logo and edit choices are in use. Add one per channel |
-| `LOCAL_WHISPER_MODEL` | `.env` | `base` is plenty for ranking. `small` reads better and hallucinates less — and on a GPU it is *faster* than `base`, so use it if you have one |
+| `LOCAL_WHISPER_MODEL` | `.env` | `small` by default: it reads better and hallucinates less than `base`, and on a GPU it is *faster*. `base` still works on a slow CPU. `LOCAL_WHISPER_BEAM` sets how many guesses it weighs per word; empty means 5 on a GPU and 1 on a CPU, where 5 doubles the time |
 | Spoken language | Render panel | English by default. Pinning it is the fix for whisper inventing text in another language |
 | Interface language | Settings | English, Hindi, Spanish, Portuguese, French, German, Japanese, Russian |
 | Captions and the edit | Render panel, or the prompt | Caption style, font, colours and placement, pause cuts, punch-ins, emoji, B-roll, your logo and an on-screen title, per run. Remembered per profile |

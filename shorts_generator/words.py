@@ -122,11 +122,12 @@ def _listen(path: str, language: Optional[str], device: str) -> List[Dict]:
         _announced.add((name, language))
         print(f"[words] captions heard by the {name} model"
               + (f", in {language}" if language else ""), flush=True)
+    from .config import whisper_beam
     model = _load(device, name)
     segments, _info = model.transcribe(
         path,
         language=language,
-        beam_size=5,
+        beam_size=whisper_beam(device),
         word_timestamps=True,
         condition_on_previous_text=False,
     )
