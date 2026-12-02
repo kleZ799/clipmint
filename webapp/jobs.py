@@ -345,6 +345,9 @@ class Job:
     spec: LayoutSpec
     download_format: str = "best"
     language: Optional[str] = None
+    # The language Whisper heard in the source, when `language` was "auto".
+    # The clips' captions are written in it rather than each one guessing.
+    heard_language: Optional[str] = None
     status: str = "queued"          # queued | running | done | error
     stage: str = "queued"
     progress: float = 0.0
@@ -458,6 +461,7 @@ class Job:
             "source_path": self.source_path,
             "download_format": self.download_format,
             "language": self.language,
+            "heard_language": self.heard_language,
             "video_meta": self.video_meta,
             "subject": self.subject,
             "spec": self.spec.to_dict(),
@@ -881,6 +885,7 @@ class JobStore:
             spec=LayoutSpec.from_dict(manifest.get("spec")),
             download_format=str(manifest.get("download_format") or "best"),
             language=manifest.get("language"),
+            heard_language=manifest.get("heard_language"),
             status="interrupted" if unfinished else "done",
             stage=str(manifest.get("stage") or "queued") if unfinished else "done",
             progress=0.0 if unfinished else 1.0,
@@ -1095,7 +1100,8 @@ class JobStore:
         from shorts_generator.local.llm import call_local_llm
         from shorts_generator.render import render_highlights
 
-        extra = {"language": job.language, "kind": job_kind(job), "llm_fn": call_local_llm}
+        extra = {"language": caption_language(job), "kind": job_kind(job),
+                 "llm_fn": call_local_llm}
         shorts = render_highlights(source_path, top, job.spec, out_dir=job.out_dir, **extra)
         for attempt in range(2, CLIP_ATTEMPTS + 1):
             failed = [i for i, s in enumerate(shorts) if not s.get("clip_url")]
@@ -1279,6 +1285,13 @@ class JobStore:
                     "No speech found in this video — nothing to build clips from."
                 )
             transcript = _within_picture(source_path, transcript)
+            if transcript.get("language") and transcript["language"] != spoken:
+                with self._lock:
+                    job.heard_language = transcript["language"]
+                    job._version += 1
+                if spoken in ("", "auto"):
+                    print(f"[transcribe] heard {transcript['language']} - captions "
+                          f"will be written in it", flush=True)
             if job.spec.auto_clips:
                 from shorts_generator.layout_spec import clips_for_length
                 length = float(transcript.get("duration") or 0)
@@ -1503,6 +1516,20 @@ class JobStore:
         # Record the run next to its clips, so it is still here next launch.
         if ok:
             self._persist(job)
+
+
+def caption_language(job: Job) -> Optional[str]:
+    """The language the clips' captions are heard in.
+
+    The one the user pinned, or else the one Whisper heard across the whole
+    source. Never None when either is known: a clip left to auto-detect from
+    its own half-minute of audio guesses from game music and sound effects,
+    and a Spanish stream came back with clips captioned in Portuguese.
+    """
+    pinned = (job.language or "").strip().lower()
+    if pinned and pinned != "auto":
+        return pinned
+    return job.heard_language or None
 
 
 def job_kind(job: Job) -> str:

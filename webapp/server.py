@@ -30,7 +30,7 @@ from shorts_generator.layout_spec import (
     ASPECT_PRESETS, EDIT_FIELDS, LayoutSpec, parse_layout_prompt,
 )
 from . import notify, updater, youtube_stats
-from .jobs import STORE, clip_length, job_kind, regenerate_seo, rename_to_title
+from .jobs import STORE, caption_language, clip_length, job_kind, regenerate_seo, rename_to_title
 
 STATIC_DIR = Path(__file__).parent / "static"
 UPLOAD_DIR = Path("webapp_uploads")
@@ -1768,11 +1768,17 @@ async def _rerender(job, clip: dict, highlight: dict, mute: bool, what: str):
     # to one render of it: a trim or a caption fix afterwards keeps it.
     highlight.setdefault("frame", clip.get("frame"))
     highlight.setdefault("caption_y", clip.get("caption_y"))
+    highlight.setdefault("cam_mark", clip.get("cam_mark"))
+    highlight.setdefault("overlay_text", clip.get("overlay_text"))
+    highlight.setdefault("overlay_mode", clip.get("overlay_mode"))
+    # The hook line comes from the clip's packaging, so a clip re-rendered
+    # for any reason keeps the words it was written with.
+    highlight.setdefault("seo", clip.get("seo"))
 
     def _render():
         out = render_highlights(job.source_path, [highlight], job.spec,
                                 out_dir=job.out_dir, name_prefix=prefix,
-                                language=job.language, kind=job_kind(job),
+                                language=caption_language(job), kind=job_kind(job),
                                 llm_fn=call_local_llm)
         return out[0] if out else {}
 

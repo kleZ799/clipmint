@@ -155,7 +155,34 @@ def _write_srt_cache(media_path: str, transcript: Dict) -> Path:
         lines.append("")
 
     cache_path.write_text("\n".join(lines), encoding="utf-8")
+    _write_language(cache_path, transcript.get("language"))
     return cache_path
+
+
+def _language_path(cache_path: Path) -> Path:
+    return cache_path.with_suffix(".lang")
+
+
+def _write_language(cache_path: Path, language: Optional[str]) -> None:
+    """Keep the language Whisper heard beside the .srt it came from.
+
+    An .srt has nowhere to say it, and the captions need it: left to guess
+    from thirty seconds of game audio, each clip can come back in a language
+    the stream was never in. A note beside the cache survives a reuse.
+    """
+    try:
+        if language:
+            _language_path(cache_path).write_text(str(language), encoding="utf-8")
+    except OSError:
+        pass        # costs the captions a guess, not the run
+
+
+def _read_language(cache_path: Path) -> Optional[str]:
+    try:
+        v = _language_path(cache_path).read_text(encoding="utf-8").strip().lower()
+        return v if re.fullmatch(r"[a-z]{2,3}(?:-[a-z]+)?", v) else None
+    except OSError:
+        return None
 
 
 def _load_srt_cache(cache_path: Path) -> Dict:
@@ -336,7 +363,8 @@ def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
             pass    # costs the resume, not the run
 
     segments = [seg for i in range(count) for seg in done.get(str(i), [])]
-    return {"duration": total, "segments": segments}
+    return {"duration": total, "segments": segments,
+            "language": kwargs.get("language") or state.get("language")}
 
 
 def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
@@ -358,6 +386,7 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
                     f"{cached['duration']:.0f}s of audio",
                     flush=True,
                 )
+                cached["language"] = language or _read_language(cache_path)
                 return cached
 
     try:
@@ -456,7 +485,10 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
 
     duration = float(getattr(info, "duration", 0.0)) or (segments[-1]["end"] if segments else 0.0)
     print(f"[transcribe/local] {len(segments)} segments, {duration:.0f}s of audio", flush=True)
-    transcript = {"duration": duration, "segments": segments}
+    heard = language or (getattr(info, "language", None)
+                         if float(getattr(info, "language_probability", 0) or 0) >= 0.6
+                         else None)
+    transcript = {"duration": duration, "segments": segments, "language": heard}
     cache_path = _write_srt_cache(media_path, transcript)
     print(f"[transcribe/local] wrote cache: {cache_path}", flush=True)
     return transcript
