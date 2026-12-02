@@ -1107,6 +1107,9 @@ async def reveal_clip(job_id: str, req: ShowRequest) -> dict:
 EXTERNAL_LINKS = {
     "upload": "https://www.youtube.com/upload",
     "author-youtube": "https://www.youtube.com/@ParthBhadana799",
+    # The follow strip's button: the same channel with YouTube's subscribe
+    # prompt already open, one click from done.
+    "author-subscribe": "https://www.youtube.com/@ParthBhadana799?sub_confirmation=1",
     "author-github": "https://github.com/kleZ799",
     "author-linkedin": "https://www.linkedin.com/in/parth-bhadana-530014202/",
     "author-discord": "https://discord.gg/jnMrGbBz3m",

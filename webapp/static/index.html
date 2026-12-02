@@ -459,6 +459,17 @@ addEventListener("load", function () {
         <button class="ibtn sm" id="fbStripX" title="Hide for a week"><svg><use href="#i-close"/></svg></button>
       </div>
 
+      <!-- Asked once the app has earned it; see the follow block in app.js. -->
+      <div class="fb-strip follow-strip hidden" id="followStrip">
+        <span class="fb-strip-ico follow-ico"><svg><use href="#i-yt"/></svg></span>
+        <span class="fb-strip-txt"><b>Liked these? I'm Parth, I make ClipMint.</b>
+          <i>I post builds, streams and what's coming next. Follow along.</i></span>
+        <button class="btn primary sm" data-open="author-subscribe" data-follow>Subscribe</button>
+        <button class="ibtn sm" data-open="author-github" data-follow title="GitHub — kleZ799"><svg><use href="#i-github"/></svg></button>
+        <button class="ibtn sm" data-open="author-linkedin" data-follow title="LinkedIn — Parth Bhadana"><svg><use href="#i-linkedin"/></svg></button>
+        <button class="ibtn sm" id="followStripX" title="Hide for a month"><svg><use href="#i-close"/></svg></button>
+      </div>
+
       <!-- what the channel's own view counts say; see webapp/youtube_stats.py -->
       <div class="perf hidden" id="perf">
         <div class="perf-head">

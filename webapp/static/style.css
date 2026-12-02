@@ -2435,6 +2435,8 @@ body.player-on .player-body { transform: none; }
 .fb-strip-txt i { font-style: normal; font-size: 12px; color: var(--text-3); }
 .fb-strip .btn { flex: 0 0 auto; }
 @media (max-width: 640px) { .fb-strip-txt i { display: none; } }
+.follow-ico { color: var(--red); }
+.follow-strip .ibtn { flex: 0 0 auto; }
 
 /* Its own row under the four profiles. The address has to stay readable --
    truncating a contact address to "parthbhadana57@gm..." makes it useless --

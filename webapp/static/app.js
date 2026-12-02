@@ -1967,6 +1967,7 @@ function feedbackCountRun() {
   if (!s.done && FB_ASK_AT.includes(s.runs)) feedbackDue = true;
   fbSave(s);
   showFeedbackStrip();
+  showFollowStrip();
 }
 // Called when the player closes: the moment to ask, if it is due.
 function feedbackMaybeAsk() {
@@ -1997,6 +1998,54 @@ $("fbStripX").onclick = () => {
   showFeedbackStrip();
 };
 showFeedbackStrip();
+
+// ---------------------------------------------------------------- follow
+//
+// Thousands of downloads, a couple of dozen followers: the links lived in the
+// masthead, where nobody looks while clips are coming out. This asks in the
+// one place people are already happy, above clips they just made, and only
+// from the second run that made clips, so it never greets someone the app has
+// not yet worked for. Never beside the feedback strip: one ask at a time, and
+// feedback comes first. Any follow button ends it for good; the x hides it for
+// a month. It never touches the clips or what gets uploaded.
+
+const FOLLOW_KEY = "clipmint.follow";
+const FOLLOW_AFTER_RUNS = 2;
+const FOLLOW_SNOOZE_MS = 30 * 24 * 3600e3;
+
+function followState() {
+  try { return JSON.parse(localStorage.getItem(FOLLOW_KEY) || "{}") || {}; }
+  catch (_) { return {}; }
+}
+function followSave(s) {
+  try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(s)); } catch (_) { /* a nicety */ }
+}
+function showFollowStrip() {
+  const s = followState();
+  const ran = fbState().runs || 0;
+  const on = ran >= FOLLOW_AFTER_RUNS && !s.done
+    && !(s.snoozed && Date.now() - s.snoozed < FOLLOW_SNOOZE_MS)
+    && $("fbStrip").classList.contains("hidden");
+  $("followStrip").classList.toggle("hidden", !on);
+}
+$("followStrip").querySelectorAll("[data-follow]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const s = followState();
+    s.done = true;
+    followSave(s);
+    showFollowStrip();
+    toast(I18N.t("Opened in your browser. Thank you!"));
+  });
+});
+$("followStripX").onclick = () => {
+  const s = followState();
+  s.snoozed = Date.now();
+  followSave(s);
+  showFollowStrip();
+};
+// Follows the feedback strip wherever it changes, so the two never show at once.
+new MutationObserver(showFollowStrip).observe($("fbStrip"), { attributes: true, attributeFilter: ["class"] });
+showFollowStrip();
 
 // Copied rather than handed to a mail client: plenty of Windows installs have
 // no default mail app, and a mailto: that opens nothing looks like a dead
