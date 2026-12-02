@@ -93,6 +93,9 @@ class EditChoice(BaseModel):
     broll: Optional[bool] = None
     title_on_screen: Optional[bool] = None
     hook_line: Optional[bool] = None
+    music: Optional[bool] = None
+    music_level: Optional[str] = None
+    sfx: Optional[bool] = None
 
 
 class CountChoice(BaseModel):
@@ -659,6 +662,44 @@ async def delete_brand_logo() -> dict:
     from shorts_generator import brand
     await asyncio.to_thread(brand.remove_logo)
     return {"logo": False, "corner": brand.corner()}
+
+
+# --- music and sound effects (shorts_generator/sound.py) -----------------------
+
+def _sound_state() -> dict:
+    from shorts_generator import sound
+    return {"music": [p.name for p in sound.tracks()],
+            "sounds": sorted(k for k in sound.sounds() if k not in sound.BUILTIN),
+            "replaced": sorted(k for k in sound.sounds() if k in sound.BUILTIN),
+            "music_folder": str(sound.music_folder()),
+            "sounds_folder": str(sound.sounds_folder())}
+
+
+@app.get("/api/sound")
+async def get_sound() -> dict:
+    """What is in the channel's music and sounds folders."""
+    return await asyncio.to_thread(_sound_state)
+
+
+class SoundFolderRequest(BaseModel):
+    which: str = "music"
+
+
+@app.post("/api/sound/open")
+async def open_sound_folder(req: SoundFolderRequest) -> dict:
+    """Open the music or sounds folder, so files can be dropped into it.
+
+    Only these two folders: the name picks one, no path is received.
+    """
+    from shorts_generator import sound
+    if req.which not in ("music", "sounds"):
+        raise HTTPException(400, "Unknown folder.")
+    folder = sound.music_folder() if req.which == "music" else sound.sounds_folder()
+    try:
+        await asyncio.to_thread(_open_in_file_manager, folder)
+    except Exception as e:
+        raise HTTPException(500, f"Could not open the folder: {e}")
+    return await asyncio.to_thread(_sound_state)
 
 
 class BrandCornerRequest(BaseModel):
@@ -1771,6 +1812,7 @@ async def _rerender(job, clip: dict, highlight: dict, mute: bool, what: str):
     highlight.setdefault("cam_mark", clip.get("cam_mark"))
     highlight.setdefault("overlay_text", clip.get("overlay_text"))
     highlight.setdefault("overlay_mode", clip.get("overlay_mode"))
+    highlight.setdefault("music_track", clip.get("music_track"))
     # The hook line comes from the clip's packaging, so a clip re-rendered
     # for any reason keeps the words it was written with.
     highlight.setdefault("seo", clip.get("seo"))
@@ -1864,6 +1906,7 @@ async def fix_captions(job_id: str, filename: str, req: CaptionFixRequest) -> di
                                  "end_time": clip["end_time"]}),
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
         "caption_words": words,
         "framing": framing.summary(result.get("layout")),
     })
@@ -1911,6 +1954,7 @@ async def trim_clip(job_id: str, filename: str, req: TrimRequest) -> dict:
         "duration": clip_length({**result, "start_time": start, "end_time": end}),
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
         # A new span is new words: whatever was heard and corrected before
         # belongs to the old one.
         "heard_words": result.get("heard_words"),
@@ -2142,6 +2186,7 @@ async def set_frame(job_id: str, filename: str, req: FrameRequest) -> dict:
                                  "end_time": clip["end_time"]}),
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
         "frame": frame,
         "caption_y": cap_y,
         "cam_mark": cam_mark,
@@ -2216,6 +2261,7 @@ async def set_overlay(job_id: str, filename: str, req: OverlayRequest) -> dict:
                                  "end_time": clip["end_time"]}),
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
         "overlay_text": text,
         "overlay_mode": mode,
         "framing": framing.summary(result.get("layout")),

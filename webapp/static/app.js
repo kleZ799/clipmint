@@ -2633,10 +2633,11 @@ const EDIT_DEFAULT = { captions: "bold", caption_font: "", caption_color: "",
                        caption_text_color: "", caption_position: "auto", caption_size: "m",
                        cut_pauses: true, punch_ins: true,
                        emoji: false, broll: false, logo: true, title_on_screen: false,
-                       hook_line: true };
+                       hook_line: true, music: false, music_level: "medium", sfx: false };
 const EDIT_BOXES = { cut_pauses: "edPauses", punch_ins: "edPunch",
                      emoji: "edEmoji", broll: "edBroll", logo: "edLogo",
-                     title_on_screen: "edTitle", hook_line: "edHook" };
+                     title_on_screen: "edTitle", hook_line: "edHook",
+                     music: "edMusic", sfx: "edSfx" };
 let editChoice = loadEditChoice();   // what the controls were set to
 let editSaid = [];                   // the fields the prompt's words decided
 let pexelsReady = false;             // whether a Pexels key is on file
@@ -2689,6 +2690,11 @@ function drawEdit(shown) {
     }
   }
   for (const [k, id] of Object.entries(EDIT_BOXES)) $(id).checked = !!e[k];
+  for (const b of $("musicLevelBar").querySelectorAll("[data-level]")) {
+    b.classList.toggle("on", b.dataset.level === (e.music_level || "medium"));
+  }
+  $("musicMore").classList.toggle("hidden", !e.music);
+  $("sfxMore").classList.toggle("hidden", !e.sfx);
   document.querySelectorAll("[data-said]").forEach((el) =>
     el.classList.toggle("hidden", !editSaid.includes(el.dataset.said)));
   drawBrollHint();
@@ -2792,6 +2798,40 @@ for (const [field, id] of Object.entries(EDIT_BOXES)) {
     refreshPreview();
   };
 }
+
+$("musicLevelBar").onclick = (ev) => {
+  const btn = ev.target.closest("[data-level]");
+  if (btn) setCaptionLook("music_level", btn.dataset.level);
+};
+
+// What is in the music and sounds folders. Read again whenever the window
+// comes back into focus: the files are added in Explorer or Finder, outside
+// the app, and the count should be right when the person returns.
+let soundState = { music: [], sounds: [] };
+
+function drawSound() {
+  $("musicCount").textContent = String((soundState.music || []).length);
+  $("sfxCount").textContent = String((soundState.sounds || []).length);
+  $("musicCount").title = (soundState.music || []).join("\n");
+  $("sfxCount").title = (soundState.sounds || []).join("\n");
+}
+
+async function loadSound() {
+  try { soundState = await api("/api/sound"); } catch (_) { return; }
+  drawSound();
+}
+
+async function openSoundFolder(which) {
+  try {
+    soundState = await api("/api/sound/open", json("POST", { which }));
+    drawSound();
+  } catch (e) { toast(e.message || "Could not open the folder."); }
+}
+
+$("musicOpen").onclick = () => openSoundFolder("music");
+$("sfxOpen").onclick = () => openSoundFolder("sounds");
+window.addEventListener("focus", loadSound);
+loadSound();
 
 $("brollKey").onclick = () => {
   openDrawer();

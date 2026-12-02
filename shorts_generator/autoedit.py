@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
-from . import accel, captions, framing, proc
+from . import accel, captions, framing, proc, sound
 from .bundled import asset_dir
 
 Span = Tuple[float, float]
@@ -146,16 +146,23 @@ class Options:
     title_on_screen: bool = False
     # The hook line over the first seconds; off leaves the captions alone.
     hook_line: bool = True
+    # A track from the music folder under the clip, and how loud (sound.py).
+    music: bool = False
+    music_level: str = "medium"
+    # Whoosh, pop and boom on the edit's beats, and the creator's own sounds
+    # when their names are said.
+    sfx: bool = False
 
     @property
     def needs_words(self) -> bool:
         """Whether anything asked for depends on what is said."""
         return (self.captions != captions.OFF or self.cut_pauses or self.punch_ins
-                or self.emoji or self.broll)
+                or self.emoji or self.broll or self.sfx)
 
     @property
     def anything(self) -> bool:
-        return self.needs_words or bool(self.logo) or self.title_on_screen
+        return (self.needs_words or bool(self.logo) or self.title_on_screen
+                or self.music)
 
 
 def options_from_spec(spec, kind: Optional[str] = None) -> Options:
@@ -172,6 +179,11 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
         print("[broll] skipped - add a free Pexels key in Settings to use B-roll",
               flush=True)
         wants_broll = False
+    wants_music = bool(getattr(spec, "music", False))
+    if wants_music and not sound.tracks():
+        print(f"[music] skipped - the music folder is empty. Put tracks you have the "
+              f"rights to in {sound.music_folder()}", flush=True)
+        wants_music = False
     return Options(
         captions=captions.normalise(getattr(spec, "captions", captions.OFF)),
         caption_font=captions.normalise_font(getattr(spec, "caption_font", "")),
@@ -193,6 +205,9 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
         hook_replay=bool(getattr(spec, "hook_replay", False)),
         title_on_screen=bool(getattr(spec, "title_on_screen", False)),
         hook_line=bool(getattr(spec, "hook_line", True)),
+        music=wants_music,
+        music_level=sound.normalise_level(getattr(spec, "music_level", "medium")),
+        sfx=bool(getattr(spec, "sfx", False)),
     )
 
 
@@ -226,6 +241,9 @@ class Plan:
     # Where someone moved the captions to, as a fraction of the frame's
     # height (framing.caption_y), or None for the layout's own place.
     caption_y: Optional[float] = None
+    # The music under the clip (a path), and the effects: (seconds, name).
+    music: Optional[str] = None
+    effects: List[Tuple[float, str]] = field(default_factory=list)
 
     def caption_height(self, opts: "Options") -> float:
         """Where the middle of the caption goes, as a fraction of the height."""
@@ -611,6 +629,18 @@ def analyse(path: str, highlight: Dict, opts: Options,
         plan.zooms = plan_punch_ins(plan.words, new_duration, plan.keeps, opts.layout)
     if opts.emoji and plan.words:
         plan.emoji = plan_emoji(plan.words, new_duration)
+    if opts.music:
+        track = sound.pick_track(highlight)
+        plan.music = str(track) if track else None
+    if opts.sfx:
+        peak = plan.peak
+        if peak is None:
+            hp, start = highlight.get("hook_peak"), highlight.get("start_time")
+            if hp is not None and start is not None and 0 <= float(hp) - float(start) <= duration:
+                at = float(hp) - float(start)
+                peak = remap(at, plan.keeps) if plan.cut else at
+        plan.effects = sound.plan_effects(plan.words, plan.zooms, _PUNCH_ZOOM, plan.emoji,
+                                          peak, new_duration, builtin=True)
     return plan
 
 
@@ -654,8 +684,11 @@ def _between(spans) -> str:
 
 def build_filter(plan: Plan, opts: Options, ass_name: Optional[str],
                  fonts_dir: Optional[str], first_extra_input: int = 1
-                 ) -> Tuple[str, List[List[str]], bool, str]:
-    """The filtergraph for a plan: (graph, extra inputs, audio cut, video pad).
+                 ) -> Tuple[str, List[List[str]], Optional[str], str]:
+    """The filtergraph for a plan: (graph, extra inputs, audio pad, video pad).
+
+    The audio pad is None when the clip's own sound goes through untouched,
+    and the video pad is "0:v" when the picture does.
 
     Extra inputs are argument lists ([-t, 3, -i, path]) in input order,
     starting at input index `first_extra_input`. The graph is "" when the
@@ -791,9 +824,14 @@ def build_filter(plan: Plan, opts: Options, ass_name: Optional[str],
         chains.append(f"[{cur}]{opt}[{out}]")
         cur = out
 
-    if cur == "0:v":
-        return "", inputs, audio_cut, cur
-    return ";".join(chains), inputs, audio_cut, cur
+    voice = ("acut" if audio_cut else "0:a") if plan.has_audio else None
+    mixed, idx = sound.mix(chains, inputs, idx, voice, plan.new_duration,
+                           Path(plan.music) if plan.music else None,
+                           sound.level(opts.music_level), plan.effects)
+    audio = mixed or ("acut" if audio_cut else None)
+    if cur == "0:v" and audio is None:
+        return "", inputs, None, cur
+    return ";".join(chains), inputs, audio, cur
 
 
 def brand_size() -> float:
@@ -861,7 +899,7 @@ def render(plan: Plan, opts: Options) -> Dict:
                 if captions.copy_font(style, Path(work) / "fonts", opts.caption_font):
                     fonts = "fonts"
 
-        graph, extra, audio_cut, video = build_filter(plan, opts, ass_name, fonts)
+        graph, extra, audio_pad, video = build_filter(plan, opts, ass_name, fonts)
         if not graph:
             return {}
 
@@ -870,8 +908,8 @@ def render(plan: Plan, opts: Options) -> Dict:
         src = os.path.abspath(plan.path)
         root, ext = os.path.splitext(src)
         tmp = f"{root}.edit{ext or '.mp4'}"
-        if plan.has_audio and audio_cut:
-            audio = ["-map", "[acut]", "-c:a", "aac", "-b:a", "160k"]
+        if audio_pad:
+            audio = ["-map", f"[{audio_pad}]", "-c:a", "aac", "-b:a", "160k"]
         elif plan.has_audio:
             audio = ["-map", "0:a:0", "-c:a", "copy"]
         else:
@@ -881,7 +919,9 @@ def render(plan: Plan, opts: Options) -> Dict:
             cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", src]
             for args in extra:
                 cmd += args
-            return cmd + ["-filter_complex", graph, "-map", f"[{video}]", *audio, *enc,
+            # Sound alone changed: the picture is copied, not encoded again.
+            pic = ["-map", "0:v:0", "-c:v", "copy"] if video == "0:v" else ["-map", f"[{video}]", *enc]
+            return cmd + ["-filter_complex", graph, *pic, *audio,
                           "-movflags", "+faststart", tmp]
 
         try:
@@ -908,6 +948,8 @@ def render(plan: Plan, opts: Options) -> Dict:
         "broll": [b["query"] for b in plan.broll],
         "keeps": [[a, b] for a, b in plan.keeps] if plan.cut else None,
         "logo": bool(opts.logo),
+        "music": os.path.basename(plan.music) if plan.music else None,
+        "sounds": [name for _, name in plan.effects],
     }
 
 
@@ -977,6 +1019,11 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
             bits.append("B-roll: " + ", ".join(info["broll"]))
         if info["logo"]:
             bits.append("logo")
+        if info.get("music"):
+            bits.append(f"music: {info['music']}")
+            r["music_track"] = info["music"]
+        if info.get("sounds"):
+            bits.append("sounds " + " ".join(info["sounds"]))
         print(f"[edit] {name}: " + ("; ".join(bits) or "nothing to change"), flush=True)
         if plan.cut:
             peak, start = r.get("hook_peak"), r.get("start_time")

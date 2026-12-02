@@ -375,6 +375,22 @@ addEventListener("load", function () {
             <label class="check"><input type="checkbox" id="edEmoji"><span>Pop an emoji on words like &ldquo;insane&rdquo;, &ldquo;money&rdquo; or &ldquo;no way&rdquo; <em class="said hidden" data-said="emoji">set by your words</em></span></label>
             <label class="check"><input type="checkbox" id="edBroll"><span>Stock B-roll over lines that name something you can film. Never on streams <em class="said hidden" data-said="broll">set by your words</em></span></label>
             <label class="check hidden" id="edLogoRow"><input type="checkbox" id="edLogo" checked><span>Put my logo in the corner <em class="said hidden" data-said="logo">set by your words</em></span></label>
+            <label class="check"><input type="checkbox" id="edMusic"><span>Music from my music folder under each clip, quieter while anyone talks <em class="said hidden" data-said="music">set by your words</em></span></label>
+            <div class="sound-more hidden" id="musicMore">
+              <div class="ar-row">
+                <span class="ar-label">Music volume <em class="said hidden" data-said="music_level">set by your words</em></span>
+                <div class="chipbar" id="musicLevelBar">
+                  <button class="chip" data-level="low">Low</button>
+                  <button class="chip" data-level="medium">Medium</button>
+                  <button class="chip" data-level="high">High</button>
+                </div>
+              </div>
+              <p class="hint"><span>Use tracks you have the rights to.</span> <span class="sound-count"><span>Tracks in the folder:</span> <b id="musicCount">0</b></span> <button class="linkish" id="musicOpen">Open the music folder</button></p>
+            </div>
+            <label class="check"><input type="checkbox" id="edSfx"><span>Sound effects: a whoosh on each punch-in, a pop on each emoji, a boom on the big moment <em class="said hidden" data-said="sfx">set by your words</em></span></label>
+            <div class="sound-more hidden" id="sfxMore">
+              <p class="hint"><span>Your own sounds play when their name is said: bruh.mp3 on &ldquo;bruh&rdquo;. A file named whoosh, pop or boom replaces that sound.</span> <span class="sound-count"><span>Sounds in the folder:</span> <b id="sfxCount">0</b></span> <button class="linkish" id="sfxOpen">Open the sounds folder</button></p>
+            </div>
             <p class="hint hidden" id="brollHint">B-roll needs a free Pexels key. <button class="linkish" id="brollKey">Add one in Settings</button></p>
           </div>
 

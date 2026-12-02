@@ -2684,6 +2684,10 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 .ed-head .p-hint { color: var(--text-3); font-size: 12px; margin-left: auto; }
 .edit-box .ar-row { margin-top: 0; }
 .edit-box .check { margin: 12px 0; }
+.sound-more { margin: -4px 0 12px 27px; }
+.sound-more .ar-row { margin-bottom: 6px; }
+.sound-more .hint { margin: 0; }
+.sound-count { white-space: nowrap; color: var(--text-3); }
 
 /* "set by your words": the prompt decided this one, not the control. */
 .said {

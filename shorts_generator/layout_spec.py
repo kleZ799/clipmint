@@ -87,7 +87,7 @@ LAYOUTS = ("stacked", "facetrack", "center")
 # The LayoutSpec fields that describe the edit rather than the framing.
 EDIT_FIELDS = ("captions", "caption_font", "caption_color", "caption_text_color",
                "caption_position", "caption_size", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
-               "title_on_screen", "hook_line")
+               "title_on_screen", "hook_line", "music", "music_level", "sfx")
 
 
 QUALITIES = ("best", "1080", "720")
@@ -227,6 +227,13 @@ class LayoutSpec:
     # The short hook line over the first seconds, which rides with the
     # captions. A tester wanted captions without it and found no way to say so.
     hook_line: bool = True
+    # A track from the channel's music folder under each clip, ducked under
+    # speech, and how loud: "low", "medium" or "high" (sound.py).
+    music: bool = False
+    music_level: str = "medium"
+    # Whoosh on punch-ins, pop on emoji, boom on the peak, and the channel's
+    # own sounds when their names are said.
+    sfx: bool = False
     # Which of the edit settings above the prompt's own words decided, so the
     # interface can show the words won rather than silently ignoring them.
     edit_from_words: List[str] = field(default_factory=list)
@@ -280,8 +287,10 @@ class LayoutSpec:
         self.caption_position = caption_styles.normalise_position(self.caption_position)
         self.caption_size = caption_styles.normalise_size(self.caption_size)
         for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen",
-                     "hook_line"):
+                     "hook_line", "music", "sfx"):
             setattr(self, name, bool(getattr(self, name)))
+        from . import sound
+        self.music_level = sound.normalise_level(self.music_level)
         self.edit_from_words = [f for f in (self.edit_from_words or [])
                                 if f in EDIT_FIELDS]
         self.asks = _clean_asks(self.asks)
@@ -405,6 +414,14 @@ class LayoutSpec:
             bits.append("B-roll")
         if self.logo and _has_logo():
             bits.append("your logo")
+        if self.music:
+            bits.append("music" + (f" ({self.music_level})" if self.music_level != "medium" else ""))
+        if self.sfx:
+            bits.append("sound effects")
+        if self.music:
+            bits.append("music" + (f" ({self.music_level})" if self.music_level != "medium" else ""))
+        if self.sfx:
+            bits.append("sound effects")
         if self.title_on_screen:
             bits.append("title on top")
         elif not self.hook_line:
@@ -781,6 +798,16 @@ _EDIT_PHRASES = [
     (r"\bpunch[\s-]?ins?\b|\bzoom(?:s|ing)? on (?:the )?emphasis\b", "punch_ins", True),
     (r"\b(?:no|without) emojis?\b", "emoji", False),
     (r"\bemojis?\b", "emoji", True),
+    (r"\b(?:quiet|soft|low|subtle|light)\s+(?:background\s+)?music\b"
+     r"|\bmusic\s+(?:quiet|soft|low|down)\b", "music_level", "low"),
+    (r"\b(?:loud|louder|strong|big)\s+(?:background\s+)?music\b"
+     r"|\bmusic\s+(?:loud|louder|up)\b", "music_level", "high"),
+    (r"\b(?:no|without) (?:background )?(?:music|songs?|soundtrack)\b", "music", False),
+    (r"\b(?:add|with|put|play|some)\s+(?:some\s+)?(?:background\s+)?(?:music|songs?|beats?|soundtrack)\b"
+     r"|\bbackground music\b|\bmusic (?:under|behind|in the background)\b", "music", True),
+    (r"\b(?:no|without) (?:sound effects|sfx|meme sounds|sounds)\b", "sfx", False),
+    (r"\bsound effects?\b|\bsfx\b|\bmeme sounds?\b|\bwhoosh(?:es)?\b"
+     r"|\bvine booms?\b", "sfx", True),
     (r"\b(?:no|without) (?:b[\s-]?roll|stock footage)\b", "broll", False),
     (r"\bb[\s-]?roll\b|\bstock footage\b", "broll", True),
     (r"\b(?:no|without|hide) (?:my |the )?(?:logo|watermark)\b", "logo", False),
@@ -814,6 +841,13 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
             found.add(name)
             p = p[:m.start()] + " " + p[m.end():]
             continue
+        if name == "music_level":
+            # A loudness for the music is a request for music.
+            spec.music_level, spec.music = value, True
+            spec.notes.append(f"music → {value}")
+            found |= {"music_level", "music"}
+            p = p[:m.start()] + " " + p[m.end():]
+            continue
         if name == "captions":
             if value is None:
                 value = m.group(1)
@@ -828,6 +862,7 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
             label = {"cut_pauses": "cut pauses and fillers", "punch_ins": "punch-ins",
                      "emoji": "emoji", "broll": "B-roll", "logo": "your logo",
                      "title_on_screen": "title across the top",
+                     "music": "background music", "sfx": "sound effects",
                      "hook_line": "hook line"}[name]
             spec.notes.append(f"{label} → {'on' if value else 'off'}")
         found.add(name)
@@ -1016,6 +1051,9 @@ a choice they made somewhere else in the app.
 - "caption_size": "s" | "m" | "l" | "xl" (small / normal / big / huge captions)
 - "cut_pauses", "punch_ins", "emoji", "broll": true | false
   (cut silences / zoom on emphasis / pop emoji / stock footage)
+- "music": true | false (background music from their music folder)
+- "music_level": "low" | "medium" | "high" (how loud the music is)
+- "sfx": true | false (sound effects, meme sounds, whooshes)
 - "title_on_screen": true when they want the clip's title shown on the video
   (a title at the top, a title card, a headline); false when they say no title
 - "hook_line": false when they want no hook line / hook text on the video
