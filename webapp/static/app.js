@@ -4070,6 +4070,109 @@ function optionList(label, key, options, current, field) {
     </div>`;
 }
 
+// ---------------------------------------------------------------- posting
+//
+// TikTok and Instagram cannot be posted to from here (webapp/post_plan.py says
+// why), so the app does everything but the last click: the caption copied,
+// the file shown, the upload page opened -- and, for later, a reminder.
+
+const POST_FIELDS = { instagram: ["sfIgCaption", "sfIgTags"], tiktok: ["sfTtCaption", "sfTtTags"] };
+const POST_NAMES = { instagram: "Instagram", tiktok: "TikTok" };
+
+function postKit(platform) {
+  const name = POST_NAMES[platform];
+  const later = platform === "tiktok"
+    ? "TikTok's own upload page can also schedule a post up to 10 days ahead."
+    : "";
+  return `<div class="postkit" data-kit="${platform}">
+      <div class="postkit-row">
+        <button class="btn primary" data-postnow="${platform}">Post it on ${esc(name)}</button>
+        <span class="sf-hint">Copies the caption and hashtags, shows the file, and opens ${esc(name)}. Drag the file in and paste.</span>
+      </div>
+      <div class="postkit-row">
+        <input type="datetime-local" data-planwhen="${platform}" aria-label="When to post it">
+        <button class="btn" data-plan="${platform}">Remind me then</button>
+      </div>
+      <p class="sf-hint">A desktop reminder at that time, while ClipMint is open. ${esc(later)}${
+        platform === "instagram" ? ` <button class="linkish" data-metaplanner>Schedule it in Meta Business Suite instead</button>` : ""}</p>
+      <ul class="plan-list" data-planlist="${platform}"></ul>
+    </div>`;
+}
+
+function postText(platform) {
+  const [capId, tagId] = POST_FIELDS[platform];
+  const caption = ($(capId) && $(capId).value || "").trim();
+  const tags = ($(tagId) && $(tagId).value || "").trim();
+  // A caption that already carries its hashtags does not get them twice.
+  const missing = tags.split(/\s+/).filter((t) => t && !caption.includes(t)).join(" ");
+  return missing ? `${caption}\n\n${missing}` : caption;
+}
+
+function drawPlans(box, items) {
+  for (const platform of Object.keys(POST_NAMES)) {
+    const ul = box.querySelector(`[data-planlist="${platform}"]`);
+    if (!ul) continue;
+    const mine = items.filter((i) => i.platform === platform);
+    ul.innerHTML = mine.map((i) => {
+      const when = new Date(i.at);
+      const past = when < new Date();
+      return `<li class="${past ? "past" : ""}">${esc(when.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}${past ? ` <em>${esc(I18N.t("due"))}</em>` : ""} <button class="linkish" data-unplan="${esc(i.id)}">${esc(I18N.t("Remove"))}</button></li>`;
+    }).join("");
+  }
+}
+
+function wirePostKits(box, c) {
+  const job = jobOf(c);
+  const plans = () => api(`/api/post-plan?job=${encodeURIComponent(job)}&file=${encodeURIComponent(c.file)}`)
+    .then((d) => drawPlans(box, d.items || [])).catch(() => {});
+  plans();
+  box.querySelectorAll("[data-postnow]").forEach((b) => {
+    b.onclick = async () => {
+      const platform = b.dataset.postnow;
+      await copy(postText(platform), `Caption copied. Opening ${POST_NAMES[platform]}…`);
+      try {
+        await api(`/api/jobs/${encodeURIComponent(job)}/post-kit`,
+                  json("POST", { file: c.file, platform }));
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  box.querySelectorAll("[data-plan]").forEach((b) => {
+    const platform = b.dataset.plan;
+    const input = box.querySelector(`[data-planwhen="${platform}"]`);
+    if (input && !input.value) {
+      // Tomorrow at six in the evening, a common time to post.
+      const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(18, 0, 0, 0);
+      input.value = new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+    b.onclick = async () => {
+      const at = input && input.value ? new Date(input.value) : null;
+      if (!at || isNaN(at)) { toast("Pick a time first."); return; }
+      try {
+        const d = await api(`/api/jobs/${encodeURIComponent(job)}/post-plan`,
+                            json("POST", { file: c.file, platform, at: at.toISOString() }));
+        drawPlans(box, d.items || []);
+        toast(`I'll remind you to post it on ${POST_NAMES[platform]}.`);
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  box.querySelectorAll("[data-planlist]").forEach((ul) => {
+    ul.onclick = async (ev) => {
+      const btn = ev.target.closest("[data-unplan]");
+      if (!btn) return;
+      try { await api(`/api/post-plan/${encodeURIComponent(btn.dataset.unplan)}`, { method: "DELETE" }); }
+      catch (_) { /* already gone */ }
+      plans();
+    };
+  });
+  const meta = box.querySelector("[data-metaplanner]");
+  if (meta) {
+    meta.onclick = async () => {
+      await copy(postText("instagram"), "Caption copied. Opening Meta Business Suite…");
+      try { await api("/api/open-upload?what=meta-planner", { method: "POST" }); } catch (_) { /* a nicety */ }
+    };
+  }
+}
+
 function renderSeo() {
   const c = clips[cur];
   const box = $("seoBody");
@@ -4150,6 +4253,7 @@ function renderSeo() {
                reels ? reels.cover_text : "", { count: 40 })
     + seoField("Alt text — Advanced settings, Accessibility", "sfIgAlt",
                reels ? reels.alt_text : "", { count: 100 })
+    + postKit("instagram")
     + `</div>`
 
     // ---- TikTok
@@ -4157,6 +4261,7 @@ function renderSeo() {
     + seoField("Caption — paste into TikTok", "sfTtCaption", tiktok ? tiktok.caption : "",
                { multiline: true, rows: 6, count: 4000 })
     + seoField("Hashtags", "sfTtTags", tiktok ? (tiktok.hashtags || []).join(" ") : "")
+    + postKit("tiktok")
     + `</div>`
 
     + socialNote
@@ -4174,6 +4279,7 @@ function renderSeo() {
   $("sfTtTags").value = tiktok ? (tiktok.hashtags || []).join(" ") : "";
   renderUploadBox();
   if (!ytu) loadYtu().then(renderUploadBox);
+  wirePostKits(box, c);
 
   box.querySelectorAll("[data-plat]").forEach((b) => {
     b.onclick = () => {

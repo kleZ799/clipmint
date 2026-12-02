@@ -69,6 +69,13 @@ async def _check_playbook() -> None:
     playbook.refresh_in_background()
 
 
+@app.on_event("startup")
+async def _watch_post_plan() -> None:
+    """Raise the TikTok and Instagram reminders when they come due."""
+    from webapp import post_plan
+    post_plan.start()
+
+
 # --- request models -------------------------------------------------------
 
 class ResolveRequest(BaseModel):
@@ -707,6 +714,78 @@ async def match_style(req: StyleRequest) -> dict:
         raise HTTPException(502, f"Could not watch that video: {first}")
 
 
+# --- posting to TikTok and Instagram (webapp/post_plan.py) --------------------
+
+class PostKitRequest(BaseModel):
+    file: str
+    platform: str
+
+
+@app.post("/api/jobs/{job_id}/post-kit")
+async def post_kit(job_id: str, req: PostKitRequest) -> dict:
+    """Show the clip's file and open the platform's upload page.
+
+    The caption is copied by the page itself, which owns the clipboard. The
+    page to open is looked up by platform name, never received.
+    """
+    import webbrowser
+    from webapp import post_plan
+
+    platform = post_plan.PLATFORMS.get(req.platform)
+    if platform is None:
+        raise HTTPException(400, "Pick TikTok or Instagram.")
+    job = _job_or_404(job_id)
+    safe = os.path.basename(req.file or "")
+    if STORE.clip(job, safe) is None:
+        raise HTTPException(404, "No such clip")
+    target = _clip_path(job, safe)
+    if not target.exists():
+        raise HTTPException(404, "That clip's file is missing — it may have been moved.")
+    try:
+        await asyncio.to_thread(_open_in_file_manager, target)
+    except Exception as e:  # noqa: BLE001 - the upload page still helps
+        print(f"[post] could not show {safe}: {e}", flush=True)
+    await asyncio.to_thread(webbrowser.open, platform["upload"])
+    return {"opened": platform["upload"], "file": str(target)}
+
+
+class PlanRequest(BaseModel):
+    file: str
+    platform: str
+    # An ISO time with its zone.
+    at: str
+
+
+@app.get("/api/post-plan")
+async def get_post_plan(job: Optional[str] = None, file: Optional[str] = None) -> dict:
+    from webapp import post_plan
+    return {"items": await asyncio.to_thread(post_plan.listing, job, file)}
+
+
+@app.post("/api/jobs/{job_id}/post-plan")
+async def add_post_plan(job_id: str, req: PlanRequest) -> dict:
+    from webapp import post_plan
+    job = _job_or_404(job_id)
+    safe = os.path.basename(req.file or "")
+    clip = STORE.clip(job, safe)
+    if clip is None:
+        raise HTTPException(404, "No such clip")
+    title = ((clip.get("seo") or {}).get("title") or clip.get("title") or safe)
+    try:
+        item = await asyncio.to_thread(post_plan.add, job_id, safe, title, req.platform, req.at)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"item": item, "items": await asyncio.to_thread(post_plan.listing, job_id, safe)}
+
+
+@app.delete("/api/post-plan/{item_id}")
+async def remove_post_plan(item_id: str) -> dict:
+    from webapp import post_plan
+    if not await asyncio.to_thread(post_plan.remove, item_id):
+        raise HTTPException(404, "That reminder is already gone.")
+    return {"removed": item_id}
+
+
 # --- music and sound effects (shorts_generator/sound.py) -----------------------
 
 def _sound_state() -> dict:
@@ -1219,6 +1298,8 @@ EXTERNAL_LINKS = {
     "google-permissions": "https://security.google.com/settings/security/permissions",
     # A free key for the stock footage B-roll is drawn from.
     "pexels-key": "https://www.pexels.com/api/",
+    # Where Instagram posts can be scheduled, since the app cannot post there.
+    "meta-planner": "https://business.facebook.com/latest/content_calendar",
 }
 
 

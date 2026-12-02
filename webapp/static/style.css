@@ -2684,6 +2684,13 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 .ed-head .p-hint { color: var(--text-3); font-size: 12px; margin-left: auto; }
 .edit-box .ar-row { margin-top: 0; }
 .edit-box .check { margin: 12px 0; }
+.postkit { margin: 14px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.postkit-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.postkit-row .sf-hint { flex: 1 1 200px; margin: 0; }
+.postkit input[type=datetime-local] { flex: 0 1 220px; }
+.plan-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); }
+.plan-list li { margin: 3px 0; }
+.plan-list li.past { color: var(--text-3); }
 .look-box { margin: 4px 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 .look-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .look-row input[type=text] { flex: 1 1 220px; min-width: 0; }
