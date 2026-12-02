@@ -2904,6 +2904,23 @@ GitHub's issue chooser, which offers review, bug and idea templates
 (`.github/ISSUE_TEMPLATE/`) and links back to the form for people without an
 account. That keeps the privacy policy's "no server" true.
 
+### 12.11 Asking people to follow along
+
+7,600 downloads had produced 21 GitHub followers. The links were on the
+welcome card from the start, as tiles that named a site and a handle and asked
+for nothing. Since v1.32.1 they ask: the card says why in one line, and the
+tiles read *Subscribe on YouTube*, *Follow on GitHub*, *Connect on LinkedIn*.
+The YouTube tile opens `author-subscribe`, the channel with `?sub_confirmation=1`,
+so YouTube's own subscribe prompt is already open when the browser arrives.
+
+A strip above the clips (`#followStrip`) asks again from the first run that
+made clips, beside the feedback strip, at the moment the app has just worked.
+State lives in `localStorage` under `clipmint.follow`: any follow button, in the
+strip or on the welcome card, sets `done` and ends it for good; the x snoozes
+it for 30 days. Discord does not count, since it is a server to join and not
+the author to follow. Nothing here touches the clips: no watermark, and no
+links put into the titles or descriptions people upload.
+
 ---
 
 ## 13. Configuration and precedence

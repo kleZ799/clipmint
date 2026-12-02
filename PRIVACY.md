@@ -1,6 +1,6 @@
 # ClipMint privacy policy
 
-_Last updated: 3 December 2026 (v1.32.0)_
+_Last updated: 3 December 2026 (v1.32.1)_
 
 ClipMint is a free, open-source desktop app that turns long videos into Shorts.
 It is made by Parth Bhadana. This policy covers the ClipMint app for Windows,
@@ -117,6 +117,9 @@ on macOS, `~/.config/ClipMint` on Linux) or beside your clips:
 - **Your upload choices** (privacy, category, made-for-kids), kept in the app
   window's local storage so the form remembers them.
 - **Your caption style and edit choices**, kept the same way.
+- **Whether to ask you to follow along**: whether you clicked one of the
+  follow buttons or hid the strip, kept the same way. It never leaves your
+  computer.
 - **Whether to ask you for feedback**: how many runs have made clips, and
   whether you have already picked a way to give feedback, kept the same way,
   so the app knows when to ask and when to stop. It never leaves your
