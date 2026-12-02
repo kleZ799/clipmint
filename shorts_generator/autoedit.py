@@ -143,6 +143,8 @@ class Options:
     # hook line for its first seconds. Asked for by a tester who wanted "a
     # sort of title at the front" and found no way to say so.
     title_on_screen: bool = False
+    # The hook line over the first seconds; off leaves the captions alone.
+    hook_line: bool = True
 
     @property
     def needs_words(self) -> bool:
@@ -188,6 +190,7 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
         logo_corner=brand.corner(),
         hook_replay=bool(getattr(spec, "hook_replay", False)),
         title_on_screen=bool(getattr(spec, "title_on_screen", False)),
+        hook_line=bool(getattr(spec, "hook_line", True)),
     )
 
 
@@ -588,7 +591,7 @@ def analyse(path: str, highlight: Dict, opts: Options,
         seo = highlight.get("seo") or {}
         # The hook line rides with the captions; a title asked for by name is
         # shown even with captions off.
-        plan.hook = str(seo.get("hook_text") or "").strip() if opts.captions != captions.OFF else ""
+        plan.hook = str(seo.get("hook_text") or "").strip() if opts.captions != captions.OFF and opts.hook_line else ""
         if opts.title_on_screen:
             # Hashtags belong in the description, not burned into the picture.
             title = re.sub(r"\s+", " ", re.sub(r"#\w+", "", str(

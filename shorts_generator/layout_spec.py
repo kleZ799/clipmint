@@ -87,7 +87,7 @@ LAYOUTS = ("stacked", "facetrack", "center")
 # The LayoutSpec fields that describe the edit rather than the framing.
 EDIT_FIELDS = ("captions", "caption_font", "caption_color", "caption_text_color",
                "caption_position", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
-               "title_on_screen")
+               "title_on_screen", "hook_line")
 
 
 QUALITIES = ("best", "1080", "720")
@@ -199,6 +199,9 @@ class LayoutSpec:
     # The clip's title across the top for the whole clip, instead of the hook
     # line for its first seconds. Shown even with captions off.
     title_on_screen: bool = False
+    # The short hook line over the first seconds, which rides with the
+    # captions. A tester wanted captions without it and found no way to say so.
+    hook_line: bool = True
     # Which of the edit settings above the prompt's own words decided, so the
     # interface can show the words won rather than silently ignoring them.
     edit_from_words: List[str] = field(default_factory=list)
@@ -246,7 +249,8 @@ class LayoutSpec:
         self.caption_color = caption_styles.normalise_colour(self.caption_color)
         self.caption_text_color = caption_styles.normalise_colour(self.caption_text_color)
         self.caption_position = caption_styles.normalise_position(self.caption_position)
-        for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen"):
+        for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen",
+                     "hook_line"):
             setattr(self, name, bool(getattr(self, name)))
         self.edit_from_words = [f for f in (self.edit_from_words or [])
                                 if f in EDIT_FIELDS]
@@ -369,6 +373,8 @@ class LayoutSpec:
             bits.append("your logo")
         if self.title_on_screen:
             bits.append("title on top")
+        elif not self.hook_line:
+            bits.append("no hook line")
         return ", ".join(bits)
 
     def _describe_layout(self) -> str:
@@ -742,6 +748,8 @@ _EDIT_PHRASES = [
     (r"\bb[\s-]?roll\b|\bstock footage\b", "broll", True),
     (r"\b(?:no|without|hide) (?:my |the )?(?:logo|watermark)\b", "logo", False),
     (r"\b(?:add|with|put|show) (?:my |the )?(?:logo|watermark)\b", "logo", True),
+    (r"\b(?:no|without|hide|remove|drop) (?:the |a )?hook (?:line|text|title)s?\b"
+     r"|\bno hooks? on screen\b", "hook_line", False),
     (r"\b(?:no|without|hide) (?:a |the )?titles? (?:on screen|on top|at the top)\b"
      r"|\bno title card\b", "title_on_screen", False),
     (r"\btitles? (?:at|on|across|in) (?:the )?(?:top|front|start|beginning)\b"
@@ -773,7 +781,8 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
             setattr(spec, name, value)
             label = {"cut_pauses": "cut pauses and fillers", "punch_ins": "punch-ins",
                      "emoji": "emoji", "broll": "B-roll", "logo": "your logo",
-                     "title_on_screen": "title across the top"}[name]
+                     "title_on_screen": "title across the top",
+                     "hook_line": "hook line"}[name]
             spec.notes.append(f"{label} → {'on' if value else 'off'}")
         found.add(name)
         p = p[:m.start()] + " " + p[m.end():]
@@ -961,6 +970,7 @@ a choice they made somewhere else in the app.
   (cut silences / zoom on emphasis / pop emoji / stock footage)
 - "title_on_screen": true when they want the clip's title shown on the video
   (a title at the top, a title card, a headline); false when they say no title
+- "hook_line": false when they want no hook line / hook text on the video
 - "reply": ALWAYS include this. One short, friendly sentence in the language
   they wrote in, saying what you are going to make, like a chat reply:
   "4 clips: 2 funny ones and 2 that ask a question, about 30 seconds each, in 720p."
