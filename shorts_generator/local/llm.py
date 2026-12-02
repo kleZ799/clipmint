@@ -240,6 +240,13 @@ def _ollama(path: str, payload: Optional[dict] = None,
             r = requests.get(url, timeout=timeout)
         else:
             r = requests.post(url, json=payload, timeout=timeout)
+    except requests.Timeout as e:
+        if timeout < 60:  # a probe, not a ranking call
+            raise OllamaError(f"Ollama isn't answering at {ollama_host()}.") from e
+        raise OllamaError(
+            f"Ollama took longer than {int(timeout // 60)} min on one request. "
+            f"A smaller model, or a GPU it fits on, answers faster."
+        ) from e
     except requests.RequestException as e:
         raise OllamaError(
             f"Ollama isn't answering at {ollama_host()}. Start it (the Ollama app, "
