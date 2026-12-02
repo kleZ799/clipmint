@@ -9,6 +9,10 @@ platform is installed or used belongs in both.
 
 One file per tag, named exactly after it: `v1.6.0.md` for tag `v1.6.0`.
 
+End every file with the feedback-form line and then the follow line (YouTube with
+`?sub_confirmation=1`, GitHub, LinkedIn, a star ask), as in `v1.32.0.md`: the
+release page is the one page every downloader reads.
+
 The release workflow uses the matching file as the release body. When there
 isn't one it falls back to GitHub's generated commit list, which is accurate
 but reads like a changelog rather than something written for the person
