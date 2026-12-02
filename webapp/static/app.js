@@ -3346,6 +3346,38 @@ function offerRetry(s, made) {
     : `${failed} clip${failed > 1 ? "s" : ""} did not render. Only ${
         failed > 1 ? "those are" : "that one is"} rendered again.`;
   $("retryBtn").onclick = () => retryRun(s.id, mode === "clips");
+  // A run stopped by a spent quota or a refused key: the fix is another key,
+  // so the box for one is right here rather than three screens into Settings.
+  const keyTrouble = mode === "run" && /quota|per day|rate.?limit|resource.?exhausted|429|refused the api key|api key|ran out/i
+    .test(String(s.error || ""));
+  $("keyFix").classList.toggle("hidden", !keyTrouble);
+  $("keyFixMsg").textContent = "";
+  $("keyFixGo").onclick = () => addKeyAndRetry(s.id);
+}
+
+async function addKeyAndRetry(id) {
+  const key = $("keyFixInput").value.trim();
+  if (!key) { $("keyFixInput").focus(); return; }
+  $("keyFixGo").disabled = true;
+  try {
+    const d = await api("/api/settings/any-key", json("POST", { key }));
+    $("keyFixInput").value = "";
+    const said = {
+      main: `Saved as your ${d.label} key.`,
+      spare: `Added as a spare ${d.label} key. ${d.spares} spare${d.spares === 1 ? "" : "s"} now.`,
+      fallback: `Saved your ${d.label} key. It takes over when the others run out.`,
+      replaced: `Replaced your ${d.label} key.`,
+      already: `That ${d.label} key is already saved. Trying again anyway.`,
+    }[d.role] || "Saved.";
+    $("keyFixMsg").textContent = said;
+    $("keyFix").classList.add("hidden");
+    toast(said);
+    await retryRun(id, false);
+  } catch (e) {
+    $("keyFixMsg").textContent = e.message;
+  } finally {
+    $("keyFixGo").disabled = false;
+  }
 }
 
 async function retryRun(id, clipsOnly) {

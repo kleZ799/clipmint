@@ -511,6 +511,71 @@ async def set_gemini_spares(req: GeminiSparesRequest) -> dict:
     return {"saved": True, "spares": max(0, len(gemini_keys()) - 1)}
 
 
+class AnyKeyRequest(BaseModel):
+    key: str = ""
+
+
+@app.post("/api/settings/any-key")
+async def add_any_key(req: AnyKeyRequest) -> dict:
+    """Take a key from any provider and file it where it helps.
+
+    A tester whose free quota ran out spent ages working out where a second
+    key goes. Keys say whose they are by how they start, so the person only
+    pastes and the app decides:
+
+      Gemini, first key       the main key
+      Gemini, another one     a spare, tried when the others' day is spent
+      another provider's      that provider's key, a fallback once the
+                              chosen one runs out (or the provider, when no
+                              model key is saved at all)
+    """
+    from shorts_generator import user_config
+    from shorts_generator.config import PROVIDER_LABELS, gemini_keys, key_owner
+
+    key = (req.key or "").strip()
+    if not key:
+        raise HTTPException(400, "Paste a key first.")
+    if not re.fullmatch(r"[A-Za-z0-9_.\-]{20,200}", key):
+        raise HTTPException(400, "That doesn't look like an API key. Copy it again, "
+                                 "without spaces or quotes.")
+    owner = key_owner(key)
+    if owner is None:
+        raise HTTPException(400, "Can't tell which service that key is from. Open "
+                                 "Settings, choose the provider, and paste it there.")
+    label = PROVIDER_LABELS[owner]
+    had_any = user_config.has_llm_key()
+
+    if owner == "gemini":
+        keys = gemini_keys()
+        if key in keys:
+            return {"provider": owner, "label": label, "role": "already",
+                    "spares": max(0, len(keys) - 1)}
+        if not keys:
+            values = {"GEMINI_API_KEY": key}
+            if not had_any:
+                values["LLM_PROVIDER"] = "gemini"
+            user_config.save(values)
+            role = "main"
+        else:
+            extra = [k for k in re.split(r"[\s,;]+", user_config.get("GEMINI_EXTRA_KEYS", "") or "") if k]
+            user_config.save({"GEMINI_EXTRA_KEYS": "\n".join(dict.fromkeys(extra + [key]))})
+            role = "spare"
+        return {"provider": owner, "label": label, "role": role,
+                "spares": max(0, len(gemini_keys()) - 1)}
+
+    name = f"{owner.upper()}_API_KEY"
+    old = user_config.get(name, "")
+    if old == key:
+        return {"provider": owner, "label": label, "role": "already", "spares": 0}
+    values = {name: key}
+    if not had_any:
+        values["LLM_PROVIDER"] = owner
+    user_config.save(values)
+    return {"provider": owner, "label": label,
+            "role": "replaced" if old else ("main" if not had_any else "fallback"),
+            "spares": 0}
+
+
 @app.get("/api/fonts/{name}")
 async def caption_font(name: str) -> FileResponse:
     """A caption font, so the style picker and the preview show the real type.

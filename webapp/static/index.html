@@ -490,6 +490,14 @@ addEventListener("load", function () {
         <button class="btn primary sm" id="retryBtn"><span id="retryLabel">Try again</span></button>
         <span class="phint" id="retryHint"></span>
       </div>
+      <div class="prow keyfix hidden" id="keyFix">
+        <span class="phint">Out of free requests? Paste a key from another Google project, or from Groq, OpenRouter, OpenAI or Anthropic. ClipMint works out where it goes.</span>
+        <div class="keyfix-row">
+          <input type="password" id="keyFixInput" placeholder="Paste another API key" aria-label="Another API key" autocomplete="off" spellcheck="false">
+          <button class="btn primary sm" id="keyFixGo">Add it and continue</button>
+        </div>
+        <span class="phint" id="keyFixMsg"></span>
+      </div>
       <details class="logwrap">
         <summary>Show the log</summary>
         <div class="log" id="log"></div>

@@ -2684,6 +2684,10 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 .ed-head .p-hint { color: var(--text-3); font-size: 12px; margin-left: auto; }
 .edit-box .ar-row { margin-top: 0; }
 .edit-box .check { margin: 12px 0; }
+.keyfix { flex-direction: column; align-items: stretch; gap: 6px; }
+.keyfix-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.keyfix-row { align-items: center; }
+.keyfix-row input { flex: 1 1 240px; min-width: 0; height: 34px; padding: 0 10px; box-sizing: border-box; }
 .postkit { margin: 14px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
 .postkit-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .postkit-row .sf-hint { flex: 1 1 200px; margin: 0; }
