@@ -217,6 +217,37 @@ def _free_port() -> int:
         return int(s.getsockname()[1])
 
 
+# The page keeps its settings (theme, language, the edit boxes, the channel
+# profile) in localStorage, and localStorage belongs to an origin, port
+# included. A new random port each launch was a new origin each launch, so a
+# tester found "all settings reset every time". These sit below the range
+# Windows hands out and reserves for Hyper-V, WSL2 and Docker; a random port
+# is only the last resort.
+_STEADY_PORTS = (37211, 37212, 41711, 41712)
+
+
+def _steady_port() -> int:
+    for port in _STEADY_PORTS:
+        with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as s:
+            try:
+                s.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+        return port
+    return _free_port()
+
+
+def _webview_storage() -> Optional[str]:
+    """Where the window keeps localStorage between launches."""
+    try:
+        from shorts_generator.user_config import config_dir
+        path = config_dir() / "webview"
+        path.mkdir(parents=True, exist_ok=True)
+        return str(path)
+    except Exception:
+        return None
+
+
 # On Windows the lock is a named mutex, which belongs to the login session and
 # depends on nothing else on the machine. It used to be a port, and Windows
 # reserves blocks of ports for Hyper-V, WSL2 and Docker -- on a machine where
@@ -375,7 +406,7 @@ def main() -> int:
     except Exception:
         pass        # a leftover file is not a reason to fail to start
 
-    port = _free_port()
+    port = _steady_port()
     url = f"http://127.0.0.1:{port}"
 
     print(f"[{APP_NAME}] starting engine on {url}", flush=True)
@@ -402,8 +433,10 @@ def main() -> int:
         try:
             webview.create_window(APP_NAME, url, width=1280, height=900,
                                   min_size=(900, 640))
-            # http_server=False: we already run our own server.
-            webview.start()
+            # http_server=False: we already run our own server. pywebview's
+            # default private mode throws localStorage away on exit.
+            storage = _webview_storage()
+            webview.start(private_mode=storage is None, storage_path=storage)
             return 0
         except Exception as e:
             print(f"Native window unavailable ({e}); opening your browser instead.",
