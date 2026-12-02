@@ -1,6 +1,6 @@
 # ClipMint privacy policy
 
-_Last updated: 3 December 2026 (v1.32.1)_
+_Last updated: 3 December 2026 (v1.33.0)_
 
 ClipMint is a free, open-source desktop app that turns long videos into Shorts.
 It is made by Parth Bhadana. This policy covers the ClipMint app for Windows,
@@ -135,6 +135,18 @@ on macOS, `~/.config/ClipMint` on Linux) or beside your clips:
   profile) and the window's browser cache. It never leaves your computer.
 - **Your logo**, if you upload one, in the settings folder. It stays until
   you remove it in Settings.
+- **Your music and sound files**, if you add any, in the `music` and `sounds`
+  folders inside the settings folder (or the channel profile's folder). They
+  are mixed into your clips on your computer and never uploaded anywhere.
+- **Planned TikTok and Instagram posts**, if you press **Remind me**: the
+  clip's file name and title, the platform and the time, in `post_plan.json`
+  in the settings folder. Each is deleted a week after its time, or when you
+  remove it.
+- **Saved looks**, if you save one: the edit settings and the example's
+  length, in the app window's local storage. It never leaves your computer.
+- **Example videos**, if you use **Copy its look** with a link: the video is
+  downloaded to the app's upload folder (`examples`), the same way a video you
+  give it to clip is.
 - **How busy a stream's chat was**, second by second, when the video you gave
   it was a YouTube stream with a public chat replay. ClipMint downloads the
   replay from YouTube the same way it downloads the video, counts how many
@@ -166,7 +178,9 @@ YouTube.
   own API key, or Ollama, which needs no key: the clip's transcript text, a few still frames from each clip,
   the source video's title and description, and what you type in the
   **What to make** box, so it can understand what you asked for, pick moments
-  and write titles. The box is read once you stop typing, not on every key. When a clip is spoken in Hindi, its words are also sent so
+  and write titles. The box is read once you stop typing, not on every key.
+  If you use **Copy its look**, five still frames of the example video are
+  also sent, so it can read the caption style; nothing else about it is. When a clip is spoken in Hindi, its words are also sent so
   the captions can be written in Roman script. Nothing from your Google account or YouTube channel is ever
   sent to an AI provider. OpenRouter passes each request on to the model
   you picked there (by default, whichever of its free models is up), under
