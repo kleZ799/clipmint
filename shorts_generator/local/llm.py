@@ -29,6 +29,23 @@ _NON_TEXT = ("image", "tts", "embed", "robotics", "computer-use", "transcribe",
 _model_cache: Tuple[float, List[str]] = (0.0, [])
 _MODEL_CACHE_SECONDS = 600
 
+# google-genai waits forever unless told otherwise. A connection that stalls
+# then raises nothing, so the retries in _call_gemini_with never start and the
+# run sits on one chunk for good -- a tester's one-hour video was still
+# "ranking" a day later. Ten minutes matches the OpenAI and Anthropic SDKs'
+# own default and is far past any real answer, reasoning included; on expiry
+# the call fails as a timeout and is retried like any other blip. The probes a
+# settings page makes are tiny, so they get much less.
+_GEMINI_CALL_SECONDS = 10 * 60
+_GEMINI_PROBE_SECONDS = 30
+
+
+def _gemini_client(key: str, seconds: float = _GEMINI_CALL_SECONDS):
+    from google import genai  # type: ignore
+    from google.genai import types  # type: ignore
+    return genai.Client(api_key=key,
+                        http_options=types.HttpOptions(timeout=int(seconds * 1000)))
+
 
 def list_gemini_models(force: bool = False) -> List[str]:
     """Text models this key can actually call, newest-looking first.
@@ -44,8 +61,7 @@ def list_gemini_models(force: bool = False) -> List[str]:
         return cached
 
     try:
-        from google import genai  # type: ignore
-        client = genai.Client(api_key=require_gemini_key())
+        client = _gemini_client(require_gemini_key(), _GEMINI_PROBE_SECONDS)
         names = []
         for m in client.models.list():
             name = str(m.name or "").replace("models/", "")
@@ -74,8 +90,7 @@ def check_gemini_model(model: str) -> Optional[str]:
     of choosing is far cheaper than discovering it later.
     """
     try:
-        from google import genai  # type: ignore
-        client = genai.Client(api_key=require_gemini_key())
+        client = _gemini_client(require_gemini_key(), _GEMINI_PROBE_SECONDS)
         client.models.generate_content(model=model, contents="hi",
                                        config={"max_output_tokens": 1})
         return None
@@ -480,7 +495,7 @@ def call_gemini_llm(prompt: str, contents: Optional[list] = None) -> str:
     while True:
         index = _first_live_key(keys, model)
         try:
-            return _call_gemini_with(genai.Client(api_key=keys[index]), model,
+            return _call_gemini_with(_gemini_client(keys[index]), model,
                                      prompt, contents)
         except _KeySpent as spent:
             _spent_keys.add(_key_mark(keys[index], model))
