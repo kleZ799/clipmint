@@ -134,7 +134,7 @@ def _edit(results: List[Dict], spec: LayoutSpec, language: Optional[str],
     from .autoedit import options_from_spec, polish
 
     opts = options_from_spec(spec, kind)
-    if not opts.anything:
+    if not opts.anything and not any(r.get("overlay_text") for r in results):
         return
     polish(results, opts, language=language, llm_fn=llm_fn)
 
@@ -175,6 +175,7 @@ def _render_by_layout(source_path: str, highlights: List[Dict], spec: LayoutSpec
             cam_panel_fraction=spec.cam_panel_fraction,
             face_context_multiple=spec.face_zoom,
             name_prefix=name_prefix,
+            cam_mark=spec.cam_mark,
         )
 
     if spec.layout == "facetrack":

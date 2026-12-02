@@ -3036,3 +3036,29 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 }
 .chipbar .count-num.on { background: var(--text); color: var(--bg); }
 .chipbar .count-num.on::placeholder { color: var(--bg); }
+
+/* ======================= words on screen ======================= */
+.player.text-on .textfix { display: block; }
+.textfix .chipbar { margin-bottom: 12px; flex-wrap: wrap; }
+.textfix textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.textfix textarea:focus { outline: none; border-color: var(--blue); }
+.textfix textarea:disabled { opacity: .45; }
+.textfix .t-actions { margin-top: 12px; }
+
+/* Marking the webcam: the box is drawn, not dragged. */
+.fr-modes { margin-bottom: 10px; }
+.fr-modes.hidden, .fr-all.hidden { display: none; }
+.fr-all { margin-top: 10px; }
+.fr-stage.marking { cursor: crosshair; }
+.fr-stage.marking .fr-win { opacity: .35; }
+.fr-stage.marking .fr-cam { border: 2px solid var(--blue); background: rgba(62, 166, 255, .18); }

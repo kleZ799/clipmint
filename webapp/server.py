@@ -1964,6 +1964,7 @@ def _frame_geometry(job, clip: dict) -> dict:
             cam = {k: int(found[k]) for k in ("x", "y", "w", "h")}
         follows = bool(found and found.get("full_frame"))
     panel = panel or framing.PICTURE
+    mark = framing.normalise_cam(clip.get("cam_mark")) or spec.cam_mark
 
     if panel == framing.GAMEPLAY:
         win_w, win_h = framing.gameplay_window(src_w, src_h, out_w, out_h,
@@ -2001,6 +2002,11 @@ def _frame_geometry(job, clip: dict) -> dict:
         "caption_min": framing.CAPTION_Y_MIN,
         "caption_max": framing.CAPTION_Y_MAX,
         "has_captions": bool(clip.get("heard_words")),
+        # The webcam marked by hand -- on this clip, or for the whole run --
+        # as fractions of the source. Only the stacked layout has a webcam.
+        "can_mark_cam": spec.layout == "stacked",
+        "cam_mark": mark,
+        "cam_mark_run": bool(spec.cam_mark),
         "start": float(clip["start_time"]),
         "end": float(clip["end_time"]),
     }
@@ -2071,6 +2077,13 @@ class FrameRequest(BaseModel):
     # the layout's own place.
     caption_y: Optional[float] = None
     caption_auto: bool = False
+    # A webcam rectangle marked by hand, as fractions of the source
+    # ({x, y, w, h}), or cam_auto=True to find it automatically again.
+    cam: Optional[dict] = None
+    cam_auto: bool = False
+    # Use the marked webcam for every clip in the run, not only this one.
+    # The others are rendered again in the background.
+    cam_all: bool = False
 
 
 @app.put("/api/jobs/{job_id}/clips/{filename}/frame")
@@ -2087,6 +2100,20 @@ async def set_frame(job_id: str, filename: str, req: FrameRequest) -> dict:
     cap_y = None if req.caption_auto else framing.caption_y(req.caption_y)
     if cap_y is None and not req.caption_auto:
         cap_y = clip.get("caption_y")
+    if req.cam is not None and job.spec.layout != "stacked":
+        raise HTTPException(400, "Only the webcam-over-gameplay layout has a webcam to mark.")
+    mark = framing.normalise_cam(req.cam) if req.cam is not None else None
+    if req.cam is not None and not mark:
+        raise HTTPException(400, "Draw a box around the webcam, a little bigger than the face.")
+    if req.cam_auto:
+        cam_mark = None
+        if req.cam_all:
+            job.spec.cam_mark = None
+    else:
+        cam_mark = mark or clip.get("cam_mark")
+    if mark and req.cam_all:
+        job.spec.cam_mark = mark
+        job.spec.validate()
 
     highlight = {
         "title": clip.get("title") or "Clip",
@@ -2095,6 +2122,9 @@ async def set_frame(job_id: str, filename: str, req: FrameRequest) -> dict:
         "score": clip.get("score"),
         "frame": frame,
         "caption_y": cap_y,
+        "cam_mark": cam_mark,
+        "overlay_text": clip.get("overlay_text"),
+        "overlay_mode": clip.get("overlay_mode"),
     }
     if clip.get("heard_words"):
         highlight["heard_words"] = clip["heard_words"]
@@ -2114,6 +2144,80 @@ async def set_frame(job_id: str, filename: str, req: FrameRequest) -> dict:
         "edit": result.get("edit"),
         "frame": frame,
         "caption_y": cap_y,
+        "cam_mark": cam_mark,
+        "framing": framing.summary(result.get("layout")),
+        "edited": True,
+    })
+    if req.cam_all and (mark or req.cam_auto):
+        # Every other clip in the run, with the same webcam. Queued like a
+        # retry, so it shows on the run's card and can be stopped.
+        STORE._persist(job)
+        others = [c["file"] for c in job.clips
+                  if c.get("url") and c.get("file") != (updated or {}).get("file")]
+        for name in others:
+            STORE.replace_clip(job, name, {"cam_mark": None})
+        if others:
+            try:
+                STORE.rerender_clips(job, others, "with the webcam where you marked it"
+                                     if mark else "finding the webcam automatically")
+            except ValueError as e:
+                print(f"[frame] could not re-render the other clips ({e})", flush=True)
+        if updated is not None:
+            updated = dict(updated, rerendering=len(others))
+    return updated or {}
+
+
+class OverlayRequest(BaseModel):
+    # What to burn over the clip, and how: "hook" over its first seconds,
+    # "title" for the whole clip, or "off" for nothing.
+    text: str = ""
+    mode: str = "hook"
+
+
+@app.put("/api/jobs/{job_id}/clips/{filename}/text")
+async def set_overlay(job_id: str, filename: str, req: OverlayRequest) -> dict:
+    """Burn different words over a clip: its hook line or its title.
+
+    The model writes both, and once they are burned into the picture the
+    upload's title box cannot fix them. Rendered again from the same span,
+    with the same frame and the same corrected captions, so only the text
+    on screen changes.
+    """
+    from shorts_generator.autoedit import OVERLAY_MODES, overlay_text
+
+    job, clip = _editable_clip(job_id, filename)
+    mode = (req.mode or "").strip().lower()
+    if mode not in OVERLAY_MODES:
+        raise HTTPException(400, "Show it as the hook line, as a title, or not at all.")
+    text = overlay_text(req.text)
+    if mode != "off" and not text:
+        raise HTTPException(400, "Type the words to show, or choose not to show any.")
+
+    highlight = {
+        "title": clip.get("title") or "Clip",
+        "start_time": float(clip["start_time"]),
+        "end_time": float(clip["end_time"]),
+        "score": clip.get("score"),
+        "overlay_text": text,
+        "overlay_mode": mode,
+    }
+    for key in ("heard_words", "caption_words"):
+        if clip.get(key):
+            highlight[key] = clip[key]
+    if clip.get("hook_replay_seconds") and clip.get("hook_peak") is not None:
+        highlight["hook_peak"] = clip["hook_peak"]
+
+    result, new_name = await _rerender(job, clip, highlight, bool(clip.get("muted")),
+                                       "re-title")
+    updated = STORE.replace_clip(job, clip["file"], {
+        "file": new_name,
+        "url": f"/api/jobs/{job.id}/clips/{new_name}",
+        "duration": clip_length({**result, "start_time": clip["start_time"],
+                                 "end_time": clip["end_time"]}),
+        "hook_replay_seconds": result.get("hook_replay_seconds"),
+        "edit": result.get("edit"),
+        "overlay_text": text,
+        "overlay_mode": mode,
         "framing": framing.summary(result.get("layout")),
         "edited": True,
     })

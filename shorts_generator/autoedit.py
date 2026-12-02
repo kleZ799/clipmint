@@ -605,12 +605,45 @@ def analyse(path: str, highlight: Dict, opts: Options,
             at = float(peak) - float(start)
             if 0 <= at <= duration:
                 plan.peak = remap(at, plan.keeps) if plan.cut else at
+    _apply_overlay(plan, highlight, opts)
     new_duration = plan.new_duration
     if opts.punch_ins and plan.words:
         plan.zooms = plan_punch_ins(plan.words, new_duration, plan.keeps, opts.layout)
     if opts.emoji and plan.words:
         plan.emoji = plan_emoji(plan.words, new_duration)
     return plan
+
+
+OVERLAY_MODES = ("hook", "title", "off")
+
+
+def overlay_text(text) -> str:
+    """Text someone typed to burn over a clip, made safe to put on screen."""
+    return re.sub(r"\s+", " ", str(text or "")).strip()[:captions.TITLE_CHARS]
+
+
+def _apply_overlay(plan: "Plan", highlight: Dict, opts: Options) -> None:
+    """Put the words someone wrote for this clip on screen, over the run's own.
+
+    The hook line and the title are written by the model, and a title burned
+    into the picture is the one piece of its writing that cannot be fixed by
+    editing a text box afterwards. `overlay_text` is what they wrote instead,
+    and `overlay_mode` how it is shown: as the hook line over the first
+    seconds, as a title for the whole clip, or not at all.
+    """
+    if highlight.get("overlay_text") is None and not highlight.get("overlay_mode"):
+        return
+    mode = str(highlight.get("overlay_mode") or "").lower()
+    if mode not in OVERLAY_MODES:
+        mode = "title" if opts.title_on_screen else "hook"
+    text = overlay_text(highlight.get("overlay_text"))
+    if mode == "off" or not text:
+        plan.hook, plan.hook_is_title = "", False
+        return
+    plan.hook = text
+    # A hook line rides with the captions. With captions off there is nothing
+    # for it to ride with, so it stays up as a title instead of vanishing.
+    plan.hook_is_title = mode == "title" or opts.captions == captions.OFF
 
 
 # --- rendering --------------------------------------------------------------
@@ -887,7 +920,7 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
     afterwards still opens on the right moment. A clip that cannot be edited
     keeps its plain render and says why in the log.
     """
-    if not opts.anything:
+    if not opts.anything and not any(r.get("overlay_text") for r in results):
         return
     from . import words as words_mod
 

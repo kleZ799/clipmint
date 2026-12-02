@@ -846,6 +846,7 @@ addEventListener("load", function () {
         <button class="rbtn" id="pTrimBtn" title="Trim (T)"><svg><use href="#i-scissors"/></svg><span>Trim</span></button>
         <button class="rbtn hidden" id="pCapBtn" title="Fix the captions (C)"><svg><use href="#i-captions"/></svg><span>Captions</span></button>
         <button class="rbtn hidden" id="pFrameBtn" title="Move the frame or the captions (R)"><svg><use href="#i-frame"/></svg><span>Frame</span></button>
+        <button class="rbtn hidden" id="pTextBtn" title="Change the words on screen (W)"><svg><use href="#i-captions"/></svg><span>Text</span></button>
         <button class="rbtn" id="pSeoBtn" title="Title, description and tags (B)"><svg><use href="#i-spark"/></svg><span>Boost</span></button>
         <button class="rbtn" id="pSave" title="Save to your folder"><svg><use href="#i-save"/></svg><span>Save</span></button>
         <a class="rbtn" id="pDownload" download title="Download"><svg><use href="#i-download"/></svg><span>Download</span></a>
@@ -892,11 +893,35 @@ addEventListener("load", function () {
       <div id="capFixMsg"></div>
     </div>
 
+    <!-- on-screen text panel: the burned-in hook line or title -->
+    <div class="trim textfix" id="textfix">
+      <div class="t-head">
+        <h3><svg><use href="#i-captions"/></svg>Words on screen</h3>
+        <button class="ibtn sm" id="txClose"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="chipbar" id="txModeBar">
+        <button class="chip" data-mode="hook">Hook line</button>
+        <button class="chip" data-mode="title">Title, whole clip</button>
+        <button class="chip" data-mode="off">None</button>
+      </div>
+      <textarea id="txText" rows="3" maxlength="90" spellcheck="true" placeholder="What the first second should say"></textarea>
+      <div class="t-actions">
+        <button class="btn ghost" id="txReset">Reset</button>
+        <button class="btn primary" id="txApply">Burn in again</button>
+      </div>
+      <p class="hint">The hook line sits across the top for the first seconds; a title stays up the whole clip. Your captions, frame and trim are kept.</p>
+      <div id="txMsg"></div>
+    </div>
+
     <!-- frame panel -->
     <div class="trim framer" id="framer">
       <div class="t-head">
         <h3><svg><use href="#i-frame"/></svg>Frame it yourself</h3>
         <button class="ibtn sm" id="frClose"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="chipbar fr-modes hidden" id="frModeBar">
+        <button class="chip on" data-frmode="game">Move the picture</button>
+        <button class="chip" data-frmode="cam">Mark the webcam</button>
       </div>
       <div class="fr-stage" id="frStage">
         <img id="frStill" alt="The whole source picture at this moment, with the part the Short shows marked">
@@ -909,6 +934,7 @@ addEventListener("load", function () {
         <input type="range" id="frTime" min="0" max="1000" value="500" aria-label="Which moment of the clip to look at">
       </label>
       <p class="fr-note" id="frNote"></p>
+      <label class="check fr-all hidden" id="frAllRow"><input type="checkbox" id="frAll"><span>Use this webcam for every clip in this run. The others are made again in the background.</span></label>
       <label class="fr-row hidden" id="frCapRow">
         <span>Captions</span>
         <input type="range" id="frCapY" min="25" max="88" value="70" aria-label="How far down the captions sit">

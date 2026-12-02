@@ -729,6 +729,35 @@ class JobStore:
             self._jobs.pop(job.id, None)
         return {"deleted": job.id, "freed_bytes": freed}
 
+    def rerender_clips(self, job: Job, files: List[str], why: str) -> Job:
+        """Render the named clips of a finished run again, in the background.
+
+        For a change made to the whole run after it finished -- a webcam
+        marked by hand for every clip. Each clip keeps everything that was
+        set on it, from its span to its fixed captions.
+        """
+        with self._lock:
+            if job.status in ("queued", "running"):
+                raise ValueError("That run is still going.")
+            if not job.source_path or not os.path.exists(job.source_path):
+                raise ValueError("The video those clips come from is no longer on this PC.")
+            wanted = set(files)
+            for c in job.clips:
+                if c.get("file") in wanted and c.get("start_time") is not None:
+                    c["rerender"] = True
+            n = sum(1 for c in job.clips if c.get("rerender"))
+            if not n:
+                raise ValueError("No clips to render again.")
+            job.mode = "clips"
+            job.stop_requested = False
+            job.status, job.stage, job.progress = "queued", "render", 0.0
+            job.error = None
+            job.message = f"Queued — rendering {n} clip(s) again, {why}"
+            job.log.append(f"--- rendering {n} clip(s) again, {why} ---")
+            job._version += 1
+        self._queue.put(job.id)
+        return job
+
     def retry_clips(self, job: Job) -> Job:
         """Render again only the clips in a run that failed to render."""
         with self._lock:
@@ -1127,11 +1156,15 @@ class JobStore:
             job.status = "running"
             job._version += 1
             failed = [(k, dict(c)) for k, c in enumerate(job.clips)
-                      if not c.get("url") and c.get("start_time") is not None]
+                      if (not c.get("url") or c.get("rerender"))
+                      and c.get("start_time") is not None]
         self._update(job, stage="render", frac=0.0, message=_STAGE_LABELS["render"])
 
+        # Everything set on a clip by hand rides along, so rendering it again
+        # changes only what the run changed.
         keys = ("title", "start_time", "end_time", "score", "hook_sentence", "first_line",
-                "virality_reason", "hook_peak", "seo", "scene", "frame", "caption_y")
+                "virality_reason", "hook_peak", "seo", "scene", "frame", "caption_y",
+                "cam_mark", "heard_words", "caption_words", "overlay_text", "overlay_mode")
         sink = _JobStdout(self, job)
         with contextlib.redirect_stdout(sink):
             shorts = self._render(job, job.source_path,
@@ -1140,6 +1173,13 @@ class JobStore:
         fixed = 0
         for (k, old), s in zip(failed, shorts):
             path = s.get("clip_url")
+            if path and old.get("url") and old.get("file"):
+                # Rendered again over a clip that was fine: the old file goes,
+                # so the new one can take its name.
+                stale = Path(job.out_dir) / os.path.basename(old["file"])
+                if stale.name != os.path.basename(path):
+                    with contextlib.suppress(OSError):
+                        stale.unlink()
             if path:
                 name = rename_to_title(Path(job.out_dir), os.path.basename(path),
                                        (old.get("seo") or {}).get("title")
@@ -1154,8 +1194,10 @@ class JobStore:
                 fixed += 1
             else:
                 updates = {"error": s.get("error")}
+            updates["rerender"] = None
             with self._lock:
                 job.clips[k].update(updates)
+                job.clips[k].pop("rerender", None)
 
         ok = sum(1 for c in job.clips if c.get("url"))
         left = len(failed) - fixed

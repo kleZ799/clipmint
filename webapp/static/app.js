@@ -3704,6 +3704,8 @@ function openPlayer(i) {
   closeFrame();
   $("pCapBtn").classList.toggle("hidden", !canFixCaptions(c));
   $("pFrameBtn").classList.toggle("hidden", !canFrame(c));
+  $("pTextBtn").classList.toggle("hidden", !canFrame(c));
+  $("player").classList.remove("text-on");
   renderSeo();
   setMuteIcon();
   vid.play().catch(() => {});
@@ -3742,7 +3744,7 @@ function editSummary(c) {
 
 function closePlayer() {
   body.classList.remove("player-on");
-  $("player").classList.remove("trim-on", "seo-on", "cap-on");
+  $("player").classList.remove("trim-on", "seo-on", "cap-on", "text-on");
   closeFrame();
   vid.pause();
   feedbackMaybeAsk();
@@ -3830,6 +3832,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "t") { toggleTrim(); }
   else if (k === "c") { toggleCaptions(); }
   else if (k === "r") { toggleFrame(); }
+  else if (k === "w") { toggleText(); }
   else if (k === "b") { toggleSeo(); }
   else if (k === "f") { showClipFile(clips[cur]); }
   else if (e.key === "ArrowRight") { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 2); }
@@ -4322,7 +4325,7 @@ function toggleCaptions() {
   if (!canFixCaptions(c)) return;
   $("capText").value = joinWords((c.caption_words || []).length ? c.caption_words : c.heard_words);
   $("capFixMsg").innerHTML = "";
-  p.classList.remove("seo-on", "trim-on");
+  p.classList.remove("seo-on", "trim-on", "text-on");
   closeFrame();
   p.classList.add("cap-on");
 }
@@ -4383,7 +4386,7 @@ async function toggleFrame() {
   if (p.classList.contains("frame-on")) { closeFrame(); return; }
   const c = clips[cur];
   if (!canFrame(c)) return;
-  p.classList.remove("seo-on", "trim-on", "cap-on");
+  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on");
   p.classList.add("frame-on");
   $("frMsg").innerHTML = "";
   $("frNote").textContent = "";
@@ -4395,7 +4398,11 @@ async function toggleFrame() {
   try {
     const g = await api(frameUrl(c, "frame"));
     if (clips[cur] !== c || !p.classList.contains("frame-on")) return;
-    framer = { ...g, clip: c, moved: false, capMoved: false };
+    framer = { ...g, clip: c, moved: false, capMoved: false, camMoved: false,
+               mode: "game", mark: g.cam_mark ? { ...g.cam_mark } : null };
+    $("frModeBar").classList.toggle("hidden", !g.can_mark_cam);
+    $("frAll").checked = !!g.cam_mark_run;
+    setFrameMode(g.can_mark_cam && g.no_webcam ? "cam" : "game");
     $("frStage").style.aspectRatio = `${g.src_w} / ${g.src_h}`;
     $("frTime").value = 500;
     loadStill();
@@ -4417,12 +4424,37 @@ async function toggleFrame() {
 
 function frameNote(g, travels) {
   if (!travels) return I18N.t("This clip already shows the whole picture across. There is nothing to move, but the captions can go higher or lower.");
-  if (g.no_webcam) return I18N.t("No webcam was found in this clip, so it shows the game on its own. If yours sits in a corner, say which in the box, like “webcam bottom left”, and run it again.");
+  if (g.no_webcam) return I18N.t("No webcam was found in this clip, so it shows the game on its own. Draw a box around your webcam to put it back on top.");
   if (g.panel === "gameplay") return I18N.t("Your webcam is found automatically. This moves the part of the game shown under it.");
   if (g.manual) return I18N.t("Placed by hand. Back to automatic hands it back to the app.");
   if (g.moving) return I18N.t("Right now the frame follows the face, or whoever is talking. Placing it holds it still for the whole clip.");
   return "";
 }
+
+function setFrameMode(mode) {
+  if (!framer) return;
+  framer.mode = mode;
+  for (const b of $("frModeBar").querySelectorAll("[data-frmode]")) {
+    b.classList.toggle("on", b.dataset.frmode === mode);
+  }
+  const marking = mode === "cam";
+  $("frStage").classList.toggle("marking", marking);
+  $("frAllRow").classList.toggle("hidden", !marking);
+  if (marking) {
+    $("frNote").textContent = framer.mark
+      ? I18N.t("Your webcam, marked by hand. Draw again to move it.")
+      : I18N.t("Drag a box around your webcam overlay. It goes on top of the Short, the game under it.");
+  } else {
+    const travels = framer.win_w < framer.src_w || framer.win_h < framer.src_h;
+    $("frNote").textContent = frameNote(framer, travels);
+  }
+  drawFrame();
+}
+$("frModeBar").onclick = (e) => {
+  const b = e.target.closest("[data-frmode]");
+  if (b) setFrameMode(b.dataset.frmode);
+};
+$("frAll").onchange = () => { if (framer) { framer.camMoved = framer.camMoved || !!framer.mark; drawFrame(); } };
 
 function closeFrame() {
   $("player").classList.remove("frame-on");
@@ -4449,7 +4481,10 @@ function drawFrame() {
   box.top = `${(top / f.src_h) * 100}%`;
   box.width = `${(f.win_w / f.src_w) * 100}%`;
   box.height = `${(f.win_h / f.src_h) * 100}%`;
-  const cam = f.panel === "gameplay" ? f.cam : null;
+  // A marked webcam is in fractions of the source; a found one in pixels.
+  const cam = f.mark ? { x: f.mark.x * f.src_w, y: f.mark.y * f.src_h,
+                         w: f.mark.w * f.src_w, h: f.mark.h * f.src_h }
+    : (f.panel === "gameplay" ? f.cam : null);
   $("frCam").classList.toggle("hidden", !cam);
   if (cam) {
     Object.assign($("frCam").style, {
@@ -4457,7 +4492,7 @@ function drawFrame() {
       width: `${(cam.w / f.src_w) * 100}%`, height: `${(cam.h / f.src_h) * 100}%`,
     });
   }
-  $("frApply").disabled = !(f.moved || f.capMoved);
+  $("frApply").disabled = !(f.moved || f.capMoved || f.camMoved);
 }
 
 // Wherever the pointer goes, the middle of the box follows, kept inside.
@@ -4474,14 +4509,36 @@ function frameAt(e) {
   drawFrame();
 }
 
+// Marking the webcam: press at one corner, let go at the other.
+function stagePoint(e) {
+  const r = $("frStage").getBoundingClientRect();
+  return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+           y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+}
+function markTo(e) {
+  const f = framer, a = f.markFrom, b = stagePoint(e);
+  f.mark = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+             w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+  f.camMoved = f.mark.w > 0.03 && f.mark.h > 0.03;
+  drawFrame();
+}
+
 $("frStage").addEventListener("pointerdown", (e) => {
-  if (!framer || $("frStage").classList.contains("fixed")) return;
+  if (!framer) return;
+  if (framer.mode === "cam") {
+    $("frStage").setPointerCapture(e.pointerId);
+    $("frStage").classList.add("drag");
+    framer.markFrom = stagePoint(e);
+    return;
+  }
+  if ($("frStage").classList.contains("fixed")) return;
   $("frStage").setPointerCapture(e.pointerId);
   $("frStage").classList.add("drag");
   frameAt(e);
 });
 $("frStage").addEventListener("pointermove", (e) => {
-  if ($("frStage").classList.contains("drag")) frameAt(e);
+  if (!$("frStage").classList.contains("drag") || !framer) return;
+  if (framer.mode === "cam") markTo(e); else frameAt(e);
 });
 ["pointerup", "pointercancel"].forEach((ev) =>
   $("frStage").addEventListener(ev, () => $("frStage").classList.remove("drag")));
@@ -4518,6 +4575,11 @@ async function sendFrame(body, doing, done) {
   try {
     const updated = await api(frameUrl(c, "frame"), json("PUT", body));
     patchClip(cur, updated);
+    // The rest of the run is being made again: show it like a retry.
+    if (updated.rerendering) {
+      $("progress").classList.remove("hidden");
+      follow(jobOf(c));
+    }
     vid.src = `${updated.url}?v=${Date.now()}`;
     $("pDownload").href = updated.url;
     $("pDownload").setAttribute("download", updated.file);
@@ -4541,14 +4603,98 @@ $("frApply").onclick = () => {
   if (f.moved || f.manual) { body.x = f.x; body.y = f.y; } else body.auto = true;
   if (f.capMoved) body.caption_y = Number($("frCapY").value) / 100;
   else if (!f.caption_set) body.caption_auto = true;
-  sendFrame(body, I18N.t("Framing it again from the source…"), I18N.t("Clip reframed."));
+  if (f.camMoved && f.mark) {
+    body.cam = f.mark;
+    body.cam_all = $("frAll").checked;
+  }
+  sendFrame(body, I18N.t("Framing it again from the source…"),
+            body.cam_all ? I18N.t("Clip reframed. The rest of the run is being made again with this webcam.")
+              : I18N.t("Clip reframed."));
 };
 $("frAuto").onclick = () => {
   if (!framer) return;
-  sendFrame({ auto: true, caption_auto: true },
+  sendFrame({ auto: true, caption_auto: true, cam_auto: true,
+              cam_all: !!(framer.cam_mark_run && $("frAll").checked) },
             I18N.t("Handing the framing back to the app…"), I18N.t("Back to automatic framing."));
 };
 $("pFrameBtn").onclick = toggleFrame;
+
+// ---------------------------------------------------------------- words on screen
+//
+// The hook line and the title are the model's writing burned into the
+// picture, and the upload's title box cannot fix a word in them. This puts
+// different words there, or none, and renders the clip again.
+
+let textMode = "hook";
+
+function shownText(c) {
+  if (c.overlay_text != null) return c.overlay_text;
+  const seo = c.seo || {};
+  return (c.edit && c.edit.title ? seo.title : seo.hook_text) || "";
+}
+function shownMode(c) {
+  if (c.overlay_mode) return c.overlay_mode;
+  if (c.edit && c.edit.title) return "title";
+  return c.edit && c.edit.captions && c.edit.captions !== "off" ? "hook" : "off";
+}
+function drawTextMode() {
+  for (const b of $("txModeBar").querySelectorAll("[data-mode]")) {
+    b.classList.toggle("on", b.dataset.mode === textMode);
+  }
+  $("txText").disabled = textMode === "off";
+}
+function toggleText() {
+  const p = $("player");
+  if (p.classList.contains("text-on")) { p.classList.remove("text-on"); return; }
+  const c = clips[cur];
+  if (!canFrame(c)) return;
+  textMode = shownMode(c);
+  $("txText").value = shownText(c).replace(/#\w+/g, "").replace(/\s+/g, " ").trim();
+  $("txMsg").innerHTML = "";
+  drawTextMode();
+  p.classList.remove("seo-on", "trim-on", "cap-on");
+  closeFrame();
+  p.classList.add("text-on");
+  $("txText").focus();
+}
+$("pTextBtn").onclick = toggleText;
+$("txClose").onclick = () => $("player").classList.remove("text-on");
+$("txModeBar").onclick = (e) => {
+  const b = e.target.closest("[data-mode]");
+  if (!b) return;
+  textMode = b.dataset.mode;
+  drawTextMode();
+};
+$("txReset").onclick = () => {
+  const c = clips[cur];
+  if (!c) return;
+  const seo = c.seo || {};
+  $("txText").value = (textMode === "title" ? seo.title : seo.hook_text) || "";
+};
+$("txApply").onclick = async () => {
+  const c = clips[cur];
+  if (!canFrame(c)) return;
+  $("txApply").disabled = true;
+  busy(true, I18N.t("Burning the words in again…"));
+  $("txMsg").innerHTML = "";
+  vid.pause();
+  try {
+    const updated = await api(frameUrl(c, "text"),
+                              json("PUT", { text: $("txText").value, mode: textMode }));
+    patchClip(cur, updated);
+    vid.src = `${updated.url}?v=${Date.now()}`;
+    $("pDownload").href = updated.url;
+    $("pDownload").setAttribute("download", updated.file);
+    vid.play().catch(() => {});
+    toast(I18N.t("Words on screen changed."));
+    $("player").classList.remove("text-on");
+  } catch (e) {
+    $("txMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally {
+    busy(false);
+    $("txApply").disabled = false;
+  }
+};
 $("frClose").onclick = closeFrame;
 $("pTrimBtn").onclick = toggleTrim;
 $("trimClose").onclick = () => $("player").classList.remove("trim-on");
