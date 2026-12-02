@@ -1279,6 +1279,15 @@ class JobStore:
                     "No speech found in this video — nothing to build clips from."
                 )
             transcript = _within_picture(source_path, transcript)
+            if job.spec.auto_clips:
+                from shorts_generator.layout_spec import clips_for_length
+                length = float(transcript.get("duration") or 0)
+                with self._lock:
+                    job.spec.num_clips = clips_for_length(length)
+                    job._version += 1
+                print(f"[rank] {length / 60:.0f} minutes of video - aiming for "
+                      f"{job.spec.num_clips} clip(s), one per "
+                      f"{int(length / 60 / max(1, job.spec.num_clips)) or 1} min", flush=True)
 
             self._update(job, stage="rank", message=_STAGE_LABELS["rank"])
             # What the transcript cannot say. Measured once for the whole

@@ -3024,3 +3024,15 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 .perf-small { color: var(--text-3); font-size: 12px; }
 .perf-err { color: var(--err-ink); }
 .clip .flag span.views { color: var(--on-media); }
+
+/* The clip count's own number, sat in the chip row and shaped like a chip. */
+.chipbar .count-num {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--pill);
+  text-align: center;
+}
+.chipbar .count-num.on { background: var(--text); color: var(--bg); }
+.chipbar .count-num.on::placeholder { color: var(--bg); }

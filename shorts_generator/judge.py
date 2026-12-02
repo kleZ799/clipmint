@@ -218,4 +218,8 @@ def pool_size(num_clips: int) -> int:
     look at every clip it will cut, but doubling it would spend sixty frames'
     worth of a vision quota on moments that mostly will not be chosen.
     """
-    return min(max(24, num_clips + 4), max(num_clips * 2, num_clips + 4))
+    # Capped: the judge shows frames from every candidate it looks at, so a
+    # 100-clip run would spend a hundred vision requests' worth of a free
+    # tier re-ordering clips that all get made anyway. The ones worth a
+    # second look are the ones near the cut-off, and 60 covers those.
+    return min(60, max(24, num_clips + 4), max(num_clips * 2, num_clips + 4))

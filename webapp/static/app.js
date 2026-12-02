@@ -2541,6 +2541,9 @@ function drawPreview(spec, summary, notes, warning) {
 
 // "" means the prompt decides, which is how this behaved before the toggle.
 let aspectChoice = "";
+// The spec the last preview came back with, for controls that need to know
+// what the words decided.
+let lastSpec = null;
 // Same for the kind of video: "" leaves it to the words, then to the ranker.
 let kindChoice = "";
 
@@ -2562,14 +2565,16 @@ async function refreshPreview(useModel = true, tries = 0) {
   try {
     const d = await api("/api/layout/preview", json("POST", {
       prompt: $("prompt").value, use_llm: useModel, aspect_ratio: aspectChoice || null,
-      content_kind: kindChoice || null, ...editChoice,
+      content_kind: kindChoice || null, ...editChoice, ...countBody(),
     }));
     // A newer prompt, or the model's reading of this one, is already on its way.
     if (seq !== promptSeq || (!useModel && modelSeq === seq)) return;
     // Whatever the words decided wins, and the controls show it.
     editSaid = d.spec.edit_from_words || [];
     if (d.spec.quality) editSaid = [...editSaid, "quality"];
+    lastSpec = d.spec;
     drawEdit(d.spec);
+    drawCount(d.spec);
     drawQuality(d.spec);
     drawPreview(d.spec, d.summary, d.notes, d.warning);
     if (!useModel || !said) return;
@@ -2957,6 +2962,62 @@ $("kindBar").onclick = (e) => {
   refreshPreview();
 };
 
+// How many clips: "auto", or a number 1-100. Remembered per machine, like
+// the edit: someone who posts three a day wants the same count every run.
+const COUNT_KEY = "clipmint.count";
+let countChoice = (() => {
+  try {
+    const v = localStorage.getItem(COUNT_KEY);
+    if (v === "auto") return "auto";
+    const n = parseInt(v, 10);
+    return n >= 1 && n <= 100 ? n : 10;
+  } catch (_) { return 10; }
+})();
+
+function countBody() {
+  return countChoice === "auto" ? { auto_clips: true } : { num_clips: countChoice, auto_clips: false };
+}
+
+function drawCount(spec) {
+  const fromWords = !!(spec && spec.count_from_words);
+  const shown = fromWords ? spec.num_clips : countChoice;
+  let matched = false;
+  for (const b of $("countBar").querySelectorAll("[data-count]")) {
+    const on = String(shown) === b.dataset.count;
+    b.classList.toggle("on", on);
+    matched = matched || on;
+  }
+  const box = $("countNum");
+  box.classList.toggle("on", !matched);
+  if (!matched && document.activeElement !== box) box.value = shown;
+  if (matched && document.activeElement !== box) box.value = "";
+  document.querySelectorAll('[data-said="num_clips"]').forEach((el) =>
+    el.classList.toggle("hidden", !fromWords));
+}
+
+function setCount(value) {
+  if (lastSpec && lastSpec.count_from_words) {
+    toast("Your prompt sets how many. Change the words to change it.");
+    drawCount(lastSpec);
+    return;
+  }
+  countChoice = value;
+  try { localStorage.setItem(COUNT_KEY, String(value)); } catch (_) { /* a nicety */ }
+  drawCount();
+  refreshPreview();
+}
+
+$("countBar").onclick = (e) => {
+  const btn = e.target.closest("[data-count]");
+  if (!btn) return;
+  setCount(btn.dataset.count === "auto" ? "auto" : parseInt(btn.dataset.count, 10));
+};
+$("countNum").onchange = () => {
+  const n = Math.round(Number($("countNum").value));
+  if (n >= 1) setCount(Math.min(100, n));
+};
+drawCount();
+
 $("chips").innerHTML = EXAMPLES.map((e) =>
   `<button class="chip" data-t="${esc(e)}">${esc(e)}</button>`).join("");
 
@@ -3012,6 +3073,7 @@ async function run() {
       content_kind: kindChoice || null,
       hook_replay: $("hookReplay").checked,
       ...editChoice,
+      ...countBody(),
     }));
   } catch (e) {
     $("go").disabled = false;

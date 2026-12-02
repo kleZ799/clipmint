@@ -94,7 +94,14 @@ class EditChoice(BaseModel):
     hook_line: Optional[bool] = None
 
 
-class LayoutPreviewRequest(EditChoice):
+class CountChoice(BaseModel):
+    # The clip-count control: a number, or "Auto" to let it follow the
+    # video's length. Both None means a client that predates the control.
+    num_clips: Optional[int] = None
+    auto_clips: Optional[bool] = None
+
+
+class LayoutPreviewRequest(EditChoice, CountChoice):
     prompt: str = ""
     use_llm: bool = True
     # An explicit pick from the UI toggle. None means "whatever the words say",
@@ -103,10 +110,9 @@ class LayoutPreviewRequest(EditChoice):
     content_kind: Optional[str] = None
 
 
-class JobRequest(EditChoice):
+class JobRequest(EditChoice, CountChoice):
     source: str
     prompt: str = ""
-    num_clips: Optional[int] = None
     download_format: str = "best"
     # English rather than None. Left to auto-detect, whisper drifts on game
     # audio and music beds and starts emitting fluent nonsense in whatever
@@ -1402,6 +1408,22 @@ def _override_kind(spec: LayoutSpec, kind: Optional[str]) -> None:
     spec.validate()
 
 
+def _override_count(spec: LayoutSpec, req: CountChoice) -> None:
+    """Apply the clip-count control, unless the words named a count.
+
+    "Give me 15" was typed, so it is as deliberate as the control and more
+    specific than "Auto" -- the same rule every other setting follows.
+    """
+    if spec.count_from_words or spec.time_ranges:
+        return
+    if req.auto_clips:
+        spec.auto_clips = True
+    elif req.num_clips:
+        spec.auto_clips = False
+        spec.num_clips = int(req.num_clips)
+    spec.validate()
+
+
 def _override_edit(spec: LayoutSpec, req: EditChoice) -> None:
     """Apply the edit controls, except where the prompt's words said otherwise.
 
@@ -1478,6 +1500,7 @@ async def layout_preview(req: LayoutPreviewRequest) -> dict:
     _override_aspect(spec, req.aspect_ratio)
     _override_kind(spec, req.content_kind)
     _override_edit(spec, req)
+    _override_count(spec, req)
     return {"spec": spec.to_dict(), "summary": spec.describe(),
             "notes": spec.notes, "warning": spec.warning(),
             "reply": spec.reply, "reading": reading}
@@ -1554,9 +1577,7 @@ async def create_job(req: JobRequest) -> dict:
     _override_edit(spec, req)
     if req.hook_replay is not None:
         spec.hook_replay = bool(req.hook_replay)
-    if req.num_clips:
-        spec.num_clips = req.num_clips
-        spec.validate()
+    _override_count(spec, req)
 
     # A quality named in the words ("720 is fine") wins over the control, the
     # same way every other setting the words name does.

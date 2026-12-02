@@ -92,9 +92,23 @@ EDIT_FIELDS = ("captions", "caption_font", "caption_color", "caption_text_color"
 
 QUALITIES = ("best", "1080", "720")
 # Ten is the default (see LayoutSpec.num_clips); this is how many one run
-# may be asked for. It was ten as well, and a tester asked why it could not
-# go higher: someone posting three a day wants more than a week's worth.
-MAX_CLIPS = 30
+# may be asked for. It was ten, then thirty, and a tester asked three times
+# for more: a four-hour stream holds far more than thirty Shorts, and someone
+# posting three a day runs through thirty in ten days.
+MAX_CLIPS = 100
+
+# "Auto" makes one clip per this many minutes of source, so the count grows
+# with the video instead of being the same ten for a 15-minute vlog and a
+# 6-hour stream. Four minutes is about how often a lively stream or podcast
+# has a moment worth posting; a quiet one simply comes back with fewer.
+AUTO_MINUTES_PER_CLIP = 4.0
+AUTO_MIN_CLIPS = 3
+
+
+def clips_for_length(seconds: float) -> int:
+    """How many clips "Auto" asks for, for a source this long."""
+    n = int(round(max(0.0, float(seconds or 0)) / 60.0 / AUTO_MINUTES_PER_CLIP))
+    return max(AUTO_MIN_CLIPS, min(MAX_CLIPS, n))
 
 
 def _clean_asks(asks) -> List[Dict]:
@@ -145,6 +159,12 @@ class LayoutSpec:
     # Ten by default: one run should hand back a full week's posting slate,
     # ranked, rather than three clips and another wait. Up to MAX_CLIPS on request.
     num_clips: int = 10
+    # Let the count follow the video's length (clips_for_length), worked out
+    # once the source's duration is known. Off whenever the words name a count.
+    auto_clips: bool = False
+    # Whether the prompt's own words named the count, so a control set to
+    # "Auto" or a number does not quietly override "give me 15".
+    count_from_words: bool = False
     # Render at the best size the source actually supports rather than the
     # platform-minimum preset. Off means always use ASPECT_PRESETS.
     match_source_quality: bool = True
@@ -244,6 +264,8 @@ class LayoutSpec:
         self.num_clips = max(1, min(MAX_CLIPS, int(self.num_clips)))
         self.content_kind = content_kinds.normalise(self.content_kind)
         self.layout_set = bool(self.layout_set)
+        self.count_from_words = bool(self.count_from_words)
+        self.auto_clips = bool(self.auto_clips) and not self.count_from_words
         self.captions = caption_styles.normalise(self.captions)
         self.caption_font = caption_styles.normalise_font(self.caption_font)
         self.caption_color = caption_styles.normalise_colour(self.caption_color)
@@ -338,7 +360,9 @@ class LayoutSpec:
         else:
             # Say the count up front: it is the number of Shorts the run hands
             # back, and the one setting people most often want to change.
-            prefix = f"{self.num_clips} clip{'s' if self.num_clips > 1 else ''} · "
+            prefix = (f"{self.num_clips} clip{'s' if self.num_clips > 1 else ''} · "
+                      if not self.auto_clips else
+                      f"clips to suit the length (1 per {AUTO_MINUTES_PER_CLIP:.0f} min) · ")
             if self.asks:
                 prefix += " + ".join(f"{a['count']} {a['want']}" for a in self.asks) + " · "
         if self.clip_seconds:
@@ -813,9 +837,10 @@ def _parse_keywords(prompt: str, spec: LayoutSpec) -> set:
 
     # Clip count first, and strip the phrase so "5 shorts" can't also be read
     # as a request for 9:16.
-    m = re.search(r"\b(\d{1,2})\s*(clips?|shorts?|videos?)\b", p)
-    if m:
+    m = re.search(r"\b(\d{1,3})\s*(clips?|shorts?|videos?)\b", p)
+    if m and int(m.group(1)) > 0:
         spec.num_clips = min(MAX_CLIPS, int(m.group(1)))
+        spec.count_from_words = True
         spec.notes.append(f"clip count → {spec.num_clips}"
                           + (f" (the most one run makes)" if int(m.group(1)) > MAX_CLIPS else ""))
         resolved.add("num_clips")
@@ -945,7 +970,7 @@ a choice they made somewhere else in the app.
   e.g. "2 funny shorts and 2 that ask a question" ->
   [{{"count": 2, "want": "funny moments"}}, {{"count": 2, "want": "moments that ask the viewer a question"}}].
   "want" is a short plain-English description of that kind of moment.
-- "num_clips": how many clips in total, 1-30 (the sum of "asks" when there are groups)
+- "num_clips": how many clips in total, 1-100 (the sum of "asks" when there are groups)
 - "clip_seconds": [min, max] length of each clip in seconds, between 5 and 240.
   "30 sec" is about [25, 35]; "short ones" is about [15, 30]; "about a minute" is [50, 70];
   "more than a minute" is [60, 90] -- never below what they set as the minimum;
@@ -1051,6 +1076,8 @@ def _parse_with_llm(prompt: str, spec: LayoutSpec, already: set) -> None:
         setattr(spec, key, value)
         if key == "layout":
             spec.layout_set = True
+        if key == "num_clips":
+            spec.count_from_words = True
 
     said = set(spec.edit_from_words or [])
     for key in EDIT_FIELDS:
@@ -1068,6 +1095,7 @@ def _parse_with_llm(prompt: str, spec: LayoutSpec, already: set) -> None:
     if asks:
         spec.asks = asks
         spec.num_clips = sum(a["count"] for a in asks)
+        spec.count_from_words = True
         spec.notes = [n for n in spec.notes
                       if not n.startswith(("clip count →", "num clips →"))]
         spec.notes.append(f"clip count → {spec.num_clips} (understood)")

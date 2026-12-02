@@ -256,6 +256,19 @@ addEventListener("load", function () {
               <button class="chip" data-kind="other">Something else</button>
             </div>
           </div>
+          <!-- How many clips. Auto follows the video's length; a count typed
+               into the prompt ("give me 15") wins over this, and says so. -->
+          <div class="ar-row">
+            <span class="ar-label">How many clips <em class="said hidden" data-said="num_clips">set by your words</em></span>
+            <div class="chipbar wrap" id="countBar">
+              <button class="chip" data-count="auto" title="About one clip for every 4 minutes of video">Auto &middot; fits the length</button>
+              <button class="chip" data-count="5">5</button>
+              <button class="chip" data-count="10">10</button>
+              <button class="chip" data-count="20">20</button>
+              <button class="chip" data-count="50">50</button>
+              <input class="count-num" type="number" id="countNum" min="1" max="100" step="1" placeholder="Other" aria-label="Number of clips, up to 100">
+            </div>
+          </div>
         </section>
 
         <!-- 3 · go -->
