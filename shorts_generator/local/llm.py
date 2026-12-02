@@ -720,6 +720,12 @@ def _next_provider(why: str) -> Optional[str]:
     # Never back to one this run already gave up on, or two failing free
     # tiers would hand the run back and forth for ever.
     _given_up.add(_fallback_provider or current_provider())
+    # Someone who picked Ollama picked it to keep the transcript on this
+    # computer. Handing the rest of the run to a cloud key saved for something
+    # else breaks that without asking, and a tester saw it as the app
+    # "switching to Groq by itself" mid-run. Stop instead: Try again resumes.
+    if current_provider() == "ollama":
+        return None
     for name, configured in _LADDER:
         if name not in _given_up and configured():
             _failures.append(why)
