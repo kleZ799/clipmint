@@ -136,6 +136,13 @@ _METRICS = {"Montserrat-ExtraBold.ttf": {"width": (11.12, 9.31), "cap": 0.47, "e
 # Where the captions sit, when not left to the layout. Top stays below the
 # hook line; bottom is the layout's own low place, clear of the apps' UI.
 POSITIONS = ("auto", "top", "middle", "bottom")
+
+# How big the words are, over the style's own size. Asked for by testers who
+# found Bold too big over a busy game and Clean too small on a phone. The
+# style's line is shortened to match, so bigger words wrap onto fewer per
+# line rather than running off the sides.
+SIZES: Dict[str, float] = {"s": 0.8, "m": 1.0, "l": 1.2, "xl": 1.4}
+SIZE_LABELS = {"s": "Small", "m": "Medium", "l": "Large", "xl": "Huge"}
 _TOP, _MIDDLE = 0.27, 0.5
 
 # Colours offered for the spoken word and for the rest of the line. Any
@@ -212,6 +219,14 @@ def normalise_position(value: Optional[str]) -> str:
     return v if v in POSITIONS else "auto"
 
 
+def normalise_size(value: Optional[str]) -> str:
+    """One of SIZES, "m" (the style's own) when unset or unknown."""
+    v = str(value or "").strip().lower()
+    v = {"small": "s", "medium": "m", "normal": "m", "large": "l", "big": "l",
+         "huge": "xl", "extra large": "xl", "xxl": "xl"}.get(v, v)
+    return v if v in SIZES else "m"
+
+
 def caption_y(layout: str, aspect_ratio: str, cam_panel_fraction: float,
               position: str = "auto") -> float:
     """Where the middle of the caption goes, as a fraction of frame height."""
@@ -230,7 +245,8 @@ def caption_y(layout: str, aspect_ratio: str, cam_panel_fraction: float,
     return 0.70
 
 
-def look(style: str, font: str = "", colour: str = "", text_colour: str = "") -> Dict:
+def look(style: str, font: str = "", colour: str = "", text_colour: str = "",
+         size: str = "m") -> Dict:
     """A style's preset with the face and colours someone chose put over it.
 
     A swapped face is sized by fit(). Dark text gets a light edge, and
@@ -251,6 +267,15 @@ def look(style: str, font: str = "", colour: str = "", text_colour: str = "") ->
     if _dark(preset["primary"]):
         preset["edge"] = "FFFFFF"
         preset["box_colour"] = "F2F2F2"
+    scale = SIZES[normalise_size(size)]
+    if scale != 1.0:
+        for k in ("size", "outline", "shadow"):
+            preset[k] = round(preset[k] * scale, 4)
+        # The same width of line at the new size: fewer letters fit across.
+        preset["chars"] = max(8, int(round(preset["chars"] / scale)))
+        if scale > 1.0:
+            preset["words"] = max(1, min(preset["words"],
+                                         int(round(preset["words"] / scale + 0.25))))
     return preset
 
 
@@ -393,7 +418,7 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
               y_frac: float, hook: str = "",
               hook_windows: Sequence[Tuple[float, float]] = (),
               font: str = "", colour: str = "", text_colour: str = "",
-              hook_chars: int = HOOK_CHARS) -> str:
+              hook_chars: int = HOOK_CHARS, size: str = "m") -> str:
     """An ASS script that captions `words` in `style`. "" when there is nothing
     to say.
 
@@ -405,7 +430,7 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
     `font`, `colour` and `text_colour` swap the style's face, the spoken
     word's colour and the rest of the line's -- see look().
     """
-    preset = look(style, font, colour, text_colour)
+    preset = look(style, font, colour, text_colour, size)
     if not preset:
         return ""
 

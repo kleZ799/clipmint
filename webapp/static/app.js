@@ -2630,7 +2630,7 @@ $("format").onchange = () => {
 const PROFILE_ID = localStorage.getItem("clipmint.profile") || "main";
 const EDIT_KEY = PROFILE_ID === "main" ? "clipmint.edit" : `clipmint.edit.${PROFILE_ID}`;
 const EDIT_DEFAULT = { captions: "bold", caption_font: "", caption_color: "",
-                       caption_text_color: "", caption_position: "auto",
+                       caption_text_color: "", caption_position: "auto", caption_size: "m",
                        cut_pauses: true, punch_ins: true,
                        emoji: false, broll: false, logo: true, title_on_screen: false,
                        hook_line: true };
@@ -2669,6 +2669,9 @@ function drawEdit(shown) {
   }
   for (const b of $("capPosBar").querySelectorAll("[data-pos]")) {
     b.classList.toggle("on", b.dataset.pos === (e.caption_position || "auto"));
+  }
+  for (const b of $("capSizeBar").querySelectorAll("[data-size]")) {
+    b.classList.toggle("on", b.dataset.size === (e.caption_size || "m"));
   }
   for (const bar of [$("capHiBar"), $("capTextBar")]) {
     const chosen = (e[bar.dataset.field] || "").toUpperCase();
@@ -2730,6 +2733,10 @@ $("capFontBar").onclick = (ev) => {
 $("capPosBar").onclick = (ev) => {
   const btn = ev.target.closest("[data-pos]");
   if (btn) setCaptionLook("caption_position", btn.dataset.pos);
+};
+$("capSizeBar").onclick = (ev) => {
+  const btn = ev.target.closest("[data-size]");
+  if (btn) setCaptionLook("caption_size", btn.dataset.size);
 };
 for (const bar of [$("capHiBar"), $("capTextBar")]) {
   bar.onclick = (ev) => {
@@ -2904,8 +2911,10 @@ function drawCaptionSample(spec, w, h) {
   cap.innerHTML = sample.html;
   cap.style.top = `${captionHeight(spec) * 100}%`;
   const face = captionFonts[spec.caption_font];
-  const size = face ? sample.size * captionFit(sample.face, face, !sample.lower) * face.em
-    : sample.size * sample.face.em;
+  // captions.SIZES, over the style's own size.
+  const scale = { s: 0.8, m: 1.0, l: 1.2, xl: 1.4 }[spec.caption_size] || 1.0;
+  const size = scale * (face ? sample.size * captionFit(sample.face, face, !sample.lower) * face.em
+    : sample.size * sample.face.em);
   cap.style.fontFamily = face ? `"CMF ${spec.caption_font}", sans-serif` : "";
   cap.style.fontSize = `${Math.max(7, Math.round(Math.min(w, h) * size))}px`;
   cap.style.color = spec.caption_text_color ? `#${spec.caption_text_color}` : "";

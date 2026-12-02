@@ -86,7 +86,7 @@ def pick_output_size(src_w: int, src_h: int, aspect_ratio: str,
 LAYOUTS = ("stacked", "facetrack", "center")
 # The LayoutSpec fields that describe the edit rather than the framing.
 EDIT_FIELDS = ("captions", "caption_font", "caption_color", "caption_text_color",
-               "caption_position", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
+               "caption_position", "caption_size", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
                "title_on_screen", "hook_line")
 
 
@@ -204,6 +204,8 @@ class LayoutSpec:
     caption_color: str = ""
     caption_text_color: str = ""
     caption_position: str = "auto"
+    # How big the words are over the style's own size (captions.SIZES).
+    caption_size: str = "m"
     # Take out quiet pauses and "um"s. A pause with sound in it is kept.
     cut_pauses: bool = True
     # Zoom in on the lines said with emphasis.
@@ -271,6 +273,7 @@ class LayoutSpec:
         self.caption_color = caption_styles.normalise_colour(self.caption_color)
         self.caption_text_color = caption_styles.normalise_colour(self.caption_text_color)
         self.caption_position = caption_styles.normalise_position(self.caption_position)
+        self.caption_size = caption_styles.normalise_size(self.caption_size)
         for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen",
                      "hook_line"):
             setattr(self, name, bool(getattr(self, name)))
@@ -384,7 +387,9 @@ class LayoutSpec:
             face = caption_styles.FONTS.get(self.caption_font)
             bits.append(f"{self.captions} captions"
                         + (f" in {face['label']}" if face else "")
-                        + (f", {self.caption_position}" if self.caption_position != "auto" else ""))
+                        + (f", {self.caption_position}" if self.caption_position != "auto" else "")
+                        + (f", {caption_styles.SIZE_LABELS[self.caption_size].lower()}"
+                           if self.caption_size != "m" else ""))
         if self.cut_pauses:
             bits.append("pauses cut")
         if self.punch_ins:
@@ -760,6 +765,9 @@ _EDIT_PHRASES = [
     (rf"\b{_STYLE_WORD}\s+{_CAPTION_WORD}\b", "captions", None),
     (rf"\b{_CAPTION_WORD}\s+(?:in\s+)?{_STYLE_WORD}\b", "captions", None),
     (rf"\b(?:add|with|burn in|burned in|show)\s+{_CAPTION_WORD}\b", "captions", "on"),
+    (rf"\b(small|smaller|tiny|big|bigger|large|larger|huge|giant|massive)\s+{_CAPTION_WORD}\b"
+     rf"|\b{_CAPTION_WORD}\s+(?:a bit |a lot |much )?(small|smaller|tiny|big|bigger|large|larger|huge|giant|massive)\b",
+     "caption_size", None),
     (r"\bkeep (?:the |my )?(?:pauses|silences?|ums?)\b|\bno jump ?cuts\b"
      r"|\bdon'?t cut (?:the |my )?(?:pauses|silences?)\b", "cut_pauses", False),
     (r"\b(?:cut|remove|trim|take out) (?:the |all the )?(?:pauses|silences?|dead air"
@@ -791,6 +799,15 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
             continue
         m = re.search(pattern, p)
         if not m:
+            continue
+        if name == "caption_size":
+            said = (m.group(1) or m.group(2) or "").lower()
+            value = ("s" if said in ("small", "smaller", "tiny") else
+                     "xl" if said in ("huge", "giant", "massive") else "l")
+            spec.caption_size = value
+            spec.notes.append(f"caption size → {caption_styles.SIZE_LABELS[value].lower()}")
+            found.add(name)
+            p = p[:m.start()] + " " + p[m.end():]
             continue
         if name == "captions":
             if value is None:
@@ -991,6 +1008,7 @@ a choice they made somewhere else in the app.
 - "caption_color": colour of the word being spoken, as RRGGBB
 - "caption_text_color": colour of the other caption words, as RRGGBB
 - "caption_position": "top" | "middle" | "bottom"
+- "caption_size": "s" | "m" | "l" | "xl" (small / normal / big / huge captions)
 - "cut_pauses", "punch_ins", "emoji", "broll": true | false
   (cut silences / zoom on emphasis / pop emoji / stock footage)
 - "title_on_screen": true when they want the clip's title shown on the video

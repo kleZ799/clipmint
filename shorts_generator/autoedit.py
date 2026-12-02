@@ -125,6 +125,7 @@ class Options:
     caption_color: str = ""
     caption_text_color: str = ""
     caption_position: str = "auto"
+    caption_size: str = "m"
     cut_pauses: bool = False
     punch_ins: bool = False
     emoji: bool = False
@@ -177,6 +178,7 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
         caption_color=captions.normalise_colour(getattr(spec, "caption_color", "")),
         caption_text_color=captions.normalise_colour(getattr(spec, "caption_text_color", "")),
         caption_position=captions.normalise_position(getattr(spec, "caption_position", "auto")),
+        caption_size=captions.normalise_size(getattr(spec, "caption_size", "m")),
         cut_pauses=bool(getattr(spec, "cut_pauses", False)),
         punch_ins=bool(getattr(spec, "punch_ins", False)),
         emoji=bool(getattr(spec, "emoji", False)),
@@ -817,7 +819,8 @@ def render(plan: Plan, opts: Options) -> Dict:
                                         hook_chars=(captions.TITLE_CHARS if plan.hook_is_title
                                                     else captions.HOOK_CHARS),
                                         font=opts.caption_font, colour=opts.caption_color,
-                                        text_colour=opts.caption_text_color)
+                                        text_colour=opts.caption_text_color,
+                                        size=opts.caption_size)
             if script:
                 with open(os.path.join(work, "captions.ass"), "w", encoding="utf-8") as f:
                     f.write(script)

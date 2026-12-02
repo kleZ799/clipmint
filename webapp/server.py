@@ -86,6 +86,7 @@ class EditChoice(BaseModel):
     caption_color: Optional[str] = None
     caption_text_color: Optional[str] = None
     caption_position: Optional[str] = None
+    caption_size: Optional[str] = None
     cut_pauses: Optional[bool] = None
     punch_ins: Optional[bool] = None
     emoji: Optional[bool] = None
