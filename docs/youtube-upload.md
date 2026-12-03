@@ -284,7 +284,8 @@ you edit DNS records works.
    privacy policy are now on a verified domain you own. Google doesn't look
    again until you reply.
 8. Update the github.io links in the docs, the README and the website (every
-   `.md` file), and the `pages.yml` header comment.
+   `.md` file), and the `pages.yml` header comment. For clipmint.dev all of
+   this was done on 4 Dec 2026.
 
 ---
 
@@ -319,12 +320,13 @@ and show the panel (and **Check now**) in the demo video, before Google reviews
 it, or the review can fail on a use of the scope nobody explained.
 
 1. Create the project and client (section 1), and **publish** it to production.
-2. Put the github.io home page, privacy policy and authorized domain on the
+2. Put the clipmint.dev home page, privacy policy and authorized domain on the
    **Branding** page (1.3). The site itself is already live.
 3. Record the demo video and submit the audit form (3.1).
 4. Before shipping to more than 100 people: OAuth verification (3.2). Google's
-   last review (8 Nov 2026) raised only the domain, so what's left is moving
-   the site to one you own.
+   last review (8 Nov 2026) raised only the domain. The site moved to
+   clipmint.dev on 4 Dec 2026 and the reply went out the same day, so it is
+   back with Google.
 
 ### The risks, most serious first
 
