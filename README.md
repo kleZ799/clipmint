@@ -4,6 +4,8 @@
 
 ### Turn any long video into Shorts, Reels and TikToks — on your own PC
 
+**[🌐 clipmint.dev](https://clipmint.dev/)** &nbsp;·&nbsp; **[⬇ Download](https://clipmint.dev/#download)**
+
 A free, open-source AI clip generator for podcasts, interviews, vlogs,
 tutorials, gaming videos and stream VODs. It works out what kind of video it is, finds the moments
 worth posting, cuts them to 9:16, burns in word-by-word captions, cuts the dead
