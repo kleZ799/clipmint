@@ -142,8 +142,12 @@ on macOS, `~/.config/ClipMint` on Linux) or beside your clips:
   clip's file name and title, the platform and the time, in `post_plan.json`
   in the settings folder. Each is deleted a week after its time, or when you
   remove it.
-- **Saved looks**, if you save one: the edit settings and the example's
-  length, in the app window's local storage. It never leaves your computer.
+- **Saved looks and saved prompts**, if you save any: the edit settings and
+  the example's length, and the prompt text, in the app window's local
+  storage. They never leave your computer.
+- **Your reaction images and sounds**, if you add any, in the `reactions`
+  folder inside the settings folder (or the channel profile's folder). They are
+  put into your clips on your computer and never uploaded anywhere.
 - **Example videos**, if you use **Copy its look** with a link: the video is
   downloaded to the app's upload folder (`examples`), the same way a video you
   give it to clip is.
