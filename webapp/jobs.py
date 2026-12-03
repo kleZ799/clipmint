@@ -1165,7 +1165,7 @@ class JobStore:
         keys = ("title", "start_time", "end_time", "score", "hook_sentence", "first_line",
                 "virality_reason", "hook_peak", "seo", "scene", "frame", "caption_y",
                 "cam_mark", "heard_words", "caption_words", "overlay_text", "overlay_mode",
-                "music_track")
+                "music_track", "reaction")
         sink = _JobStdout(self, job)
         with contextlib.redirect_stdout(sink):
             shorts = self._render(job, job.source_path,
@@ -1190,6 +1190,7 @@ class JobStore:
                            "hook_replay_seconds": s.get("hook_replay_seconds"),
                            "edit": s.get("edit"),
                            "music_track": s.get("music_track"),
+                           "reaction": s.get("reaction"),
                            "heard_words": s.get("heard_words"),
                            "framing": framing.summary(s.get("layout")),
                            "duration": clip_length(s)}
@@ -1532,6 +1533,8 @@ class JobStore:
                 # B-roll. See shorts_generator/autoedit.py.
                 "edit": s.get("edit"),
                 "music_track": s.get("music_track"),
+                # The reaction from the library it got, or "" if taken off.
+                "reaction": s.get("reaction"),
                 # What was heard, word by word, so the captions can be
                 # corrected and burned again without listening twice.
                 "heard_words": s.get("heard_words"),

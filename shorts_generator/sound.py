@@ -174,6 +174,9 @@ def plan_effects(words: List[Dict], zooms: List[Tuple[float, float, float]], pun
 def source(name: str) -> Tuple[List[str], str]:
     """(ffmpeg input arguments, filter for that input) for one effect."""
     own = sounds().get(name)
+    if own is None and os.path.isabs(name) and os.path.isfile(name):
+        # A file given by path: the reaction library's sound (reactions.py).
+        own = Path(name)
     if own is not None:
         return (["-i", os.path.abspath(own)],
                 f"atrim=0:{MAX_SOUND_SECONDS},afade=t=out:st={MAX_SOUND_SECONDS - 0.3}:d=0.3,"

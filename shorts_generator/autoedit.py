@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
-from . import accel, captions, framing, proc, sound
+from . import accel, captions, framing, proc, reactions, sound
 from .bundled import asset_dir
 
 Span = Tuple[float, float]
@@ -152,6 +152,9 @@ class Options:
     # Whoosh, pop and boom on the edit's beats, and the creator's own sounds
     # when their names are said.
     sfx: bool = False
+    # One image or sound from the creator's reaction library on the clip's
+    # big moment (reactions.py).
+    reactions: bool = False
 
     @property
     def needs_words(self) -> bool:
@@ -162,7 +165,7 @@ class Options:
     @property
     def anything(self) -> bool:
         return (self.needs_words or bool(self.logo) or self.title_on_screen
-                or self.music)
+                or self.music or self.reactions)
 
 
 def options_from_spec(spec, kind: Optional[str] = None) -> Options:
@@ -184,6 +187,12 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
         print(f"[music] skipped - the music folder is empty. Put tracks you have the "
               f"rights to in {sound.music_folder()}", flush=True)
         wants_music = False
+    wants_reactions = bool(getattr(spec, "reactions", False))
+    if wants_reactions and not reactions.library():
+        print(f"[reaction] skipped - the reactions folder is empty. Put images or sounds "
+              f"in a subfolder per mood (funny, scared, hype...) in {reactions.folder()}",
+              flush=True)
+        wants_reactions = False
     return Options(
         captions=captions.normalise(getattr(spec, "captions", captions.OFF)),
         caption_font=captions.normalise_font(getattr(spec, "caption_font", "")),
@@ -208,6 +217,7 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
         music=wants_music,
         music_level=sound.normalise_level(getattr(spec, "music_level", "medium")),
         sfx=bool(getattr(spec, "sfx", False)),
+        reactions=wants_reactions,
     )
 
 
@@ -235,6 +245,11 @@ class Plan:
     # the new timeline -- which is where a cold open will replay from.
     hook: str = ""
     peak: Optional[float] = None
+    # The reaction from the library: its "tag/file" name, the file, and when
+    # it lands on the new timeline.
+    reaction: Optional[str] = None
+    reaction_path: Optional[str] = None
+    reaction_at: float = 0.0
     # Whether `hook` is the clip's title, kept up for the whole clip, rather
     # than the hook line for its first seconds.
     hook_is_title: bool = False
@@ -632,16 +647,35 @@ def analyse(path: str, highlight: Dict, opts: Options,
     if opts.music:
         track = sound.pick_track(highlight)
         plan.music = str(track) if track else None
+    peak = plan.peak
+    if peak is None:
+        hp, start = highlight.get("hook_peak"), highlight.get("start_time")
+        if hp is not None and start is not None and 0 <= float(hp) - float(start) <= duration:
+            at = float(hp) - float(start)
+            peak = remap(at, plan.keeps) if plan.cut else at
     if opts.sfx:
-        peak = plan.peak
-        if peak is None:
-            hp, start = highlight.get("hook_peak"), highlight.get("start_time")
-            if hp is not None and start is not None and 0 <= float(hp) - float(start) <= duration:
-                at = float(hp) - float(start)
-                peak = remap(at, plan.keeps) if plan.cut else at
         plan.effects = sound.plan_effects(plan.words, plan.zooms, _PUNCH_ZOOM, plan.emoji,
                                           peak, new_duration, builtin=True)
+    _plan_reaction(plan, highlight, opts, peak, new_duration)
     return plan
+
+
+def _plan_reaction(plan: "Plan", highlight: Dict, opts: Options, peak: Optional[float],
+                   length: float) -> None:
+    """Put the clip's reaction on its big moment (reactions.py)."""
+    rel = reactions.pick(highlight, plan.words, opts.reactions)
+    path = reactions.resolve(rel) if rel else None
+    if path is None or length < 2.0:
+        return
+    # On the peak when there is one; a third of the way in when there is not,
+    # where a clip has usually set up whatever it is reacting to.
+    at = peak if peak is not None and peak >= 0.5 else length / 3
+    at = round(max(0.3, min(at, length - 1.0)), 3)
+    plan.reaction, plan.reaction_path, plan.reaction_at = rel, str(path), at
+    if reactions.kind_of(rel) == "sound":
+        # It takes the moment: any planned effect too close to it gives way.
+        plan.effects = sorted([e for e in plan.effects if abs(e[0] - at) >= sound.MIN_GAP]
+                              + [(at, str(path))])
 
 
 OVERLAY_MODES = ("hook", "title", "off")
@@ -797,6 +831,42 @@ def build_filter(plan: Plan, opts: Options, ass_name: Optional[str],
             cur = out
             idx += 1
 
+    if plan.reaction_path and reactions.kind_of(plan.reaction_path) == "image":
+        # For a moment, never over the face: on a stacked clip over the
+        # gameplay under the captions, like the emoji; on a clip that is all
+        # face, small in the top-left corner (the logo's default is the
+        # right). It pops in with a little drop and fades out.
+        at = plan.reaction_at
+        secs = min(reactions.IMAGE_SECONDS, plan.new_duration - at)
+        stacked = opts.layout == "stacked"
+        box_w = int(W * (reactions.IMAGE_WIDTH if stacked else 0.34)) // 2 * 2
+        box_h = int(H * (0.26 if stacked else 0.2)) // 2 * 2
+        if stacked:
+            top = int(H * plan.caption_height(opts) + H * 0.07)
+            x = "(W-w)/2"
+        else:
+            top = int(H * 0.13)
+            x = str(int(W * 0.04))
+        top = max(0, min(H - box_h - int(H * 0.18), top))
+        if plan.reaction_path.lower().endswith(".gif"):
+            src = ["-ignore_loop", "0"]
+        else:
+            src = ["-loop", "1", "-framerate", "30"]
+        inputs.append(src + ["-t", f"{min(plan.new_duration, at + secs + 0.1):.3f}",
+                             "-i", os.path.abspath(plan.reaction_path)])
+        pic, out = label(), label()
+        chains.append(
+            f"[{idx}:v]scale={box_w}:{box_h}:force_original_aspect_ratio=decrease,"
+            f"format=rgba,setpts=PTS-STARTPTS,"
+            f"fade=t=in:st={at:.3f}:d=0.12:alpha=1,"
+            f"fade=t=out:st={max(at, at + secs - 0.25):.3f}:d=0.25:alpha=1[{pic}]")
+        drop = int(H * 0.03)
+        chains.append(
+            f"[{cur}][{pic}]overlay=x={x}:y='{top}+({box_h}-h)/2-{drop}*max(0,1-(t-{at:.3f})/0.2)':"
+            f"eof_action=pass:enable='between(t,{at:.3f},{at + secs:.3f})'[{out}]")
+        cur = out
+        idx += 1
+
     if opts.logo and os.path.exists(opts.logo):
         # Under the captions, over everything else, in the corner asked for.
         # Scaled to a box so a wide wordmark and a square icon both fit.
@@ -949,7 +1019,8 @@ def render(plan: Plan, opts: Options) -> Dict:
         "keeps": [[a, b] for a, b in plan.keeps] if plan.cut else None,
         "logo": bool(opts.logo),
         "music": os.path.basename(plan.music) if plan.music else None,
-        "sounds": [name for _, name in plan.effects],
+        "sounds": [os.path.basename(name) for _, name in plan.effects],
+        "reaction": plan.reaction,
     }
 
 
@@ -962,7 +1033,8 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
     afterwards still opens on the right moment. A clip that cannot be edited
     keeps its plain render and says why in the log.
     """
-    if not opts.anything and not any(r.get("overlay_text") for r in results):
+    if not opts.anything and not any(r.get("overlay_text") or r.get("reaction")
+                                     for r in results):
         return
     from . import words as words_mod
 
@@ -1024,6 +1096,9 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
             r["music_track"] = info["music"]
         if info.get("sounds"):
             bits.append("sounds " + " ".join(info["sounds"]))
+        if info.get("reaction"):
+            bits.append(f"reaction {info['reaction']}")
+            r["reaction"] = info["reaction"]
         print(f"[edit] {name}: " + ("; ".join(bits) or "nothing to change"), flush=True)
         if plan.cut:
             peak, start = r.get("hook_peak"), r.get("start_time")

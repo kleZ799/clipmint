@@ -2633,11 +2633,12 @@ const EDIT_DEFAULT = { captions: "bold", caption_font: "", caption_color: "",
                        caption_text_color: "", caption_position: "auto", caption_size: "m",
                        cut_pauses: true, punch_ins: true,
                        emoji: false, broll: false, logo: true, title_on_screen: false,
-                       hook_line: true, music: false, music_level: "medium", sfx: false };
+                       hook_line: true, music: false, music_level: "medium", sfx: false,
+                       reactions: false };
 const EDIT_BOXES = { cut_pauses: "edPauses", punch_ins: "edPunch",
                      emoji: "edEmoji", broll: "edBroll", logo: "edLogo",
                      title_on_screen: "edTitle", hook_line: "edHook",
-                     music: "edMusic", sfx: "edSfx" };
+                     music: "edMusic", sfx: "edSfx", reactions: "edReact" };
 let editChoice = loadEditChoice();   // what the controls were set to
 let editSaid = [];                   // the fields the prompt's words decided
 let pexelsReady = false;             // whether a Pexels key is on file
@@ -2695,6 +2696,7 @@ function drawEdit(shown) {
   }
   $("musicMore").classList.toggle("hidden", !e.music);
   $("sfxMore").classList.toggle("hidden", !e.sfx);
+  $("reactMore").classList.toggle("hidden", !e.reactions);
   document.querySelectorAll("[data-said]").forEach((el) =>
     el.classList.toggle("hidden", !editSaid.includes(el.dataset.said)));
   drawBrollHint();
@@ -2982,6 +2984,27 @@ $("musicOpen").onclick = () => openSoundFolder("music");
 $("sfxOpen").onclick = () => openSoundFolder("sounds");
 window.addEventListener("focus", loadSound);
 loadSound();
+
+// The reaction library (reactions.py): one subfolder per mood.
+let reactionState = { tags: [], count: 0 };
+
+async function loadReactions() {
+  try { reactionState = await api("/api/reactions"); } catch (_) { return reactionState; }
+  $("reactCount").textContent = String(reactionState.count || 0);
+  $("reactCount").title = (reactionState.tags || []).map((t) => `${t.tag}: ${t.files.length}`).join("\n");
+  return reactionState;
+}
+
+async function openReactions() {
+  try {
+    reactionState = await api("/api/reactions/open", json("POST", {}));
+    $("reactCount").textContent = String(reactionState.count || 0);
+  } catch (e) { toast(e.message || "Could not open the folder."); }
+}
+
+$("reactOpen").onclick = openReactions;
+window.addEventListener("focus", loadReactions);
+loadReactions();
 
 $("brollKey").onclick = () => {
   openDrawer();
@@ -3989,7 +4012,8 @@ function openPlayer(i) {
   $("pCapBtn").classList.toggle("hidden", !canFixCaptions(c));
   $("pFrameBtn").classList.toggle("hidden", !canFrame(c));
   $("pTextBtn").classList.toggle("hidden", !canFrame(c));
-  $("player").classList.remove("text-on");
+  $("pReactBtn").classList.toggle("hidden", !canFrame(c));
+  $("player").classList.remove("text-on", "react-on");
   renderSeo();
   setMuteIcon();
   vid.play().catch(() => {});
@@ -4028,7 +4052,7 @@ function editSummary(c) {
 
 function closePlayer() {
   body.classList.remove("player-on");
-  $("player").classList.remove("trim-on", "seo-on", "cap-on", "text-on");
+  $("player").classList.remove("trim-on", "seo-on", "cap-on", "text-on", "react-on");
   closeFrame();
   vid.pause();
   feedbackMaybeAsk();
@@ -4117,6 +4141,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "c") { toggleCaptions(); }
   else if (k === "r") { toggleFrame(); }
   else if (k === "w") { toggleText(); }
+  else if (k === "e") { toggleReaction(); }
   else if (k === "b") { toggleSeo(); }
   else if (k === "f") { showClipFile(clips[cur]); }
   else if (e.key === "ArrowRight") { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 2); }
@@ -4715,7 +4740,7 @@ function toggleCaptions() {
   if (!canFixCaptions(c)) return;
   $("capText").value = joinWords((c.caption_words || []).length ? c.caption_words : c.heard_words);
   $("capFixMsg").innerHTML = "";
-  p.classList.remove("seo-on", "trim-on", "text-on");
+  p.classList.remove("seo-on", "trim-on", "text-on", "react-on");
   closeFrame();
   p.classList.add("cap-on");
 }
@@ -4776,7 +4801,7 @@ async function toggleFrame() {
   if (p.classList.contains("frame-on")) { closeFrame(); return; }
   const c = clips[cur];
   if (!canFrame(c)) return;
-  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on");
+  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on", "react-on");
   p.classList.add("frame-on");
   $("frMsg").innerHTML = "";
   $("frNote").textContent = "";
@@ -5042,7 +5067,7 @@ function toggleText() {
   $("txText").value = shownText(c).replace(/#\w+/g, "").replace(/\s+/g, " ").trim();
   $("txMsg").innerHTML = "";
   drawTextMode();
-  p.classList.remove("seo-on", "trim-on", "cap-on");
+  p.classList.remove("seo-on", "trim-on", "cap-on", "react-on");
   closeFrame();
   p.classList.add("text-on");
   $("txText").focus();
@@ -5085,6 +5110,88 @@ $("txApply").onclick = async () => {
     $("txApply").disabled = false;
   }
 };
+// ---------------------------------------------------------------- reaction
+//
+// One image or sound from the creator's own library on the clip's big
+// moment (issue #21). The run suggests one by mood when asked to; here it can
+// be swapped for any file in the library, or taken off, and the clip is
+// rendered again. What is chosen here sticks through later renders.
+
+let rxPick = null;   // the file chosen in the panel; "" for none
+
+function reactionUrl(name) { return `/api/reactions/file?name=${encodeURIComponent(name)}`; }
+
+function drawReaction() {
+  const c = clips[cur];
+  if (!c) return;
+  const has = (c.edit && c.edit.reaction) || "";
+  $("rxNow").textContent = has ? `${I18N.t("This clip has")} ${has}` : I18N.t("This clip has no reaction.");
+  const tags = reactionState.tags || [];
+  const chip = (name, label, kind) =>
+    `<button class="chip${rxPick === name ? " on" : ""}" data-rx="${esc(name)}">${kind === "sound" ? "&#9835; " : ""}${esc(label)}</button>`;
+  $("rxList").innerHTML = tags.length
+    ? chip("", I18N.t("None"), "") + tags.map((t) =>
+        `<div class="rx-tag"><span>${esc(t.tag)}</span><div class="chipbar wrap">${
+          t.files.map((f) => chip(f.name, f.name.split("/").pop(), f.kind)).join("")}</div></div>`).join("")
+    : `<p class="hint">${esc(I18N.t("The reactions folder is empty. Open it and put images or sounds in a subfolder per mood."))}</p>`;
+  const prev = $("rxPreview");
+  if (rxPick) {
+    const sound = /\.(mp3|wav|m4a|aac|ogg|flac|opus)$/i.test(rxPick);
+    prev.innerHTML = sound
+      ? `<audio controls src="${reactionUrl(rxPick)}"></audio>`
+      : `<img src="${reactionUrl(rxPick)}" alt="">`;
+  } else prev.innerHTML = "";
+  $("rxApply").disabled = rxPick === null || rxPick === has;
+  $("rxApply").textContent = I18N.t(rxPick === "" ? "Take it off" : "Put it in");
+}
+
+async function toggleReaction() {
+  const p = $("player");
+  if (p.classList.contains("react-on")) { p.classList.remove("react-on"); return; }
+  const c = clips[cur];
+  if (!canFrame(c)) return;
+  rxPick = null;
+  $("rxMsg").innerHTML = "";
+  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on");
+  closeFrame();
+  p.classList.add("react-on");
+  drawReaction();
+  await loadReactions();
+  drawReaction();
+}
+$("pReactBtn").onclick = toggleReaction;
+$("rxClose").onclick = () => $("player").classList.remove("react-on");
+$("rxOpen").onclick = async () => { await openReactions(); drawReaction(); };
+$("rxList").onclick = (e) => {
+  const b = e.target.closest("[data-rx]");
+  if (!b) return;
+  rxPick = b.dataset.rx;
+  drawReaction();
+};
+$("rxApply").onclick = async () => {
+  const c = clips[cur];
+  if (!canFrame(c) || rxPick === null) return;
+  $("rxApply").disabled = true;
+  busy(true, I18N.t(rxPick ? "Putting the reaction in…" : "Taking the reaction off…"));
+  $("rxMsg").innerHTML = "";
+  vid.pause();
+  try {
+    const updated = await api(frameUrl(c, "reaction"), json("PUT", { name: rxPick }));
+    patchClip(cur, updated);
+    vid.src = `${updated.url}?v=${Date.now()}`;
+    $("pDownload").href = updated.url;
+    $("pDownload").setAttribute("download", updated.file);
+    vid.play().catch(() => {});
+    toast(I18N.t(rxPick ? "Reaction changed." : "Reaction taken off."));
+    $("player").classList.remove("react-on");
+  } catch (e) {
+    $("rxMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally {
+    busy(false);
+    drawReaction();
+  }
+};
+
 $("frClose").onclick = closeFrame;
 $("pTrimBtn").onclick = toggleTrim;
 $("trimClose").onclick = () => $("player").classList.remove("trim-on");

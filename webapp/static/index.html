@@ -81,6 +81,7 @@ addEventListener("load", function () {
   <symbol id="i-discord" viewBox="0 0 24 24"><path d="M19.3 5.9A16.4 16.4 0 0 0 15.2 4.6l-.25.5a12.4 12.4 0 0 1 3.6 1.4 c-2-1-4.3-1.4-6.55-1.4s-4.5.4-6.55 1.4a12.4 12.4 0 0 1 3.6-1.4L8.8 4.6A16.4 16.4 0 0 0 4.7 5.9C2.1 9.8 1.4 13.6 1.75 17.35 a16.6 16.6 0 0 0 5 2.55l.6-.83c-.83-.31-1.62-.7-2.35-1.16.2-.14.39-.29.57-.44a11.9 11.9 0 0 0 10.06 0c.18.16.37.3.57.44 -.73.46-1.52.85-2.35 1.16l.6.83a16.6 16.6 0 0 0 5-2.55c.42-4.35-.7-8.12-2.95-11.46zM8.9 15.1c-.97 0-1.77-.89-1.77-1.98 s.78-1.99 1.77-1.99 1.79.9 1.77 1.99c0 1.09-.79 1.98-1.77 1.98zm6.2 0c-.97 0-1.77-.89-1.77-1.98s.78-1.99 1.77-1.99 1.79.9 1.77 1.99c0 1.09-.78 1.98-1.77 1.98z" fill="currentColor"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5v-3.5h-1A1.5 1.5 0 0 1 3 16V7a1.5 1.5 0 0 1 1.5-1.5z" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/><path d="M7.5 10h9M7.5 13.2h5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-react" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M8.3 14.2a4.4 4.4 0 0 0 7.4 0" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="9.2" cy="10" r="1.1" fill="currentColor"/><circle cx="14.8" cy="10" r="1.1" fill="currentColor"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -415,6 +416,10 @@ addEventListener("load", function () {
             <label class="check"><input type="checkbox" id="edSfx"><span>Sound effects: a whoosh on each punch-in, a pop on each emoji, a boom on the big moment <em class="said hidden" data-said="sfx">set by your words</em></span></label>
             <div class="sound-more hidden" id="sfxMore">
               <p class="hint"><span>Your own sounds play when their name is said: bruh.mp3 on &ldquo;bruh&rdquo;. A file named whoosh, pop or boom replaces that sound.</span> <span class="sound-count"><span>Sounds in the folder:</span> <b id="sfxCount">0</b></span> <button class="linkish" id="sfxOpen">Open the sounds folder</button></p>
+            </div>
+            <label class="check"><input type="checkbox" id="edReact"><span>A reaction from my library on each clip&rsquo;s big moment, picked by mood <em class="said hidden" data-said="reactions">set by your words</em></span></label>
+            <div class="sound-more hidden" id="reactMore">
+              <p class="hint"><span>One subfolder per mood: funny, scared, hype, fail, shock, or any name you like. Images pop up, sounds play. A clip that fits no mood gets nothing, and React in the player swaps or removes it.</span> <span class="sound-count"><span>Files in the folder:</span> <b id="reactCount">0</b></span> <button class="linkish" id="reactOpen">Open the reactions folder</button></p>
             </div>
             <p class="hint hidden" id="brollHint">B-roll needs a free Pexels key. <button class="linkish" id="brollKey">Add one in Settings</button></p>
           </div>
@@ -896,6 +901,7 @@ addEventListener("load", function () {
         <button class="rbtn hidden" id="pCapBtn" title="Fix the captions (C)"><svg><use href="#i-captions"/></svg><span>Captions</span></button>
         <button class="rbtn hidden" id="pFrameBtn" title="Move the frame or the captions (R)"><svg><use href="#i-frame"/></svg><span>Frame</span></button>
         <button class="rbtn hidden" id="pTextBtn" title="Change the words on screen (W)"><svg><use href="#i-captions"/></svg><span>Text</span></button>
+        <button class="rbtn hidden" id="pReactBtn" title="Reaction from your library (E)"><svg><use href="#i-react"/></svg><span>React</span></button>
         <button class="rbtn" id="pSeoBtn" title="Title, description and tags (B)"><svg><use href="#i-spark"/></svg><span>Boost</span></button>
         <button class="rbtn" id="pSave" title="Save to your folder"><svg><use href="#i-save"/></svg><span>Save</span></button>
         <a class="rbtn" id="pDownload" download title="Download"><svg><use href="#i-download"/></svg><span>Download</span></a>
@@ -960,6 +966,23 @@ addEventListener("load", function () {
       </div>
       <p class="hint">The hook line sits across the top for the first seconds; a title stays up the whole clip. Your captions, frame and trim are kept.</p>
       <div id="txMsg"></div>
+    </div>
+
+    <!-- reaction panel: one file from the creator's library, or none -->
+    <div class="trim reactfix" id="reactfix">
+      <div class="t-head">
+        <h3><svg><use href="#i-react"/></svg>Reaction</h3>
+        <button class="ibtn sm" id="rxClose"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <p class="rx-now" id="rxNow"></p>
+      <div class="rx-preview" id="rxPreview"></div>
+      <div class="rx-list" id="rxList"></div>
+      <div class="t-actions">
+        <button class="btn ghost" id="rxOpen">Open the folder</button>
+        <button class="btn primary" id="rxApply" disabled>Put it in</button>
+      </div>
+      <p class="hint">It lands on the clip&rsquo;s big moment. Your captions, frame, title and trim are kept.</p>
+      <div id="rxMsg"></div>
     </div>
 
     <!-- frame panel -->

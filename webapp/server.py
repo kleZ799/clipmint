@@ -103,6 +103,7 @@ class EditChoice(BaseModel):
     music: Optional[bool] = None
     music_level: Optional[str] = None
     sfx: Optional[bool] = None
+    reactions: Optional[bool] = None
 
 
 class CountChoice(BaseModel):
@@ -866,6 +867,42 @@ def _sound_state() -> dict:
 async def get_sound() -> dict:
     """What is in the channel's music and sounds folders."""
     return await asyncio.to_thread(_sound_state)
+
+
+def _reaction_state() -> dict:
+    from shorts_generator import reactions
+    lib = reactions.library()
+    return {"tags": [{"tag": t, "files": [{"name": f, "kind": reactions.kind_of(f)} for f in fs]}
+                     for t, fs in lib.items()],
+            "count": sum(len(fs) for fs in lib.values()),
+            "folder": str(reactions.folder())}
+
+
+@app.get("/api/reactions")
+async def get_reactions() -> dict:
+    """The channel's reaction library: each mood folder and what is in it."""
+    return await asyncio.to_thread(_reaction_state)
+
+
+@app.post("/api/reactions/open")
+async def open_reactions_folder() -> dict:
+    """Open the reaction library, so files can be dropped into its folders."""
+    from shorts_generator import reactions
+    try:
+        await asyncio.to_thread(_open_in_file_manager, reactions.folder())
+    except Exception as e:
+        raise HTTPException(500, f"Could not open the folder: {e}")
+    return await asyncio.to_thread(_reaction_state)
+
+
+@app.get("/api/reactions/file")
+async def reaction_file(name: str):
+    """One file from the library, for the player's preview of it."""
+    from shorts_generator import reactions
+    path = await asyncio.to_thread(reactions.resolve, name)
+    if path is None:
+        raise HTTPException(404, "That file isn't in the reactions folder.")
+    return FileResponse(str(path))
 
 
 class SoundFolderRequest(BaseModel):
@@ -2002,6 +2039,7 @@ async def _rerender(job, clip: dict, highlight: dict, mute: bool, what: str):
     highlight.setdefault("overlay_text", clip.get("overlay_text"))
     highlight.setdefault("overlay_mode", clip.get("overlay_mode"))
     highlight.setdefault("music_track", clip.get("music_track"))
+    highlight.setdefault("reaction", clip.get("reaction"))
     # The hook line comes from the clip's packaging, so a clip re-rendered
     # for any reason keeps the words it was written with.
     highlight.setdefault("seo", clip.get("seo"))
@@ -2096,6 +2134,7 @@ async def fix_captions(job_id: str, filename: str, req: CaptionFixRequest) -> di
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
         "music_track": result.get("music_track"),
+        "reaction": result.get("reaction"),
         "caption_words": words,
         "framing": framing.summary(result.get("layout")),
     })
@@ -2144,6 +2183,7 @@ async def trim_clip(job_id: str, filename: str, req: TrimRequest) -> dict:
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
         "music_track": result.get("music_track"),
+        "reaction": result.get("reaction"),
         # A new span is new words: whatever was heard and corrected before
         # belongs to the old one.
         "heard_words": result.get("heard_words"),
@@ -2376,6 +2416,7 @@ async def set_frame(job_id: str, filename: str, req: FrameRequest) -> dict:
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
         "music_track": result.get("music_track"),
+        "reaction": result.get("reaction"),
         "frame": frame,
         "caption_y": cap_y,
         "cam_mark": cam_mark,
@@ -2451,8 +2492,58 @@ async def set_overlay(job_id: str, filename: str, req: OverlayRequest) -> dict:
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
         "music_track": result.get("music_track"),
+        "reaction": result.get("reaction"),
         "overlay_text": text,
         "overlay_mode": mode,
+        "framing": framing.summary(result.get("layout")),
+        "edited": True,
+    })
+    return updated or {}
+
+
+class ReactionRequest(BaseModel):
+    # A file from the library as "tag/name", or "" to take the reaction off.
+    name: str = ""
+
+
+@app.put("/api/jobs/{job_id}/clips/{filename}/reaction")
+async def set_reaction(job_id: str, filename: str, req: ReactionRequest) -> dict:
+    """Swap a clip's reaction for another file in the library, or take it off.
+
+    Rendered again from the same span with everything else kept, like a new
+    title. A clip someone chose for keeps that choice through later renders.
+    """
+    from shorts_generator import reactions
+
+    job, clip = _editable_clip(job_id, filename)
+    name = (req.name or "").replace("\\", "/").strip()
+    if name and await asyncio.to_thread(reactions.resolve, name) is None:
+        raise HTTPException(400, "That file isn't in the reactions folder any more.")
+
+    highlight = {
+        "title": clip.get("title") or "Clip",
+        "start_time": float(clip["start_time"]),
+        "end_time": float(clip["end_time"]),
+        "score": clip.get("score"),
+        "reaction": name,
+    }
+    for key in ("heard_words", "caption_words", "hook_sentence", "virality_reason"):
+        if clip.get(key):
+            highlight[key] = clip[key]
+    if clip.get("hook_peak") is not None:
+        highlight["hook_peak"] = clip["hook_peak"]
+
+    result, new_name = await _rerender(job, clip, highlight, bool(clip.get("muted")),
+                                       "reaction")
+    updated = STORE.replace_clip(job, clip["file"], {
+        "file": new_name,
+        "url": f"/api/jobs/{job.id}/clips/{new_name}",
+        "duration": clip_length({**result, "start_time": clip["start_time"],
+                                 "end_time": clip["end_time"]}),
+        "hook_replay_seconds": result.get("hook_replay_seconds"),
+        "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
+        "reaction": name,
         "framing": framing.summary(result.get("layout")),
         "edited": True,
     })

@@ -87,7 +87,7 @@ LAYOUTS = ("stacked", "facetrack", "center")
 # The LayoutSpec fields that describe the edit rather than the framing.
 EDIT_FIELDS = ("captions", "caption_font", "caption_color", "caption_text_color",
                "caption_position", "caption_size", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
-               "title_on_screen", "hook_line", "music", "music_level", "sfx")
+               "title_on_screen", "hook_line", "music", "music_level", "sfx", "reactions")
 
 
 QUALITIES = ("best", "1080", "720")
@@ -234,6 +234,9 @@ class LayoutSpec:
     # Whoosh on punch-ins, pop on emoji, boom on the peak, and the channel's
     # own sounds when their names are said.
     sfx: bool = False
+    # One image or sound from the channel's reaction library on each clip's
+    # big moment, picked by mood (reactions.py).
+    reactions: bool = False
     # Which of the edit settings above the prompt's own words decided, so the
     # interface can show the words won rather than silently ignoring them.
     edit_from_words: List[str] = field(default_factory=list)
@@ -287,7 +290,7 @@ class LayoutSpec:
         self.caption_position = caption_styles.normalise_position(self.caption_position)
         self.caption_size = caption_styles.normalise_size(self.caption_size)
         for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen",
-                     "hook_line", "music", "sfx"):
+                     "hook_line", "music", "sfx", "reactions"):
             setattr(self, name, bool(getattr(self, name)))
         from . import sound
         self.music_level = sound.normalise_level(self.music_level)
@@ -418,6 +421,8 @@ class LayoutSpec:
             bits.append("music" + (f" ({self.music_level})" if self.music_level != "medium" else ""))
         if self.sfx:
             bits.append("sound effects")
+        if self.reactions:
+            bits.append("reactions from your library")
         if self.title_on_screen:
             bits.append("title on top")
         elif not self.hook_line:
@@ -801,6 +806,11 @@ _EDIT_PHRASES = [
     (r"\b(?:no|without) (?:background )?(?:music|songs?|soundtrack)\b", "music", False),
     (r"\b(?:add|with|put|play|some)\s+(?:some\s+)?(?:background\s+)?(?:music|songs?|beats?|soundtrack)\b"
      r"|\bbackground music\b|\bmusic (?:under|behind|in the background)\b", "music", True),
+    (r"\b(?:no|without) (?:reactions?|reaction (?:images?|memes?|gifs?)|memes? from my (?:library|folder))\b",
+     "reactions", False),
+    (r"\breaction (?:images?|memes?|gifs?|pics?)\b|\bmemes? from my (?:library|folder)\b"
+     r"|\b(?:add|with|put|use) (?:some |my )?reactions?\b|\bmy reactions? (?:library|folder)\b",
+     "reactions", True),
     (r"\b(?:no|without) (?:sound effects|sfx|meme sounds|sounds)\b", "sfx", False),
     (r"\bsound effects?\b|\bsfx\b|\bmeme sounds?\b|\bwhoosh(?:es)?\b"
      r"|\bvine booms?\b", "sfx", True),
@@ -859,6 +869,7 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
                      "emoji": "emoji", "broll": "B-roll", "logo": "your logo",
                      "title_on_screen": "title across the top",
                      "music": "background music", "sfx": "sound effects",
+                     "reactions": "reactions from your library",
                      "hook_line": "hook line"}[name]
             spec.notes.append(f"{label} → {'on' if value else 'off'}")
         found.add(name)
@@ -1050,6 +1061,8 @@ a choice they made somewhere else in the app.
 - "music": true | false (background music from their music folder)
 - "music_level": "low" | "medium" | "high" (how loud the music is)
 - "sfx": true | false (sound effects, meme sounds, whooshes)
+- "reactions": true | false (a reaction image or meme from their own library on
+  each clip's big moment)
 - "title_on_screen": true when they want the clip's title shown on the video
   (a title at the top, a title card, a headline); false when they say no title
 - "hook_line": false when they want no hook line / hook text on the video
