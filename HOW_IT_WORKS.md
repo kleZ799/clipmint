@@ -4005,7 +4005,7 @@ works.
 
 Google's consent screen needs a home page and a privacy policy on a domain it
 can list as authorized, and github.com isn't one. So ClipMint has a small
-GitHub Pages site at <https://klez799.github.io/clipmint/>:
+GitHub Pages site at <https://clipmint.dev/>:
 
 - `site/index.html` is the home page, written by hand.
 - `privacy.html` is rendered from `PRIVACY.md` by `site/build.py` on every

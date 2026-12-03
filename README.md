@@ -56,7 +56,7 @@ what's coming next. If ClipMint saved you an evening, follow along:
 [![Connect on LinkedIn](https://img.shields.io/badge/Connect-LinkedIn-0a66c2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/parth-bhadana-530014202/)
 [![Star ClipMint](https://img.shields.io/github/stars/kleZ799/clipmint?style=for-the-badge&logo=github&label=Star&color=f5c518)](https://github.com/kleZ799/clipmint)
 
-[Website](https://klez799.github.io/clipmint/)
+[Website](https://clipmint.dev/)
 &nbsp;·&nbsp; [Discord](https://discord.gg/jnMrGbBz3m)
 &nbsp;·&nbsp; [Feedback](#feedback)
 &nbsp;·&nbsp; [Buy me a coffee](https://buymeacoffee.com/parthbhadana)
@@ -73,9 +73,9 @@ the architecture, the hard problems, and the numbers.
 
 <!-- GitHub will not play a video committed to the repo inside a README, so the
      poster links to the site, where the same file plays in place. -->
-<a href="https://klez799.github.io/clipmint/#showcase"><img src="assets/showcase/clipmint-showcase-play.jpg" alt="Watch the 58-second tour of ClipMint: a podcast, vlog, tutorial, interview or stream goes in, and ranked Shorts come out, titled and scheduled to YouTube" width="880"></a>
+<a href="https://clipmint.dev/#showcase"><img src="assets/showcase/clipmint-showcase-play.jpg" alt="Watch the 58-second tour of ClipMint: a podcast, vlog, tutorial, interview or stream goes in, and ranked Shorts come out, titled and scheduled to YouTube" width="880"></a>
 
-**[▶ Watch the 58-second tour](https://klez799.github.io/clipmint/#showcase)** · [or the mp4](assets/showcase/clipmint-showcase.mp4)
+**[▶ Watch the 58-second tour](https://clipmint.dev/#showcase)** · [or the mp4](assets/showcase/clipmint-showcase.mp4)
 
 <img src="assets/screenshots/01-create.png" alt="The create screen: a prompt typed like a message, give me 2 funny ones and 2 where I ask chat a question, around 30 sec each, 720p is fine, answered underneath with Got it! Making 4 clips: 2 funny ones and 2 where you ask chat a question, around 30 seconds each in 720p; Stream or gaming chosen, and the live 9:16 preview, with the logo in its corner, listing both groups" width="880">
 
@@ -600,7 +600,7 @@ the app tells you straight away when it does.
 
 [docs/youtube-upload.md](docs/youtube-upload.md) walks through the Google setup
 and the review, and the
-[privacy policy](https://klez799.github.io/clipmint/privacy.html) says what is
+[privacy policy](https://clipmint.dev/privacy.html) says what is
 stored and where: on your PC, and nowhere else.
 
 ### See how your Shorts did, and learn from it

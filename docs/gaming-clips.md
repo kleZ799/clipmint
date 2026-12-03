@@ -11,7 +11,7 @@ It works the same on any game: Fortnite, Minecraft, Valorant, Warzone,
 Roblox, horror games, speedruns. GTA VI is just the one everybody is
 streaming this week.
 
-[Download ClipMint](https://klez799.github.io/clipmint/#download) ·
+[Download ClipMint](https://clipmint.dev/#download) ·
 [Source code on GitHub](https://github.com/kleZ799/clipmint)
 
 ## The short answer

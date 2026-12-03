@@ -108,7 +108,7 @@ built is written up in the [engineering case study](case-study.md).
 
 [Download ClipMint](https://github.com/kleZ799/clipmint/releases/latest) ·
 [README](https://github.com/kleZ799/clipmint#readme) ·
-[Website](https://klez799.github.io/clipmint/)
+[Website](https://clipmint.dev/)
 
 Something here out of date, or unfair to another tool?
 [Open an issue](https://github.com/kleZ799/clipmint/issues/new) and I'll fix it.
