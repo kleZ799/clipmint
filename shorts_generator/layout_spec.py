@@ -418,10 +418,6 @@ class LayoutSpec:
             bits.append("music" + (f" ({self.music_level})" if self.music_level != "medium" else ""))
         if self.sfx:
             bits.append("sound effects")
-        if self.music:
-            bits.append("music" + (f" ({self.music_level})" if self.music_level != "medium" else ""))
-        if self.sfx:
-            bits.append("sound effects")
         if self.title_on_screen:
             bits.append("title on top")
         elif not self.hook_line:
