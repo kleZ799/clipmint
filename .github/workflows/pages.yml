@@ -1,9 +1,10 @@
 # ClipMint's small public site: a home page and the privacy policy, at
-# https://klez799.github.io/clipmint/
+# https://clipmint.dev/ (the repo's Pages custom domain; old
+# klez799.github.io/clipmint/ links redirect there).
 #
 # Google's OAuth consent screen and YouTube's API audit link here. Google only
-# accepts links on a domain it can authorise, and github.com is not one, so the
-# policy that lives in PRIVACY.md is also published on github.io. The privacy
+# accepts links on a domain you own and have verified, so the policy that lives
+# in PRIVACY.md is also published on clipmint.dev. The privacy
 # page is rendered from that file on every run, so the two can never disagree.
 name: Site
 

@@ -13,9 +13,9 @@ It also writes robots.txt, sitemap.xml and llms.txt, the files search engines
 and AI assistants read first.
 
 Google's OAuth consent screen and YouTube's API audit both link to these pages,
-which is why they live on github.io rather than github.com: Google only accepts
-links on a domain it can list as authorised, and github.com is not anyone's to
-authorise.
+which is why they live on clipmint.dev rather than github.com: Google only
+accepts links on a domain the app's owner has verified, and it refused
+github.io as a third-party host.
 """
 import html
 import re
