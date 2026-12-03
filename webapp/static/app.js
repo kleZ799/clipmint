@@ -1739,6 +1739,7 @@ async function openExternal(what) {
     toast(e.message, true);
   }
 }
+$("creditSite").onclick = (e) => { e.preventDefault(); openExternal("site"); };
 $("creditYt").onclick = (e) => { e.preventDefault(); openExternal("author-youtube"); };
 $("creditGh").onclick = (e) => { e.preventDefault(); openExternal("author-github"); };
 $("creditLi").onclick = (e) => { e.preventDefault(); openExternal("author-linkedin"); };

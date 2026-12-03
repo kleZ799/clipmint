@@ -2393,6 +2393,7 @@ body.player-on .player-body { transform: none; }
 .w-ico.gh { color: var(--text); }
 .w-ico.li { color: #3a95d8; }
 .w-ico.rp { color: var(--warn); }
+.w-ico.ws { color: var(--ok); }
 .w-ico.ml { color: var(--blue); }
 .w-ico.dc { color: #7d8cf6; }
 .w-ico.fb { color: var(--ok); }

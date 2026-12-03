@@ -1397,6 +1397,8 @@ EXTERNAL_LINKS = {
     "youtube-terms": "https://www.youtube.com/t/terms",
     "google-privacy": "https://policies.google.com/privacy",
     "privacy": SITE_URL + "privacy.html",
+    # ClipMint's own site: downloads, screenshots, the comparison page.
+    "site": SITE_URL,
     "google-permissions": "https://security.google.com/settings/security/permissions",
     # A free key for the stock footage B-roll is drawn from.
     "pexels-key": "https://www.pexels.com/api/",

@@ -71,6 +71,7 @@ addEventListener("load", function () {
   <symbol id="i-frame" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-captions" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M6.5 14.5h5M13.5 14.5h4M6.5 11h3M11.5 11h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6z" fill="currentColor"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor" opacity=".7"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5z" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.7-.9 1.3v.5" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1" fill="currentColor"/></symbol>
   <!-- The play triangle is a hole, not a dark shape: it shows whatever the icon sits on, so it reads on a white page and on a red button alike. -->
   <symbol id="i-yt" viewBox="0 0 24 24"><path fill-rule="evenodd" fill="currentColor" d="M6.2 5h11.6A4.2 4.2 0 0 1 22 9.2v5.6a4.2 4.2 0 0 1-4.2 4.2H6.2A4.2 4.2 0 0 1 2 14.8V9.2A4.2 4.2 0 0 1 6.2 5zM10 9v6l5.5-3z"/></symbol>
@@ -125,6 +126,7 @@ addEventListener("load", function () {
         <span class="brand-name">Parth Bhadana</span>
       </div>
       <div class="brand-links">
+        <button class="bl" id="creditSite" title="clipmint.dev"><svg><use href="#i-globe"/></svg></button>
         <button class="bl" id="creditYt" title="YouTube — @ParthBhadana799"><svg><use href="#i-yt"/></svg></button>
         <button class="bl" id="creditGh" title="GitHub — kleZ799"><svg><use href="#i-github"/></svg></button>
         <button class="bl" id="creditLi" title="LinkedIn — Parth Bhadana"><svg><use href="#i-linkedin"/></svg></button>
@@ -1149,6 +1151,10 @@ addEventListener("load", function () {
       <button class="w-link wide" id="wFeedback">
         <span class="w-ico fb"><svg><use href="#i-chat"/></svg></span>
         <span class="w-txt"><b>Send feedback</b><i>Tell me what works and what doesn&rsquo;t</i></span>
+      </button>
+      <button class="w-link wide" data-open="site">
+        <span class="w-ico ws"><svg><use href="#i-globe"/></svg></span>
+        <span class="w-txt"><b>Website</b><i>clipmint.dev</i></span>
       </button>
       <button class="w-link wide" data-open="repo">
         <span class="w-ico rp"><svg><use href="#i-spark"/></svg></span>
