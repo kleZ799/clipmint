@@ -1709,6 +1709,24 @@ ffmpeg's `anoisesrc` and `sine` sources, so nothing is downloaded. Everything
 meets in one `amix` with `normalize=0` and an `alimiter`. When only the sound
 changed, the picture is stream-copied, about a second a clip.
 
+**Reactions** (`reactions.py`, issue #21) come from the
+profile's `reactions` folder, one subfolder per mood; `library()` lists
+`{tag: ["tag/file"]}`. `suggest()` counts each tag's words in `clip_text()`
+(the title, hook sentence, first line, ranking reason, SEO title and hook, and
+the words heard) and takes the tag with the most hits: the common moods have a
+word list in `_MOODS`, any other folder name matches its own words. No hits,
+no reaction; the abstention is the point, since a meme on a misread moment is
+worse than none. Within the tag a CRC of the clip's span picks the file, as
+with music. `pick()` lets a clip's own `reaction` win: a "tag/file" someone
+chose, or `""` for taken off, which no later render overrides. In the edit
+(`_plan_reaction`) it lands on the same peak the boom and the cold open use, or
+a third of the way in without one. An image is an overlay under two seconds
+long (a GIF with `-ignore_loop 0`), over the gameplay under the captions on
+`stacked` and small in the top-left corner otherwise, so it is never on the
+face. A sound is added to the effects by path and pushes out any effect within
+`MIN_GAP`. `resolve()` only accepts a "tag/file" whose parent's parent is the
+library folder, since the name arrives from the page.
+
 **Titles by hand.** `overlay_text` and `overlay_mode` (`hook`, `title`,
 `off`) on a clip override what `analyse` would put across the top
 (`_apply_overlay`), and a clip with either runs the edit even when nothing
@@ -2504,7 +2522,7 @@ across the top does not hold the request open. `STORE.rerender_clips(job,
 files)` flags those clips `rerender` and queues the job in `clips` mode;
 `_execute_clips` renders exactly the flagged ones from the source, carrying
 over everything set by hand (`frame`, `caption_y`, `cam_mark`, `heard_words`,
-`caption_words`, `overlay_text`, `overlay_mode`, `music_track`), deletes the
+`caption_words`, `overlay_text`, `overlay_mode`, `music_track`, `reaction`), deletes the
 superseded file and clears the flag. A webcam marked "for every clip" is saved
 on `job.spec.cam_mark` and every other clip's own mark is cleared, so the
 run's mark wins for all of them.
@@ -4508,6 +4526,7 @@ rather than guessing from what the button last did.
 | `POST /api/settings/gemini-spares` | Replace the spare Gemini keys (one per line; empty removes them). Only their count is ever sent back |
 | `POST /api/settings/any-key` | File a pasted key by whose it is (`config.key_owner`): first Gemini key the main one, another a spare, any other provider's that provider's key. Returns the provider and `role` (`main` / `spare` / `fallback` / `replaced` / `already`), never the key. The failed-run card uses it before **Try again** |
 | `GET /api/sound` · `POST /api/sound/open` | What is in the profile's `music` and `sounds` folders, and opening one (`which`: `music` or `sounds`, never a path) |
+| `GET /api/reactions` · `POST /api/reactions/open` · `GET /api/reactions/file?name=` | The reaction library by mood, opening its folder, and one file for the player's preview (`name` as "tag/file"; anything outside the folder is a 404) |
 | `POST /api/style/match` | Watch an example (`source`: a link, or a path from `/api/upload`) and return the edit settings that copy it, the measurements, a summary and `clip_seconds` |
 | `GET`/`POST /api/profiles` · `POST /api/profiles/{id}/switch` · `PUT`/`DELETE /api/profiles/{id}` | Channel profiles: list and active, create (and switch to), switch, rename, remove. A switch waits for runs and uploads (409); removing one disconnects its YouTube first |
 | `POST /api/settings/pexels` | Store (or, empty, remove) the Pexels key B-roll is fetched with. Kept apart from the model keys: it chooses no provider |
@@ -4560,6 +4579,7 @@ rather than guessing from what the button last did.
 | `PUT …/clips/{file}/seo` | Save metadata the user typed — YouTube, Reels and TikTok fields — or a corrected `subject`; renames the mp4 to a new title |
 | `POST /api/jobs/{id}/reveal` | Show a clip in the file manager |
 | `PUT …/clips/{file}/text` | The words across the top: `mode` (`hook` / `title` / `off`) and `text`; re-renders in the background |
+| `PUT …/clips/{file}/reaction` | The clip's reaction: `name` as "tag/file" from the library, or `""` to take it off. Re-renders, and the choice sticks |
 | `POST /api/jobs/{id}/post-kit` | Show a clip's file and open TikTok's or Instagram's upload page (`platform`, looked up, never a URL) |
 | `GET /api/post-plan` · `POST /api/jobs/{id}/post-plan` · `DELETE /api/post-plan/{id}` | Planned TikTok and Instagram posts: list (optionally for one clip), add (`file`, `platform`, `at` with a zone), remove |
 

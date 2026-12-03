@@ -577,6 +577,21 @@ was trusted, and one failed that check. Had the algorithm been tuned against
 it, it would have been tuned towards a worse answer: the voice labels scored
 it at 65% on that episode, the hand labels at 96%.
 
+### Abstaining: when "no answer" beats a guess
+
+A classifier that must always answer will answer badly on inputs that fit no
+class. The reaction library (`reactions.py`) matches a clip's words against
+each mood folder and, when nothing scores, puts **nothing** in, instead of the
+"least bad" file. That is a **reject option**: the cost of a wrong meme (a
+joke on a sad moment reads as a glitch, or as mockery) is higher than the cost
+of a clip without one, so the decision rule includes "decline". The same idea
+runs through the app: the views loop refuses to tune the ranking until a
+pattern clears chance, and a webcam search that finds no stable face falls
+back to a plain crop. Abstaining is cheap here because a person can always add
+one by hand afterwards, and that is the general condition for it: abstain when
+a human downstream can fill the gap more cheaply than they can undo a wrong
+answer.
+
 ### Turning "make it look like that" into parameters
 
 "Copy this example" could have been built as a new kind of edit. It is instead
