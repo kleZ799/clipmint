@@ -4011,11 +4011,18 @@ GitHub Pages site at <https://clipmint.dev/>:
 - `privacy.html` is rendered from `PRIVACY.md` by `site/build.py` on every
   deploy, so there is one copy of the policy's words and the site can't drift
   from the repo.
+- The home page shows the app's screenshots at most ~1200px wide, so the build
+  writes 1600px WebP copies of the ones it uses (`SHOTS` in `build.py`) with
+  Pillow instead of copying the 2880px PNGs; the page stays under a megabyte of
+  images.
 - `.github/workflows/pages.yml` builds and deploys it whenever `site/`,
   `PRIVACY.md` or the images it uses change.
 
 The in-app privacy link (`EXTERNAL_LINKS["privacy"]`) points at the same page as
-the consent screen, because Google expects the two to match.
+the consent screen, because Google expects the two to match. Since v1.34.1 the
+app also links the home page itself (`EXTERNAL_LINKS["site"]`), from the globe
+in the top bar and the Website row on the welcome card. Both come from
+`SITE_URL` in `version.py`, so a domain move is one line.
 
 ### Why the API, and not a scripted browser
 
