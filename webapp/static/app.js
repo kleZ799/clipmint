@@ -3246,7 +3246,69 @@ function syncChips() {
 $("prompt").addEventListener("input", () => {
   syncChips();
   promptChanged();
+  drawPrompts();
 });
+
+// ---------------------------------------------------------------- saved prompts
+//
+// A prompt that worked is worth typing once (issue #39). Kept on this machine
+// per channel profile, newest first, and put back in the box with one click.
+
+const PROMPTS_KEY = PROFILE_ID === "main" ? "clipmint.prompts" : `clipmint.prompts.${PROFILE_ID}`;
+const PROMPTS_MAX = 12;
+
+function loadPrompts() {
+  try {
+    const list = JSON.parse(localStorage.getItem(PROMPTS_KEY) || "[]");
+    return Array.isArray(list) ? list.filter((p) => typeof p === "string" && p.trim()) : [];
+  } catch (_) { return []; }
+}
+
+function savePrompts(list) {
+  try { localStorage.setItem(PROMPTS_KEY, JSON.stringify(list)); } catch (_) { /* a nicety */ }
+}
+
+function drawPrompts() {
+  const list = loadPrompts();
+  const now = $("prompt").value.trim();
+  const bar = $("promptSaved");
+  bar.classList.toggle("hidden", !list.length);
+  bar.innerHTML = list.map((p, i) => {
+    const short = p.length > 42 ? `${p.slice(0, 40).trim()}…` : p;
+    return `<button class="chip${p === now ? " on" : ""}" data-prompt="${i}" title="${esc(p)}">${esc(short)}<span class="x" data-drop="${i}" title="${esc(I18N.t("Remove"))}">&times;</span></button>`;
+  }).join("");
+  const save = $("promptSave");
+  save.disabled = !now || list.includes(now);
+  save.textContent = I18N.t(now && list.includes(now) ? "Saved" : "Save this prompt");
+}
+
+$("promptSave").onclick = () => {
+  const now = $("prompt").value.trim();
+  if (!now) return;
+  const list = [now, ...loadPrompts().filter((p) => p !== now)].slice(0, PROMPTS_MAX);
+  savePrompts(list);
+  drawPrompts();
+  toast("Prompt saved. It's under the box next time.");
+};
+
+$("promptSaved").onclick = (ev) => {
+  const list = loadPrompts();
+  const drop = ev.target.closest("[data-drop]");
+  if (drop) {
+    list.splice(Number(drop.dataset.drop), 1);
+    savePrompts(list);
+    drawPrompts();
+    return;
+  }
+  const chip = ev.target.closest("[data-prompt]");
+  const text = chip && list[Number(chip.dataset.prompt)];
+  if (!text) return;
+  const p = $("prompt");
+  p.value = text;
+  p.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+drawPrompts();
 
 // ---------------------------------------------------------------- run
 
