@@ -349,6 +349,44 @@ ul.chips li { padding: 4px 11px; border-radius: 999px; background: var(--raised-
 .love { white-space: nowrap; }
 .love svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; color: var(--red); }
 
+/* ---------- game streams ---------- */
+.split.games { align-items: start; }
+.split.games .btns { margin-top: 26px; }
+.game-board {
+  background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+}
+.game.hot {
+  position: relative; padding: 26px 22px 22px; border-radius: 12px; overflow: hidden;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 122, 69, .35), transparent 55%),
+    radial-gradient(120% 140% at 0% 100%, rgba(186, 60, 255, .35), transparent 60%),
+    linear-gradient(135deg, #2a0a1c, #120a24);
+  color: #fff;
+}
+.game.hot h3 { font-size: 26px; letter-spacing: -.02em; margin: 10px 0 6px; color: #fff; }
+.game.hot p { margin: 0; color: rgba(255, 255, 255, .78); font-size: 15px; }
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  background: var(--red); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+}
+.board-label {
+  margin: 22px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-3);
+}
+ul.game-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.game-list li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised-2);
+}
+ul.game-list b { font-size: 15px; }
+ul.game-list span { color: var(--text-3); font-size: 13px; text-align: right; }
+ul.game-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+ul.game-chips li {
+  padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line);
+  font-size: 13px; color: var(--text-2); font-weight: 500;
+}
+.game-board .fine { margin-top: 18px; font-size: 12.5px; }
+
 /* ---------- footer ---------- */
 footer { border-top: 1px solid var(--line); padding: 32px 0 44px; color: var(--text-3); font-size: 14px; }
 footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; align-items: center; }
