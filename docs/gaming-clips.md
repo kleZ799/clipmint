@@ -7,9 +7,16 @@ over the gameplay at 9:16, burns in captions, cuts the dead air, writes the
 titles and can upload the clips to your YouTube channel. It has no subscription,
 no per-clip credits and no watermark, and your video stays on your computer.
 
-It works the same on any game: Fortnite, Minecraft, Valorant, Warzone,
-Roblox, horror games, speedruns. GTA VI is just the one everybody is
-streaming this week.
+GTA VI came out on 19 November 2026, and on launch night about 3.3 million
+people watched it on Twitch at once, more than any game before it
+([Streams Charts](https://streamscharts.com/news/gta-6-streaming-records)).
+It is still the most-watched game on Twitch. That is a lot of people searching
+for GTA 6 clips, and a lot of streamers competing for them.
+
+It works the same on any game. New this month: **Path of Exile 2**'s full
+release, **Monster Hunter Wilds** on Switch 2 and **Warhammer 40,000: Dawn of
+War IV**. Always on the charts: Fortnite, Minecraft, GTA V roleplay, Valorant,
+Counter-Strike 2, League of Legends, World of Warcraft and Roblox.
 
 [Download ClipMint](https://clipmint.dev/#download) ·
 [Source code on GitHub](https://github.com/kleZ799/clipmint)
@@ -50,9 +57,10 @@ streaming this week.
 
 ## Clip it while the game is new
 
-Searches for a new release are at their peak in the first few days, so
+Searches for a new release are at their peak in the first few weeks, so
 clips posted the same day are seen by far more people than ones posted a month
-later.
+later. GTA VI is in that window now, and so is every new game the week it comes
+out.
 
 A four-hour stream takes about half an hour on a PC with an NVIDIA GPU (about
 50 minutes on the CPU alone) for ten clips. Most of that time is downloading
@@ -97,6 +105,11 @@ no account. You need an AI key for the ranking, and a
 [Gemini key is free](https://aistudio.google.com/apikey). Or run a model
 on your own PC through [Ollama](https://ollama.com) with no key at all.
 
+**Which games does it work with?**
+Any game. It finds moments from what you say, so it doesn't need to know the
+game. GTA VI, Path of Exile 2, Monster Hunter Wilds, Fortnite, Minecraft and
+Valorant streams all go through it the same way.
+
 **Does it upload my stream anywhere?**
 No. Transcription runs on your PC. Only the transcript text goes to the AI
 provider you choose, and a clip goes to YouTube only when you press Upload.
@@ -112,5 +125,5 @@ faster.
 ---
 
 *GTA VI and Grand Theft Auto are trademarks of Take-Two Interactive and
-Rockstar Games. ClipMint is an independent project and is not affiliated with
-or endorsed by them.*
+Rockstar Games. Other game names are trademarks of their owners. ClipMint is an
+independent project and is not affiliated with or endorsed by any of them.*
