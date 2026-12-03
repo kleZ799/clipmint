@@ -64,14 +64,14 @@ Google calls this area **Google Auth Platform** (older consoles call it
    - App name: `ClipMint`
    - User support email: your email
    - App logo: optional (adding one means Google has to review your branding)
-   - App home page: `https://klez799.github.io/clipmint/`
-   - Privacy policy: `https://klez799.github.io/clipmint/privacy.html`
-   - Authorized domain: `klez799.github.io`
+   - App home page: `https://clipmint.dev/`
+   - Privacy policy: `https://clipmint.dev/privacy.html`
+   - Authorized domain: `clipmint.dev`
    - Developer contact email: your email
 
-   Use the github.io links, not github.com ones. Google only accepts links
-   on a domain it can list as authorized, and github.com isn't yours to
-   authorize. The site is built from `site/` and `PRIVACY.md` by the **Site**
+   Use the clipmint.dev links, not github.com or github.io ones. Google only
+   accepts links on a domain you own and have verified in Search Console;
+   github.com isn't yours, and it refused github.io as a third-party host. The site is built from `site/` and `PRIVACY.md` by the **Site**
    workflow, so the published policy always matches the repo.
 2. **Audience**
    - User type: **External**
@@ -204,8 +204,8 @@ uploads can be public.
 **Have these ready:**
 
 - The **project number** (Cloud console → Dashboard)
-- The app's home page: `https://klez799.github.io/clipmint/`
-- The privacy policy: `https://klez799.github.io/clipmint/privacy.html`
+- The app's home page: `https://clipmint.dev/`
+- The privacy policy: `https://clipmint.dev/privacy.html`
 - The source code: `https://github.com/kleZ799/clipmint`
 - **How it uses the API**, in plain words. For example:
   > ClipMint is a free, open-source desktop app for creators. It cuts their own
@@ -239,8 +239,9 @@ Only needed to ship the client to more than 100 people. It asks for:
   Google Search Console. A github.io address is not enough: on 8 Nov 2026
   Google's review refused `klez799.github.io` as "a third-party hosting
   platform where you can't verify that you own your subdomain". ClipMint needs a
-  custom domain (about $10 a year) pointed at the same GitHub Pages site; see
-  **Moving the site to its own domain** below.
+  custom domain pointed at the same GitHub Pages site. That domain is
+  `clipmint.dev` since 4 Dec 2026; see **Moving the site to its own domain**
+  below for how it was set up.
 - **A demo video** (unlisted on YouTube) showing the whole sign-in, the consent
   screen with both scopes, and the features that use each scope
 - **A written justification for each scope.** Use the same text as the audit.
@@ -303,7 +304,7 @@ a checklist.
 | Actions are user-started and clearly YouTube actions (III.C.2, III.I.2) | One clip at a time, from a red **Upload to YouTube** button |
 | User keeps final control; values aren't altered (III.C.3) | Uploads exactly what's in the boxes. Anything YouTube would reject is refused with the reason, never trimmed |
 | Links YouTube's Terms and Google's Privacy Policy (III.A.1, III.A.2.c) | Settings → Post to your channel |
-| Privacy policy with the required contents (III.A.2) | `PRIVACY.md`, published at klez799.github.io/clipmint/privacy.html |
+| Privacy policy with the required contents (III.A.2) | `PRIVACY.md`, published at clipmint.dev/privacy.html |
 | Easy revocation, with data deleted (III.D.2.b, III.E.4.g) | **Disconnect** revokes at Google and deletes the token, channel details, upload records and view counts for that channel (with several profiles, each channel's are its own); removing a profile does the same first; a link to Google's permissions page is in the app |
 | Keeps API data no longer than 30 days (III.E.4) | Channel details refreshed or dropped at 30 days; upload records and view counts swept at startup, view counts refreshed on every check (`webapp/youtube_stats.py`) |
 | Anything worked out from API data is explained, not passed off as YouTube's | The **How your Shorts did** panel says what it compared, how (clips two or more days old, tested against chance), and that it is ClipMint's reading of the numbers. Nothing derived is stored; it is recomputed from the kept numbers each time |

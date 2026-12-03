@@ -65,7 +65,7 @@ gh release view vX.Y.Z -R kleZ799/clipmint --json assets --jq '.assets[] | "\(.n
 
 ## The website and the Google client
 
-`https://klez799.github.io/clipmint/` is deployed by the **Site** workflow, not
+`https://clipmint.dev/` is deployed by the **Site** workflow, not
 by a release. Editing `PRIVACY.md` or anything in `site/` and pushing to `main`
 is the whole update. Google's consent screen links to that site, so keep it up.
 
