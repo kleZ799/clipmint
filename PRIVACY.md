@@ -1,6 +1,6 @@
 # ClipMint privacy policy
 
-_Last updated: 3 December 2026 (v1.33.0)_
+_Last updated: 3 December 2026 (v1.34.0)_
 
 ClipMint is a free, open-source desktop app that turns long videos into Shorts.
 It is made by Parth Bhadana. This policy covers the ClipMint app for Windows,

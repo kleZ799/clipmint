@@ -231,7 +231,7 @@ file plays when its name is said, just after the word: `bruh.mp3` on "bruh",
 effects a clip, never closer than 1.2 seconds apart, and a sound longer than
 four seconds is cut off.
 
-**Reactions from your library** (off by default). Press **Open
+**Reactions from your library** (since v1.34.0, off by default). Press **Open
 the reactions folder**: it holds one subfolder per mood, and the subfolder's
 name is the mood. `funny`, `scared`, `hype`, `fail` and `shock` are made for
 you, and any other name works too (`rage/` listens for "rage" and "raging").

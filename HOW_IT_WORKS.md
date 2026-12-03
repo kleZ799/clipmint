@@ -1709,7 +1709,7 @@ ffmpeg's `anoisesrc` and `sine` sources, so nothing is downloaded. Everything
 meets in one `amix` with `normalize=0` and an `alimiter`. When only the sound
 changed, the picture is stream-copied, about a second a clip.
 
-**Reactions** (`reactions.py`, issue #21) come from the
+**Reactions** (`reactions.py`, issue #21, v1.34.0) come from the
 profile's `reactions` folder, one subfolder per mood; `library()` lists
 `{tag: ["tag/file"]}`. `suggest()` counts each tag's words in `clip_text()`
 (the title, hook sentence, first line, ranking reason, SEO title and hook, and
