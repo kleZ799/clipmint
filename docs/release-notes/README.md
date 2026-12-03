@@ -10,7 +10,8 @@ platform is installed or used belongs in both.
 One file per tag, named exactly after it: `v1.6.0.md` for tag `v1.6.0`.
 
 End every file with the feedback-form line and then the follow line (YouTube with
-`?sub_confirmation=1`, GitHub, LinkedIn, a star ask), as in `v1.32.0.md`: the
+`?sub_confirmation=1`, GitHub, LinkedIn, a star ask), as in `v1.32.0.md`, and
+from v1.34.0 on a last line linking [clipmint.dev](https://clipmint.dev/): the
 release page is the one page every downloader reads.
 
 The release workflow uses the matching file as the release body. When there
