@@ -20,9 +20,7 @@ on:
       - "docs/gaming-clips.md"
       - "assets/social-preview.png"
       - "assets/icon.png"
-      - "assets/screenshots/01-create.png"
-      - "assets/screenshots/09-youtube-upload.png"
-      - "assets/screenshots/15-frame.png"
+      - "assets/screenshots/**"
       - "assets/showcase/**"
       - "assets/fonts/**"
       - ".github/workflows/pages.yml"
@@ -50,7 +48,7 @@ jobs:
 
       - name: Build the site
         run: |
-          pip install markdown
+          pip install markdown pillow
           python site/build.py
 
       - uses: actions/upload-pages-artifact@v3
