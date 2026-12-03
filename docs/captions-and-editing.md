@@ -8,7 +8,7 @@ change it, and what to do when it gets something wrong.
 1. [Captions](#1-captions)
 2. [Pause cuts and punch-ins](#2-pause-cuts-and-punch-ins)
 3. [Emoji, B-roll and your logo](#3-emoji-b-roll-and-your-logo)
-4. [Music and sound effects](#4-music-and-sound-effects)
+4. [Music, sound effects and reactions](#4-music-sound-effects-and-reactions)
 5. [Copying the look of a video you like](#5-copying-the-look-of-a-video-you-like)
 6. [Setting it all in words](#6-setting-it-all-in-words)
 7. [Fixing a misheard word, the title, or the webcam](#7-fixing-a-misheard-word-the-title-or-the-webcam)
@@ -201,7 +201,7 @@ logo switches with it.
 
 ---
 
-## 4. Music and sound effects
+## 4. Music, sound effects and reactions
 
 Since v1.33.0 two more switches sit under Render, both off by default.
 
@@ -231,8 +231,27 @@ file plays when its name is said, just after the word: `bruh.mp3` on "bruh",
 effects a clip, never closer than 1.2 seconds apart, and a sound longer than
 four seconds is cut off.
 
-Both folders belong to the channel profile, like the logo. Music alone does
-not encode the picture again, so it adds about a second a clip.
+**Reactions from your library** (off by default). Press **Open
+the reactions folder**: it holds one subfolder per mood, and the subfolder's
+name is the mood. `funny`, `scared`, `hype`, `fail` and `shock` are made for
+you, and any other name works too (`rage/` listens for "rage" and "raging").
+Put meme images (PNG, JPG, WebP or GIF) and sounds in them.
+
+Each clip then gets **at most one** file, on its loudest moment. The mood is
+picked from the clip's own words: its title, why it ranked and what is said in
+it. A clip whose words fit no mood gets nothing, rather than a meme on the
+wrong moment. Images pop up for under two seconds, over the gameplay on a
+webcam-over-gameplay clip and small in the top-left corner on a face clip,
+never over the face. A sound plays under the clip, and any effect too close to
+it gives way.
+
+Press **React** in the player (or **E**) to see what a clip got, preview any
+file in the library and **Put it in**, or choose **None** and **Take it off**.
+The clip renders again with everything else kept, and what you chose stays
+through later renders.
+
+All three folders belong to the channel profile, like the logo. Music alone
+does not encode the picture again, so it adds about a second a clip.
 
 ---
 
@@ -284,6 +303,7 @@ change it, change the words.
 | `big captions`, `small subtitles`, `huge captions` | caption size |
 | `add background music`, `quiet music`, `loud music` / `no music` | music from your folder, and how loud |
 | `sound effects`, `meme sounds`, `sfx` / `no sound effects` | sound effects on or off |
+| `reaction memes`, `memes from my library` / `no reactions` | a reaction from your library on each clip's big moment |
 
 These combine with everything else the prompt understands: *"30 second clips,
 follow my face, comic captions, keep the pauses"*.

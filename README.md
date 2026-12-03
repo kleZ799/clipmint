@@ -90,7 +90,7 @@ the architecture, the hard problems, and the numbers.
 | **Finds the moments** | Ranks every moment by the rules for its kind of video, then looks at the best ones the way a stranger scrolling past would. Up to 100 clips a run, or **Auto**: about one for every 4 minutes of video |
 | **Frames them** | Webcam over gameplay, a crop that follows your face (or whoever is talking, when two people share the shot), or plain centre crop, at the source's real quality |
 | **Captions them** | Burned in, a few words at a time, the spoken word lit up. Four styles, ten fonts, any colour, four sizes, top to bottom, in the language the video is in; fix a misheard word afterwards |
-| **Edits them** | Cuts quiet pauses and "um"s, punches in on emphasis, adds emoji, stock B-roll, music from your own folder, sound effects and your logo if you want. Or show it a Short you like and it copies the look |
+| **Edits them** | Cuts quiet pauses and "um"s, punches in on emphasis, adds emoji, stock B-roll, music from your own folder, sound effects, a reaction meme from your own library and your logo if you want. Or show it a Short you like and it copies the look |
 | **Fixes them** | Framed wrong? Drag the frame, mark your webcam by hand, move the captions, or rewrite the words on screen, and only that clip renders again |
 | **Explains them** | A score split into Hook, Moment, Look, Energy and Pace, with the reason each clip ranked where it did |
 | **Packages them** | Ranked titles, descriptions and tags for Shorts, captions for Reels and TikTok, all editable |
@@ -107,6 +107,8 @@ the architecture, the hard problems, and the numbers.
 Type *"webcam at the top, vertical for Shorts, 5 clips"* and the frame updates as
 you type. Want one exact moment instead? Say *"cut 14:45 to 15:30"* and it skips
 the ranking entirely. The chips are shortcuts for phrases it already understands.
+A prompt worth keeping is one click away next time: **Save this prompt** puts it
+under the box, per channel.
 
 ### Streams, vlogs, podcasts, tutorials, sports — it knows which
 
@@ -459,6 +461,12 @@ The same pass does the edit an editor would do next:
   Your own meme sounds go in the **sounds folder** and play when their name is
   said: `bruh.mp3` on "bruh", `no way.wav` on "no way". A file named `whoosh`,
   `pop` or `boom` replaces that sound.
+- **Reactions** (off by default): one meme image or sound from your own
+  **reactions folder** on each clip's big moment. The folder has a subfolder per
+  mood (`funny`, `scared`, `hype`, `fail`, `shock`, or any name you like), and
+  each clip gets a file from the mood its words match best, or nothing if none
+  fits. **React** in the player shows what a clip got, and swaps it for any
+  other file or takes it off.
 
 Captions come in four sizes, **Small** to **Huge**, or say *"big captions"*.
 
@@ -494,7 +502,7 @@ profiles is the **Main** profile.
 <img src="assets/screenshots/14-logo-and-broll.png" alt="Settings: Your logo with its thumbnail, Upload a logo and Remove and the corner picker, then B-roll with the Pexels key saved" width="880">
 
 Pick them under **Render**, or say them in the prompt: *"comic captions, keep
-the pauses, add emoji, quiet background music, sound effects"*. The words win over the switches, and the switches
+the pauses, add emoji, quiet background music, sound effects, reaction memes"*. The words win over the switches, and the switches
 show it. Each clip is listened to again for word timings, a Whisper pass over
 seconds rather than hours, so this adds roughly the render time again on a
 CPU and very little on an NVIDIA GPU.
@@ -1637,6 +1645,7 @@ The knobs that change output quality most, in order:
 | `CAPTION_WHISPER_MODEL` | `.env` | The speech model for the per-clip caption pass. Empty picks one by language: your `LOCAL_WHISPER_MODEL` for English, `large-v3-turbo` on a GPU or `small` on a CPU for anything else |
 | `RANK_PARALLEL` | `.env` | How many pieces of a long video are ranked at once, `3` by default (1 to 6). Ollama always takes one at a time |
 | Music and sounds | Render panel → Open the music folder / sounds folder | Your tracks and meme sounds, per channel profile. `MUSIC_LEVELS` in `shorts_generator/sound.py` sets what Low, Medium and High mean |
+| Reactions | Render panel → Open the reactions folder | Your meme images and sounds, one subfolder per mood, per channel profile. `_MOODS` in `shorts_generator/reactions.py` lists the words each common mood listens for; any other folder name matches its own words |
 
 ---
 
@@ -1749,6 +1758,7 @@ shorts_generator/
 ├── autoedit.py            # pause cuts, punch-ins, emoji, B-roll, logo, sound — one encode
 ├── captions.py            # burned-in captions: four styles, ten fonts, four sizes, fixable afterwards
 ├── sound.py               # music ducked under speech, effects on the edit's beats, meme sounds
+├── reactions.py           # the creator's own reaction library, one file on a clip's big moment
 ├── style_match.py         # an example video's look, read into the edit settings
 ├── broll.py               # where stock footage fits, and fetching it from Pexels
 ├── brand.py               # the channel's logo
