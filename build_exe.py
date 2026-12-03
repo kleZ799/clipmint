@@ -346,6 +346,7 @@ def main() -> int:
         "--hidden-import", "webapp.youtube_stats",
         "--hidden-import", "shorts_generator.profiles",
         "--hidden-import", "shorts_generator.style_match",
+        "--hidden-import", "shorts_generator.reactions",
         "--hidden-import", "webapp.post_plan",
         "--hidden-import", "uvicorn.logging",
         "--hidden-import", "uvicorn.loops.auto",
