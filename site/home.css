@@ -196,9 +196,6 @@ section { position: relative; padding: 110px 0; }
 .chip:hover { color: var(--text); border-color: var(--line-2); }
 .chip.on { color: #fff; background: rgba(255, 255, 255, .08); border-color: rgba(255, 77, 109, .5); }
 .chip .bar-fill { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--red); }
-.chip.on .bar-fill { animation: fill var(--dur, 5.5s) linear forwards; }
-.paused .chip.on .bar-fill { animation-play-state: paused; }
-@keyframes fill { to { width: 100%; } }
 
 /* ---------- marquee ---------- */
 .marquee-sec { padding: 60px 0 40px; }

@@ -113,42 +113,50 @@
   const stage = $(".stage");
   if (stage) {
     const clip = $(".track-clip", stage), track = $(".track", stage), slides = $$(".slide", stage), chips = $$(".chip", stage);
-    const DUR = 7000; // one full loop of each feature demo
-    let at = 0, shown = -1, timer = 0, hovering = false, visible = true;
+    // Each slide stays up until its video has played to the end, then the next
+    // one comes forward; a chip, an arrow or a drag jumps there right away.
+    const FALLBACK = 7000; // for a slide whose video can't play
+    let at = 0, shown = -1, timer = 0, visible = true;
+    const vid = (k) => $("video", slides[k]);
     const offset = (k) => slides[k].offsetLeft - (clip.clientWidth - slides[k].offsetWidth) / 2;
     const go = (k) => {
       at = (k + slides.length) % slides.length;
       const changed = at !== shown;
       shown = at;
+      clearTimeout(timer);
       track.style.transform = `translate3d(${-offset(at)}px,0,0)`;
       slides.forEach((s, j) => {
         s.classList.toggle("on", j === at);
         s.setAttribute("aria-hidden", j === at ? "false" : "true");
-        const v = $("video", s);
+        const v = vid(j);
         if (!v) return;
-        // Each demo starts from its first frame when its slide comes forward,
-        // and the next slide's video starts loading so it is ready in time.
+        // The next slide's video starts loading so it is ready in time.
         if (j === (at + 1) % slides.length && v.preload === "none") v.preload = "auto";
-        if (j === at && visible) { if (changed) v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+        if (j !== at || !visible) { v.pause(); return; }
+        if (changed) v.currentTime = 0;
+        v.play().catch(() => { timer = setTimeout(() => go(at + 1), FALLBACK); });
       });
       chips.forEach((c, j) => {
-        c.classList.remove("on");
+        c.classList.toggle("on", j === at);
         c.setAttribute("aria-selected", j === at);
-        if (j === at) { void c.offsetWidth; c.classList.add("on"); }
       });
-      schedule();
+      if (!vid(at) && visible) timer = setTimeout(() => go(at + 1), FALLBACK);
     };
-    const schedule = () => {
-      clearTimeout(timer);
-      if (reduce || hovering || !visible) return;
-      timer = setTimeout(() => go(at + 1), DUR);
+    slides.forEach((s, j) => {
+      const v = vid(j);
+      if (v) v.addEventListener("ended", () => { if (j === at) go(at + 1); });
+    });
+    // The active chip's line fills as its video plays.
+    const fill = () => {
+      const v = vid(at), bar = chips[at] && $(".bar-fill", chips[at]);
+      if (bar) bar.style.width = v && v.duration ? (v.currentTime / v.duration) * 100 + "%" : "0%";
+      chips.forEach((c, j) => { if (j !== at) $(".bar-fill", c).style.width = "0%"; });
+      requestAnimationFrame(fill);
     };
-    stage.style.setProperty("--dur", DUR + "ms");
+    requestAnimationFrame(fill);
     chips.forEach((c, j) => c.addEventListener("click", () => go(j)));
     $(".arrow.prev", stage).addEventListener("click", () => go(at - 1));
     $(".arrow.next", stage).addEventListener("click", () => go(at + 1));
-    stage.addEventListener("pointerenter", () => { hovering = true; stage.classList.add("paused"); clearTimeout(timer); });
-    stage.addEventListener("pointerleave", () => { hovering = false; stage.classList.remove("paused"); go(at); });
     new IntersectionObserver(([en]) => { visible = en.isIntersecting; go(at); }, { threshold: 0.25 }).observe(stage);
     addEventListener("resize", () => go(at));
 
