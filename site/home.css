@@ -423,7 +423,7 @@ html:not(.js) .marquee ul { flex-wrap: wrap; width: auto; justify-content: cente
 .tech { display: flex; flex-wrap: wrap; gap: 7px; margin: 24px 0 28px; }
 .tech li { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
 .car { margin: -6px 0 16px; color: var(--text-2); font-size: 16px; }
-.car a { color: var(--text); font-weight: 700; text-decoration: none; background: linear-gradient(90deg, #f58529, #dd2a7b 50%, #8134af); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.car a { color: #f0508f; font-weight: 700; text-decoration: none; }
 /* Where to find me: the five links, big enough to be the point of the section. */
 .socials { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; margin: 0 0 24px; }
 .socials a { --brand: var(--text); display: grid; grid-template-columns: 26px 1fr; column-gap: 11px; align-items: center; padding: 13px 15px; border-radius: 16px;
