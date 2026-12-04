@@ -1,0 +1,202 @@
+// ClipMint home page: smooth wheel scrolling, scroll reveals, the hero's
+// rotating word and slider, the editor tabs, marquees and the floating bar.
+// Everything here is decoration: with the script off the page still reads top
+// to bottom and every link works.
+(() => {
+  const root = document.documentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  /* ---- smooth scrolling: the wheel eases toward where it was sent ---- */
+  let scrollTarget = scrollY, scrollNow = scrollY, scrollRaf = 0;
+  const maxScroll = () => root.scrollHeight - innerHeight;
+  const tick = () => {
+    scrollNow += (scrollTarget - scrollNow) * 0.095;
+    if (Math.abs(scrollTarget - scrollNow) < 0.6) scrollNow = scrollTarget;
+    scrollTo(0, scrollNow);
+    scrollRaf = scrollNow === scrollTarget ? 0 : requestAnimationFrame(tick);
+  };
+  const glideTo = (y) => {
+    if (!scrollRaf) scrollNow = scrollY;
+    scrollTarget = clamp(y, 0, maxScroll());
+    if (reduce) { scrollTo(0, scrollTarget); return; }
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(tick);
+  };
+  const smooth = !reduce && matchMedia("(pointer: fine)").matches;
+  if (smooth) {
+    root.classList.add("smooth");
+    addEventListener("wheel", (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      // Let anything that scrolls on its own (the compare table) keep the wheel.
+      for (let el = e.target; el && el !== document.body; el = el.parentElement) {
+        if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+      }
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 36 : e.deltaMode === 2 ? innerHeight : 1;
+      if (!scrollRaf) scrollTarget = scrollY;
+      glideTo(scrollTarget + e.deltaY * unit);
+    }, { passive: false });
+  }
+  // In-page links glide too, and land below the sticky bar.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || a.getAttribute("href").length < 2) return;
+    const el = document.getElementById(a.getAttribute("href").slice(1));
+    if (!el) return;
+    e.preventDefault();
+    if (!scrollRaf) scrollTarget = scrollY;
+    glideTo(el.getBoundingClientRect().top + scrollY - 80);
+    history.replaceState(null, "", a.getAttribute("href"));
+  });
+
+  /* ---- nav turns solid, floating bar shows between hero and download ---- */
+  const nav = $(".nav"), dock = $(".dock"), hero = $(".hero"), dl = $("#download"), finalCta = $(".final");
+  const onScroll = () => {
+    nav.classList.toggle("solid", scrollY > 8);
+    const past = hero.getBoundingClientRect().bottom < 0;
+    const near = [dl, finalCta].some((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+    dock.classList.toggle("show", past && !near);
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* ---- reveals and count-ups ---- */
+  const count = (el) => {
+    const final = el.textContent, m = final.match(/[\d,]+/);
+    if (!m || reduce) return;
+    const n = +m[0].replace(/,/g, ""), t0 = performance.now(), dur = 1400;
+    const step = (t) => {
+      const p = clamp((t - t0) / dur, 0, 1), v = Math.round(n * (1 - Math.pow(1 - p, 3)));
+      el.textContent = final.replace(m[0], v.toLocaleString("en-US"));
+      if (p < 1) requestAnimationFrame(step); else el.textContent = final;
+    };
+    requestAnimationFrame(step);
+  };
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      en.target.classList.add("in");
+      $$("[data-count]", en.target).forEach(count);
+      io.unobserve(en.target);
+    }
+  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+  $$("[data-stagger]").forEach((g) => [...g.children].forEach((c, i) => { c.classList.add("rv"); c.style.setProperty("--d", i * 0.09 + "s"); }));
+  $$(".rv").forEach((el) => io.observe(el));
+
+  /* ---- the hero's rotating word ---- */
+  const pill = $(".pill");
+  if (pill) {
+    const words = $$("span", pill);
+    let i = 0;
+    const fit = () => {
+      const pad = parseFloat(getComputedStyle(pill).paddingLeft) * 2;
+      pill.style.width = words[i].getBoundingClientRect().width + pad + 2 + "px";
+    };
+    words.forEach((w) => (w.style.justifySelf = "center"));
+    fit();
+    addEventListener("resize", fit);
+    if (document.fonts) document.fonts.ready.then(fit);
+    if (!reduce) setInterval(() => {
+      if (document.hidden) return;
+      const old = words[i];
+      old.classList.remove("on"); old.classList.add("out");
+      setTimeout(() => old.classList.remove("out"), 700);
+      i = (i + 1) % words.length;
+      words[i].classList.add("on");
+      fit();
+    }, 2600);
+  }
+
+  /* ---- hero slider ---- */
+  const stage = $(".stage");
+  if (stage) {
+    const clip = $(".track-clip", stage), track = $(".track", stage), slides = $$(".slide", stage), chips = $$(".chip", stage);
+    const DUR = 5500;
+    let at = 0, timer = 0, hovering = false, visible = true;
+    const offset = (k) => slides[k].offsetLeft - (clip.clientWidth - slides[k].offsetWidth) / 2;
+    const go = (k) => {
+      at = (k + slides.length) % slides.length;
+      track.style.transform = `translate3d(${-offset(at)}px,0,0)`;
+      slides.forEach((s, j) => {
+        s.classList.toggle("on", j === at);
+        s.setAttribute("aria-hidden", j === at ? "false" : "true");
+        const v = $("video", s);
+        if (v) { if (j === at && visible) v.play().catch(() => {}); else v.pause(); }
+      });
+      chips.forEach((c, j) => {
+        c.classList.remove("on");
+        c.setAttribute("aria-selected", j === at);
+        if (j === at) { void c.offsetWidth; c.classList.add("on"); }
+      });
+      schedule();
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      if (reduce || hovering || !visible) return;
+      timer = setTimeout(() => go(at + 1), DUR);
+    };
+    stage.style.setProperty("--dur", DUR + "ms");
+    chips.forEach((c, j) => c.addEventListener("click", () => go(j)));
+    $(".arrow.prev", stage).addEventListener("click", () => go(at - 1));
+    $(".arrow.next", stage).addEventListener("click", () => go(at + 1));
+    stage.addEventListener("pointerenter", () => { hovering = true; stage.classList.add("paused"); clearTimeout(timer); });
+    stage.addEventListener("pointerleave", () => { hovering = false; stage.classList.remove("paused"); go(at); });
+    new IntersectionObserver(([en]) => { visible = en.isIntersecting; go(at); }, { threshold: 0.25 }).observe(stage);
+    addEventListener("resize", () => go(at));
+
+    // Drag or swipe between slides; a click on a side slide brings it forward.
+    let x0 = null, dx = 0;
+    track.addEventListener("pointerdown", (e) => { x0 = e.clientX; dx = 0; track.classList.add("dragging"); track.setPointerCapture(e.pointerId); });
+    track.addEventListener("pointermove", (e) => {
+      if (x0 === null) return;
+      dx = e.clientX - x0;
+      track.style.transform = `translate3d(${-offset(at) + dx}px,0,0)`;
+    });
+    const end = (e) => {
+      if (x0 === null) return;
+      track.classList.remove("dragging");
+      x0 = null;
+      if (Math.abs(dx) > 60) return go(at + (dx < 0 ? 1 : -1));
+      const hit = slides.findIndex((s) => { const r = s.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right; });
+      go(hit >= 0 ? hit : at);
+    };
+    track.addEventListener("pointerup", end);
+    track.addEventListener("pointercancel", end);
+    stage.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") go(at + 1);
+      if (e.key === "ArrowLeft") go(at - 1);
+    });
+    requestAnimationFrame(() => go(0));
+  }
+
+  /* ---- editor tabs ---- */
+  const editor = $(".editor");
+  if (editor) {
+    const tabs = $$(".tab", editor), panes = $$(".panes img", editor);
+    tabs.forEach((t, j) => t.addEventListener("click", () => {
+      tabs.forEach((x, k) => { x.classList.toggle("on", k === j); x.setAttribute("aria-selected", k === j); });
+      panes.forEach((p, k) => p.classList.toggle("on", k === j));
+    }));
+  }
+
+  /* ---- marquees loop: the list is doubled so the seam never shows ---- */
+  if (!reduce) $$(".marquee ul").forEach((ul) => {
+    [...ul.children].forEach((li) => { const c = li.cloneNode(true); c.setAttribute("aria-hidden", "true"); ul.appendChild(c); });
+  });
+
+  /* ---- cards catch a little light where the pointer is ---- */
+  document.addEventListener("pointermove", (e) => {
+    const c = e.target.closest && e.target.closest(".card");
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", e.clientX - r.left + "px");
+    c.style.setProperty("--my", e.clientY - r.top + "px");
+  }, { passive: true });
+
+  /* ---- one FAQ answer open at a time ---- */
+  $$(".faq details").forEach((d) => d.addEventListener("toggle", () => {
+    if (d.open) $$(".faq details").forEach((o) => { if (o !== d) o.open = false; });
+  }));
+})();

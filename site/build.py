@@ -116,6 +116,13 @@ SHOTS = {
     "shot-frame.webp": "15-frame.png",
     "shot-upload-all.webp": "11-upload-all.png",
     "shot-upload.webp": "09-youtube-upload.png",
+    "shot-progress.webp": "02-progress.png",
+    "shot-trim.webp": "04-player-trim.png",
+    "shot-boost.webp": "05-boost.png",
+    "shot-reels.webp": "07-reels.png",
+    "shot-edit.webp": "12-edit.png",
+    "shot-fixcap.webp": "13-captions.png",
+    "shot-broll.webp": "14-logo-and-broll.png",
 }
 
 LLMS = """# ClipMint
@@ -171,7 +178,7 @@ def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
 
-    for name in ("style.css", "icons.svg"):
+    for name in ("style.css", "home.css", "home.js", "icons.svg"):
         shutil.copy2(SITE / name, OUT / name)
     # The home page's absolute links (canonical, share card, structured data)
     # are written as {base} so they follow SITE_URL.
@@ -193,8 +200,7 @@ def main() -> None:
     for name in ("avatar.jpg", "hero-short.jpg"):
         shutil.copy2(SITE / name, OUT / name)
     shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase.mp4", OUT / "showcase.mp4")
-    shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase-poster.jpg", OUT / "showcase.jpg")
-    # The caption samples on the home page use the fonts the app burns in.
+    shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase-poster.jpg", OUT / "showcase.jpg")    # The caption samples on the home page use the fonts the app burns in.
     (OUT / "fonts").mkdir()
     for font in (ROOT / "assets" / "fonts").iterdir():   # the fonts and their OFL licences
         shutil.copy2(font, OUT / "fonts" / font.name)
