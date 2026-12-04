@@ -186,7 +186,7 @@ section b, section strong { color: var(--text); }
 @media (min-width: 600px) { .phone-float { display: block; } }
 .phone-float img { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; }
 .phone-float figcaption {
-  position: absolute; left: 8px; bottom: 10px; padding: 3px 8px; border-radius: 999px;
+  position: absolute; left: 8px; top: 11%; padding: 3px 8px; border-radius: 999px;
   background: rgba(0, 0, 0, .7); color: #fff; font-size: 11px; font-weight: 600;
 }
 .phone-float figcaption b { color: #ff4d6d; }
