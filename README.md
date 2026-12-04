@@ -1,5 +1,7 @@
 <div align="center">
 
+<a href="https://clipmint.dev/"><img src="assets/readme/banner.jpg" alt="ClipMint: turn any long video into viral Shorts for free. Free forever, no watermark, open source, runs on your PC. The clipmint.dev home page on a laptop and a phone, showing clips ranked best first with their scores" width="880"></a>
+
 # ✂️ ClipMint
 
 ### Turn any long video into Shorts, Reels and TikToks — on your own PC
@@ -50,16 +52,26 @@ browser rather than in a window of its own.
 [![Released](https://img.shields.io/github/release-date/kleZ799/clipmint?style=flat-square&label=released&color=555)](https://github.com/kleZ799/clipmint/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/kleZ799/clipmint/total?style=flat-square&label=downloads&color=555)](https://github.com/kleZ799/clipmint/releases)
 
-**Built by [Parth Bhadana](https://github.com/kleZ799).** I post builds, streams and
-what's coming next. If ClipMint saved you an evening, follow along:
+<table><tr><td align="center">
 
-[![Subscribe on YouTube](https://img.shields.io/badge/Subscribe-@ParthBhadana799-ff0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@ParthBhadana799?sub_confirmation=1)
-[![Follow on GitHub](https://img.shields.io/github/followers/kleZ799?style=for-the-badge&logo=github&label=Follow&color=24292f)](https://github.com/kleZ799)
-[![Connect on LinkedIn](https://img.shields.io/badge/Connect-LinkedIn-0a66c2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/parth-bhadana-530014202/)
-[![Star ClipMint](https://img.shields.io/github/stars/kleZ799/clipmint?style=for-the-badge&logo=github&label=Star&color=f5c518)](https://github.com/kleZ799/clipmint)
+<img src="site/avatar.jpg" alt="Parth Bhadana" width="96">
+
+### Built by [Parth Bhadana](https://github.com/kleZ799)
+
+I post builds, streams and what's coming next. If ClipMint saved you an evening, come say hi.
+Off the keyboard I'm a car guy 🏎️ that side lives on **[@carvibesverse](https://www.instagram.com/carvibesverse/)**.
+
+[![GitHub](https://img.shields.io/github/followers/kleZ799?style=for-the-badge&logo=github&label=GitHub%20%C2%B7%20Follow&color=24292f)](https://github.com/kleZ799)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0a66c2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/parth-bhadana-530014202/)
+[![YouTube](https://img.shields.io/badge/YouTube-@ParthBhadana799-ff0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@ParthBhadana799?sub_confirmation=1)
+[![Discord](https://img.shields.io/badge/Discord-Join_the_server-5865f2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/jnMrGbBz3m)
+[![Instagram](https://img.shields.io/badge/Instagram-@carvibesverse-e1306c?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/carvibesverse/)
+
+</td></tr></table>
+
+[![Star ClipMint](https://img.shields.io/github/stars/kleZ799/clipmint?style=for-the-badge&logo=github&label=Star%20ClipMint&color=f5c518)](https://github.com/kleZ799/clipmint)
 
 [Website](https://clipmint.dev/)
-&nbsp;·&nbsp; [Discord](https://discord.gg/jnMrGbBz3m)
 &nbsp;·&nbsp; [Feedback](#feedback)
 &nbsp;·&nbsp; [Buy me a coffee](https://buymeacoffee.com/parthbhadana)
 
@@ -81,7 +93,25 @@ the architecture, the hard problems, and the numbers.
 
 <img src="assets/screenshots/01-create.png" alt="The create screen: a prompt typed like a message, give me 2 funny ones and 2 where I ask chat a question, around 30 sec each, 720p is fine, answered underneath with Got it! Making 4 clips: 2 funny ones and 2 where you ask chat a question, around 30 seconds each in 720p; Stream or gaming chosen, and the live 9:16 preview, with the logo in its corner, listing both groups" width="880">
 
-<img src="assets/screenshots/00-welcome.png" alt="The launch card: what the app is, who made it and the version, links to the channel, repo, Discord and email, and a donate button" width="640">
+### Every feature, playing
+
+<!-- Animated WebP cuts of the same demos the site's hero slider plays. -->
+<table>
+<tr>
+<td align="center"><img src="assets/readme/demo-prompt.webp" alt="Plain-words prompt: give me 2 funny ones and 2 where I ask chat a question, around 30 sec, typed like a message and read back as 4 clips, while the live 9:16 preview stacks the webcam over the gameplay" width="280"><br><b>Ask in plain words</b></td>
+<td align="center"><img src="assets/readme/demo-run.webp" alt="A live run: Fetching, Transcribing, Ranking and Rendering light up in turn while the log scrolls and the finished clips fill in" width="280"><br><b>Watch it run on your PC</b></td>
+<td align="center"><img src="assets/readme/demo-rank.webp" alt="Clips ranked best first, each with a score out of 100 and a breakdown into Hook, Moment, Energy and Pace" width="280"><br><b>Ranked, with the reasons</b></td>
+</tr>
+<tr>
+<td align="center"><img src="assets/readme/demo-captions.webp" alt="Word-by-word captions in four styles, Bold, Punch, Clean and Comic, with the spoken word lit up in colour" width="280"><br><b>Captions that pop</b></td>
+<td align="center"><img src="assets/readme/demo-reframe.webp" alt="A 16:9 stream reframed to 9:16: the webcam box is found and stacked over the action, and dragging the frame re-renders from the source" width="280"><br><b>Reframe anything to 9:16</b></td>
+<td align="center"><img src="assets/readme/demo-schedule.webp" alt="Upload all to YouTube: five Shorts scheduled one a day at 8 PM, filling the week on the channel calendar" width="280"><br><b>A week of Shorts in one click</b></td>
+</tr>
+</table>
+
+<a href="https://clipmint.dev/"><img src="assets/readme/devices.jpg" alt="The clipmint.dev home page on desktop and phone: the rotating headline, the hero slider with its feature chips, and the caption styles demo" width="880"></a>
+
+**[See it all move on clipmint.dev →](https://clipmint.dev/)**
 
 </div>
 
@@ -1848,9 +1878,15 @@ Techland's game.
 
 ## Author
 
-**Parth Bhadana**
+**Parth Bhadana**, software engineer and car guy.
 
-[YouTube](https://www.youtube.com/@ParthBhadana799) &middot; [GitHub](https://github.com/kleZ799) &middot; [LinkedIn](https://www.linkedin.com/in/parth-bhadana-530014202/) &middot; [Discord](https://discord.gg/jnMrGbBz3m) &middot; [Buy me a coffee](https://buymeacoffee.com/parthbhadana)
+[![GitHub](https://img.shields.io/badge/GitHub-kleZ799-24292f?style=for-the-badge&logo=github&logoColor=white)](https://github.com/kleZ799)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0a66c2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/parth-bhadana-530014202/)
+[![YouTube](https://img.shields.io/badge/YouTube-@ParthBhadana799-ff0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@ParthBhadana799?sub_confirmation=1)
+[![Discord](https://img.shields.io/badge/Discord-Join_the_server-5865f2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/jnMrGbBz3m)
+[![Instagram](https://img.shields.io/badge/Instagram-@carvibesverse-e1306c?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/carvibesverse/)
+
+The cars are on Instagram at [@carvibesverse](https://www.instagram.com/carvibesverse/). &middot; [Buy me a coffee](https://buymeacoffee.com/parthbhadana)
 
 ClipMint is free, and stays free. If it saves you time,
 [buy me a coffee](https://buymeacoffee.com/parthbhadana) — it pays for the hours that keep it working.
