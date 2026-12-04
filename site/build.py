@@ -200,7 +200,10 @@ def main() -> None:
     for name in ("avatar.jpg", "hero-short.jpg"):
         shutil.copy2(SITE / name, OUT / name)
     shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase.mp4", OUT / "showcase.mp4")
-    shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase-poster.jpg", OUT / "showcase.jpg")    # The caption samples on the home page use the fonts the app burns in.
+    shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase-poster.jpg", OUT / "showcase.jpg")
+    # The hero slider's animated feature demos, a 7-second loop and its poster each.
+    for demo in (ROOT / "assets" / "showcase" / "slides").iterdir():
+        shutil.copy2(demo, OUT / demo.name)    # The caption samples on the home page use the fonts the app burns in.
     (OUT / "fonts").mkdir()
     for font in (ROOT / "assets" / "fonts").iterdir():   # the fonts and their OFL licences
         shutil.copy2(font, OUT / "fonts" / font.name)

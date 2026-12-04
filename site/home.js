@@ -113,17 +113,23 @@
   const stage = $(".stage");
   if (stage) {
     const clip = $(".track-clip", stage), track = $(".track", stage), slides = $$(".slide", stage), chips = $$(".chip", stage);
-    const DUR = 5500;
-    let at = 0, timer = 0, hovering = false, visible = true;
+    const DUR = 7000; // one full loop of each feature demo
+    let at = 0, shown = -1, timer = 0, hovering = false, visible = true;
     const offset = (k) => slides[k].offsetLeft - (clip.clientWidth - slides[k].offsetWidth) / 2;
     const go = (k) => {
       at = (k + slides.length) % slides.length;
+      const changed = at !== shown;
+      shown = at;
       track.style.transform = `translate3d(${-offset(at)}px,0,0)`;
       slides.forEach((s, j) => {
         s.classList.toggle("on", j === at);
         s.setAttribute("aria-hidden", j === at ? "false" : "true");
         const v = $("video", s);
-        if (v) { if (j === at && visible) v.play().catch(() => {}); else v.pause(); }
+        if (!v) return;
+        // Each demo starts from its first frame when its slide comes forward,
+        // and the next slide's video starts loading so it is ready in time.
+        if (j === (at + 1) % slides.length && v.preload === "none") v.preload = "auto";
+        if (j === at && visible) { if (changed) v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
       });
       chips.forEach((c, j) => {
         c.classList.remove("on");
