@@ -393,7 +393,7 @@ def chunk_words(words: List[Dict], max_words: int, max_chars: int,
                 cur, width = [], 0
         cur.append(w)
         width += (len(joiner) if len(cur) > 1 else 0) + len(text)
-        if re.search(r"[.!?,;:]$", str(w.get("word", ""))):
+        if _TRAILING_MARKS.search(str(w.get("word", ""))):
             chunks.append(cur)
             cur, width = [], 0
     if cur:
