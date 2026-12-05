@@ -703,11 +703,12 @@ addEventListener("load", function () {
     <p class="hint" style="margin-top:0">Uploads a clip with its title, description and tags,
       now or on a schedule. You sign in on Google's own page, so the app never sees your
       password, and it can upload videos but not delete or change anything.</p>
+    <div class="ytu-accts" id="ytuAccounts" hidden></div>
     <div class="kv" id="ytuInfo"></div>
     <div class="warn-box" id="ytuUnverified" hidden></div>
     <div class="row">
-      <button class="btn yt" id="ytuConnect"><svg><use href="#i-yt"/></svg><span>Connect YouTube</span></button>
-      <button class="btn ghost" id="ytuDisconnect" hidden>Disconnect</button>
+      <button class="btn yt" id="ytuConnect"><svg><use href="#i-yt"/></svg><span id="ytuConnectLabel">Connect YouTube</span></button>
+      <button class="btn ghost" id="ytuDisconnect" hidden>Disconnect all</button>
     </div>
     <details class="logwrap ytu-own" id="ytuOwn">
       <summary>Use your own Google client</summary>
@@ -1225,6 +1226,11 @@ addEventListener("load", function () {
         <p class="bk-sub" id="bkSub"></p>
       </div>
       <button class="ibtn" id="bkClose" title="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+
+    <div class="bk-chan">
+      <span class="bk-chan-label">Goes to</span>
+      <div id="bkChannel"></div>
     </div>
 
     <div class="bk-settings">

@@ -139,8 +139,21 @@ def _clip_titles(clip: Dict) -> List[str]:
     return [n for n in (norm_title(x) for x in names if x) if n]
 
 
-def match(jobs, videos: List[Dict]) -> Dict[tuple, Dict]:
-    """(job id, clip file) -> {video_id, matched} for every clip on the channel."""
+def match(jobs, videos: List[Dict], channel: str = "",
+          legacy: bool = True) -> Dict[tuple, Dict]:
+    """(job id, clip file) -> {video_id, matched} for every clip on the channel.
+
+    With `channel` given, a clip uploaded from ClipMint to some other connected
+    channel is left alone: its numbers are read when that channel's turn comes.
+    `legacy` says whether an upload record from before records named their
+    channel counts as this channel's.
+    """
+    def elsewhere(rec: Dict) -> bool:
+        if not channel or not rec:
+            return False
+        got = rec.get("channel_id") or ""
+        return got != channel if got else not legacy
+
     by_title: Dict[str, List[Dict]] = {}
     for v in videos:
         by_title.setdefault(norm_title(v["title"]), []).append(v)
@@ -150,15 +163,16 @@ def match(jobs, videos: List[Dict]) -> Dict[tuple, Dict]:
     # never hand their video to some other clip.
     for job in jobs:
         for c in job.clips:
-            vid = (c.get("youtube") or {}).get("video_id")
-            if vid and c.get("file"):
+            rec = c.get("youtube") or {}
+            vid = rec.get("video_id")
+            if vid and c.get("file") and not elsewhere(rec):
                 out[(job.id, c["file"])] = {"video_id": vid, "matched": "upload"}
                 taken.add(vid)
     for job in jobs:
         made = datetime.fromtimestamp(job.created_at, timezone.utc) - MATCH_SLACK
         for c in job.clips:
             key = (job.id, c.get("file"))
-            if not c.get("file") or key in out:
+            if not c.get("file") or key in out or elsewhere(c.get("youtube") or {}):
                 continue
             for t in _clip_titles(c):
                 hits = [v for v in by_title.get(t, [])
@@ -196,36 +210,45 @@ def check(store) -> Dict:
         _state.update(state="running", error="")
     try:
         from shorts_generator import profiles
-        token = yt._access_token()
-        channel = yt.status().get("channel_id", "")
-        # Numbers from before profiles carry no channel, and were read on Main.
-        legacy_here = profiles.active_id() == profiles.MAIN
-        videos = _channel_uploads(token)
-        jobs = store.jobs()
-        found = match(jobs, videos)
-        numbers = _stats(token, sorted({m["video_id"] for m in found.values()}))
+        accounts = yt.status().get("accounts") or []
+        if not accounts:
+            raise yt.NotConnected("YouTube isn't connected. Connect it in Settings.")
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        matched = 0
-        for job in jobs:
-            for c in list(job.clips):
-                m = found.get((job.id, c.get("file")))
-                got = numbers.get(m["video_id"]) if m else None
-                if got:
-                    matched += 1
-                    perf = {**got, "video_id": m["video_id"], "matched": m["matched"],
-                            "url": f"https://youtube.com/shorts/{m['video_id']}",
-                            "fetched_at": now, "channel_id": channel}
-                    store.replace_clip(job, c["file"], {"performance": perf})
-                elif c.get("performance") and (
-                        (c["performance"].get("channel_id") or "") == channel
-                        or (not c["performance"].get("channel_id") and legacy_here)):
-                    # Only this channel's numbers: a clip posted on another
-                    # profile's channel is simply not on this one.
-                    # Deleted or made private since: what was known is no
-                    # longer true, so it goes rather than lingering.
-                    store.replace_clip(job, c["file"], {"performance": None})
+        matched = seen = 0
+        # Every connected channel in turn: a clip counts on whichever one it
+        # went up on.
+        for acct in accounts:
+            token = yt._access_token(account=acct["id"])
+            channel = acct["channel_id"]
+            # Numbers from before profiles, or before a profile could hold
+            # several channels, carry no channel: they were read on Main's
+            # default one.
+            legacy_here = profiles.active_id() == profiles.MAIN and acct["default"]
+            videos = _channel_uploads(token)
+            seen += len(videos)
+            jobs = store.jobs()
+            found = match(jobs, videos, channel, legacy_here)
+            numbers = _stats(token, sorted({m["video_id"] for m in found.values()}))
+            for job in jobs:
+                for c in list(job.clips):
+                    m = found.get((job.id, c.get("file")))
+                    got = numbers.get(m["video_id"]) if m else None
+                    if got:
+                        matched += 1
+                        perf = {**got, "video_id": m["video_id"], "matched": m["matched"],
+                                "url": f"https://youtube.com/shorts/{m['video_id']}",
+                                "fetched_at": now, "channel_id": channel}
+                        store.replace_clip(job, c["file"], {"performance": perf})
+                    elif c.get("performance") and (
+                            (c["performance"].get("channel_id") or "") == channel
+                            or (not c["performance"].get("channel_id") and legacy_here)):
+                        # Only this channel's numbers: a clip posted on another
+                        # channel is simply not on this one.
+                        # Deleted or made private since: what was known is no
+                        # longer true, so it goes rather than lingering.
+                        store.replace_clip(job, c["file"], {"performance": None})
         with _lock:
-            _state.update(state="done", matched=matched, checked_at=now, videos=len(videos))
+            _state.update(state="done", matched=matched, checked_at=now, videos=seen)
         _save_state({"checked_at": now, "matched": matched})
         print(f"[youtube] views read for {matched} clip(s) on the channel", flush=True)
     except yt.NotConnected as e:

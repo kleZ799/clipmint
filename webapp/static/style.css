@@ -668,11 +668,11 @@ select { appearance: none; cursor: pointer; padding-right: 34px;
   background-repeat: no-repeat;
 }
 
-label.fld { display: block; margin-bottom: 14px; }
+label.fld, div.fld { display: block; margin-bottom: 14px; }
 /* display:block outranks the browser's own [hidden] rule, so a field the
    script hides stays on screen without this. */
 label.fld[hidden] { display: none; }
-label.fld > span {
+label.fld > span, div.fld > span {
   display: block;
   font-size: 12.5px;
   color: var(--text-2);
@@ -1440,6 +1440,52 @@ label.fld > span a:hover { text-decoration: underline; }
 .yu-prog { margin-top: 12px; }
 .yu-prog p { color: var(--text-3); font-size: 12px; margin-top: 7px; font-variant-numeric: tabular-nums; }
 .ytu-own { margin-top: 14px; }
+
+/* A channel's picture, or its initial on a hue of its own. */
+.yt-av {
+  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  object-fit: cover; background: var(--bg);
+}
+.yt-av.blank {
+  display: inline-grid; place-items: center;
+  font: 600 13px/1 var(--font); color: #fff;
+  background: hsl(var(--h, 0) 55% 42%);
+}
+.yt-av.sm { width: 20px; height: 20px; font-size: 10.5px; }
+
+/* Picking the channel an upload goes to. */
+.yt-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.yt-chan {
+  position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%;
+  padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 999px;
+  cursor: pointer; transition: border-color .15s, background .15s;
+}
+.yt-chan:hover { border-color: rgba(var(--fg-rgb), .25); }
+.yt-chan input { position: absolute; opacity: 0; pointer-events: none; }
+.yt-chan:has(input:checked) { border-color: var(--red); background: rgba(255, 0, 51, .08); }
+.yt-chan:has(input:focus-visible) { outline: 2px solid var(--red); outline-offset: 2px; }
+.yt-chan:has(input:disabled) { cursor: default; opacity: .6; }
+.yt-chan-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.yt-chan-txt b { font-weight: 500; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-chan-txt small { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yu-box .fld .yt-pick { margin-top: 2px; }
+.yu-done-chan { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.yu-done-chan b { font-weight: 500; color: var(--text); }
+
+/* The connected channels, in Settings. */
+.ytu-accts { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.ytu-acct {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0;
+  border-bottom: 1px solid rgba(var(--fg-rgb), .05);
+}
+.ytu-acct .yt-av { width: 34px; height: 34px; }
+.ytu-acct-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.ytu-acct-txt b { font-weight: 500; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ytu-acct-txt small { font-size: 11.5px; color: var(--text-3); }
+
+/* The channel row at the top of Upload all. */
+.bk-chan { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 22px 0; }
+.bk-chan-label { font-size: 12.5px; color: var(--text-2); }
 
 /* ============================ settings drawer ============================ */
 .scrim {

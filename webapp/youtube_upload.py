@@ -13,6 +13,8 @@ How the pieces fit:
   token, in the per-user config folder beside the API keys, which can upload
   and read the channel's name and nothing else -- no deleting, no editing, no
   comments. The user can withdraw it at myaccount.google.com at any time.
+  A profile can hold several of these, one per channel, each shown with the
+  channel's name and picture; every upload names the one it goes to.
 
   The client.  Google identifies an app by an OAuth client ID. A release
   build carries ClipMint's own, or the user pastes the JSON for one they made
@@ -131,6 +133,8 @@ class UploadError(Exception):
 # explanation instead of each clip being sent to find out for itself.
 _HALTING = ("quotaExceeded", "uploadLimitExceeded", "youtubeSignupRequired",
             "accessNotConfigured", "SERVICE_DISABLED", "insufficientPermissions")
+# Of those, the ones about the Google project rather than one channel.
+_PROJECT_WIDE = ("quotaExceeded", "accessNotConfigured", "SERVICE_DISABLED")
 
 
 # --- the client -----------------------------------------------------------
@@ -210,33 +214,35 @@ def set_client(text: str) -> Dict:
         values = {"YOUTUBE_CLIENT_ID": "", "YOUTUBE_CLIENT_SECRET": ""}
     user_config.save(values)
 
-    tok = _load_token()
     now = client()
-    if tok and (not now or tok.get("client_id") != now["id"]):
-        disconnect()
+    for tok in _accounts():
+        if not now or tok.get("client_id") != now["id"]:
+            disconnect(tok["id"])
     return status()
 
 
-# --- the stored sign-in ---------------------------------------------------
+# --- the stored sign-ins --------------------------------------------------
+#
+# A profile can hold several YouTube accounts -- a main channel and a clips
+# channel, a personal one and a brand one -- and each upload names the one it
+# goes to. One of them is the default: it is what the upload form starts on,
+# and what the views check falls back to for records made before there could
+# be more than one.
 
-def _token_path() -> Path:
-    # One sign-in per channel profile: uploads go to the active one's channel.
+ACCOUNTS_FILE = "youtube_accounts.json"
+LEGACY_TOKEN_FILE = "youtube_token.json"      # one sign-in, before v1.35.0
+MAX_ACCOUNTS = 10
+AVATAR_BYTES = 200 * 1024
+
+
+def _accounts_path() -> Path:
     from shorts_generator import profiles
-    return profiles.folder() / "youtube_token.json"
+    return profiles.folder() / ACCOUNTS_FILE
 
 
-def _load_token() -> Optional[Dict]:
-    try:
-        data = json.loads(_token_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, dict) and data.get("refresh_token") else None
-
-
-def _save_token(tok: Dict) -> None:
-    path = _token_path()
+def _write_private(path: Path, data: object) -> None:
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(tok, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     try:
         os.chmod(tmp, 0o600)       # it can upload to someone's channel
     except OSError:
@@ -244,11 +250,99 @@ def _save_token(tok: Dict) -> None:
     os.replace(tmp, path)
 
 
-def _forget_token() -> None:
+def _account_id(tok: Dict) -> str:
+    # The channel is what a person picks between, so it is the key: signing in
+    # to the same channel again replaces its sign-in rather than adding a twin.
+    return tok.get("channel_id") or tok.get("id") or "acct-" + secrets.token_hex(4)
+
+
+def _load_all() -> Dict:
+    """{"default": id, "accounts": [sign-in, ...]} for the active profile."""
+    path = _accounts_path()
     try:
-        _token_path().unlink()
-    except OSError:
-        pass
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = None
+    if not isinstance(data, dict):
+        data = {"default": "", "accounts": []}
+        # The single sign-in from before accounts became a list is the first.
+        legacy = path.parent / LEGACY_TOKEN_FILE
+        try:
+            old = json.loads(legacy.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            old = None
+        if isinstance(old, dict) and old.get("refresh_token"):
+            old["id"] = _account_id(old)
+            data = {"default": old["id"], "accounts": [old]}
+            _write_private(path, data)
+            try:
+                legacy.unlink()
+            except OSError:
+                pass
+    accounts = [a for a in data.get("accounts") or []
+                if isinstance(a, dict) and a.get("refresh_token") and a.get("id")]
+    default = data.get("default") or ""
+    if not any(a["id"] == default for a in accounts):
+        default = accounts[0]["id"] if accounts else ""
+    return {"default": default, "accounts": accounts}
+
+
+def _save_all(data: Dict) -> None:
+    path = _accounts_path()
+    if not data["accounts"]:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        return
+    _write_private(path, data)
+
+
+def _accounts() -> List[Dict]:
+    with _lock:
+        return _load_all()["accounts"]
+
+
+def _load_token(account: str = "") -> Optional[Dict]:
+    """One stored sign-in: the one asked for, else the default."""
+    with _lock:
+        data = _load_all()
+        want = account or data["default"]
+        return next((a for a in data["accounts"] if a["id"] == want), None)
+
+
+def _save_token(tok: Dict) -> None:
+    """Add a sign-in, or replace the stored one with the same id."""
+    with _lock:
+        data = _load_all()
+        accounts = data["accounts"]
+        at = next((i for i, a in enumerate(accounts) if a["id"] == tok["id"]), None)
+        if at is None:
+            accounts.append(tok)
+        else:
+            accounts[at] = tok
+        if not data["default"]:
+            data["default"] = tok["id"]
+        _save_all(data)
+
+
+def _forget_token(account: str) -> None:
+    with _lock:
+        data = _load_all()
+        data["accounts"] = [a for a in data["accounts"] if a["id"] != account]
+        if data["default"] == account:
+            data["default"] = data["accounts"][0]["id"] if data["accounts"] else ""
+        _save_all(data)
+
+
+def set_default(account: str) -> Dict:
+    with _lock:
+        data = _load_all()
+        if not any(a["id"] == account for a in data["accounts"]):
+            raise ValueError("That channel isn't connected.")
+        data["default"] = account
+        _save_all(data)
+    return status()
 
 
 def _google_error(r: requests.Response) -> Dict:
@@ -268,18 +362,21 @@ def _google_error(r: requests.Response) -> Dict:
     return {"reason": reason, "message": err.get("message") or ""}
 
 
-def _access_token(force: bool = False) -> str:
-    """A live access token, refreshed from the stored sign-in when it is due."""
+def _access_token(force: bool = False, account: str = "") -> str:
+    """A live access token for one sign-in, refreshed when it is due."""
     with _lock:
-        tok = _load_token()
+        tok = _load_token(account)
         if not tok:
+            if account and _accounts():
+                raise NotConnected("That channel isn't connected any more. Pick another, "
+                                   "or connect it again in Settings.")
             raise NotConnected("YouTube isn't connected. Connect it in Settings.")
         if not force and tok.get("access_token") and tok.get("expires_at", 0) > time.time() + 90:
             return tok["access_token"]
 
         c = client()
         if not c or c["id"] != tok.get("client_id"):
-            _forget_token()
+            _forget_token(tok["id"])
             raise NotConnected("The Google client changed since YouTube was connected. "
                                "Connect again.")
         try:
@@ -295,9 +392,10 @@ def _access_token(force: bool = False) -> str:
         if r.status_code in (400, 401):
             err = _google_error(r)
             if err["reason"] in ("invalid_grant", "unauthorized_client", "invalid_client"):
-                _forget_token()
+                _forget_token(tok["id"])
+                who = tok.get("channel_title") or "this channel"
                 raise NotConnected(
-                    "YouTube's permission was withdrawn or has expired. Connect again. "
+                    f"YouTube's permission for {who} was withdrawn or has expired. Connect again. "
                     "If this keeps happening every week, your Google project is still in "
                     "Testing — publish it to Production (see the setup guide).")
             raise UploadError(f"Google refused to renew the sign-in: {err['message']}")
@@ -344,7 +442,7 @@ def begin_connect(redirect_uri: str) -> str:
             _pending.pop(k, None)
         _pending[state] = {"verifier": verifier, "redirect_uri": redirect_uri,
                            "client": c, "started": now}
-        _connect.update(state="waiting", error="")
+        _connect.update(state="waiting", error="", title="")
 
     return AUTH_URL + "?" + urlencode({
         "client_id": c["id"],
@@ -352,9 +450,11 @@ def begin_connect(redirect_uri: str) -> str:
         "response_type": "code",
         "scope": " ".join(SCOPES),
         # offline + consent is what makes Google hand over a refresh token
-        # every time, rather than only on the very first sign-in.
+        # every time, rather than only on the very first sign-in. And
+        # select_account, so connecting a second channel asks which account
+        # rather than quietly signing in to the one the browser already has.
         "access_type": "offline",
-        "prompt": "consent",
+        "prompt": "select_account consent",
         "state": state,
         "code_challenge": challenge,
         "code_challenge_method": "S256",
@@ -419,15 +519,38 @@ def finish_connect(state: str, code: str, error: str) -> Optional[str]:
             return _fail_connect(str(e))
         except requests.RequestException:
             pass        # the name is a nicety; the sign-in itself worked
+    tok["id"] = _account_id(tok)
 
     with _lock:
+        if (not any(a["id"] == tok["id"] for a in _accounts())
+                and len(_accounts()) >= MAX_ACCOUNTS):
+            return _fail_connect(f"ClipMint holds up to {MAX_ACCOUNTS} channels per profile. "
+                                 "Disconnect one first, or make another profile.")
         _save_token(tok)
-        _connect.update(state="connected", error="")
+        _connect.update(state="connected", error="", title=tok.get("channel_title", ""))
     return None
 
 
+def _fetch_avatar(snippet: Dict) -> str:
+    """The channel's picture as a data: URL, so the page shows it offline and
+    never has to reach Google itself. Empty when there isn't a usable one."""
+    thumbs = snippet.get("thumbnails") or {}
+    url = ((thumbs.get("default") or thumbs.get("medium") or {}).get("url") or "")
+    if not url.startswith("https://"):
+        return ""
+    try:
+        r = requests.get(url, timeout=15, headers={"User-Agent": f"ClipMint/{APP_VERSION}"})
+    except requests.RequestException:
+        return ""
+    kind = (r.headers.get("Content-Type") or "").split(";")[0].strip()
+    if not r.ok or kind not in ("image/jpeg", "image/png", "image/webp", "image/gif") \
+            or len(r.content) > AVATAR_BYTES:
+        return ""
+    return f"data:{kind};base64," + base64.b64encode(r.content).decode()
+
+
 def _fetch_channel(access_token: str) -> Dict:
-    """The connected channel's id and name, stamped with when they were read."""
+    """The connected channel's id, name and picture, stamped with when they were read."""
     r = requests.get(f"{API_URL}/channels", params={"part": "snippet", "mine": "true"},
                      headers=_headers(access_token), timeout=HTTP_TIMEOUT)
     if not r.ok:
@@ -438,27 +561,48 @@ def _fetch_channel(access_token: str) -> Dict:
     if not items:
         raise UploadError("That Google account has no YouTube channel. Create one at "
                           "youtube.com, then connect again.")
+    snippet = items[0].get("snippet") or {}
     return {"channel_id": items[0]["id"],
-            "channel_title": items[0]["snippet"].get("title", ""),
+            "channel_title": snippet.get("title", ""),
+            "channel_handle": snippet.get("customUrl", ""),
+            "channel_avatar": _fetch_avatar(snippet),
             "channel_read_at": time.time()}
 
 
-def _refresh_channel() -> None:
-    """Re-read the channel's name once the copy on disk is 30 days old, or drop it."""
+# The parts of a sign-in that YouTube handed back, and so may be kept 30 days.
+# The channel id stays: it is the account's key, and is read again with the rest.
+_CHANNEL_FIELDS = ("channel_title", "channel_handle", "channel_avatar", "channel_read_at")
+
+
+def _stale(tok: Dict) -> bool:
+    return ("channel_title" in tok
+            and time.time() - tok.get("channel_read_at", 0) >= KEEP_DAYS * 86400)
+
+
+_refreshing: set = set()
+
+
+def _refresh_channel(account: str) -> None:
+    """Re-read a channel's name and picture once the copy on disk is 30 days old,
+    dropping the old copy first so it is gone even if the re-read fails."""
     with _lock:
-        tok = _load_token()
-        if not tok or time.time() - tok.get("channel_read_at", 0) < KEEP_DAYS * 86400:
+        tok = _load_token(account)
+        if not tok or not _stale(tok) or account in _refreshing:
             return
-        for k in ("channel_id", "channel_title", "channel_read_at"):
+        _refreshing.add(account)
+        for k in _CHANNEL_FIELDS:
             tok.pop(k, None)
         _save_token(tok)
     try:
-        fresh = _fetch_channel(_access_token())
+        fresh = _fetch_channel(_access_token(account=account))
     except (NotConnected, UploadError, requests.RequestException):
         return
+    finally:
+        with _lock:
+            _refreshing.discard(account)
     with _lock:
-        tok = _load_token()
-        if tok:
+        tok = _load_token(account)
+        if tok and fresh.get("channel_id", tok.get("channel_id")) == tok.get("channel_id"):
             tok.update(fresh)
             _save_token(tok)
 
@@ -474,13 +618,14 @@ def expired(record: Optional[Dict]) -> bool:
     return datetime.now(timezone.utc) - when > timedelta(days=KEEP_DAYS)
 
 
-def disconnect() -> Dict:
-    """Withdraw the sign-in at Google, then forget it here."""
+def disconnect(account: str = "") -> Dict:
+    """Withdraw one sign-in at Google, then forget it here. No account: all of them."""
     with _lock:
-        tok = _load_token()
-        _forget_token()
-        _connect.update(state="idle", error="")
-    if tok:
+        toks = [t for t in _accounts() if not account or t["id"] == account]
+        for t in toks:
+            _forget_token(t["id"])
+        _connect.update(state="idle", error="", title="")
+    for tok in toks:
         try:
             requests.post(REVOKE_URL, data={"token": tok["refresh_token"]},
                           timeout=15)
@@ -489,27 +634,52 @@ def disconnect() -> Dict:
     return status()
 
 
+def accounts() -> List[Dict]:
+    """The usable sign-ins, as the page shows them: default first."""
+    c = client()
+    with _lock:
+        data = _load_all()
+    out = []
+    for tok in data["accounts"]:
+        # A sign-in is only usable with the client that issued it. With that
+        # client gone, listing it would offer an Upload button that fails.
+        if not c or tok.get("client_id") != c["id"]:
+            continue
+        if _stale(tok):
+            threading.Thread(target=_refresh_channel, args=(tok["id"],), daemon=True).start()
+            tok = {k: v for k, v in tok.items() if k not in _CHANNEL_FIELDS}
+        out.append({
+            "id": tok["id"],
+            "channel_id": tok.get("channel_id", ""),
+            "channel_title": tok.get("channel_title", ""),
+            "channel_handle": tok.get("channel_handle", ""),
+            "avatar": tok.get("channel_avatar", ""),
+            "connected_at": tok.get("connected_at", ""),
+            "default": tok["id"] == data["default"],
+        })
+    out.sort(key=lambda a: not a["default"])
+    return out
+
+
 def status() -> Dict:
     c = client()
-    tok = _load_token()
-    # A sign-in is only usable with the client that issued it. With that client
-    # gone, calling this "connected" would offer an Upload button that fails.
-    if tok and (not c or tok.get("client_id") != c["id"]):
-        tok = None
-    if (tok and "channel_title" in tok
-            and time.time() - tok.get("channel_read_at", 0) >= KEEP_DAYS * 86400):
-        threading.Thread(target=_refresh_channel, daemon=True).start()
-        tok = {k: v for k, v in tok.items() if not k.startswith("channel_")}
+    accts = accounts()
+    main = accts[0] if accts else {}
     return {
         "client": c["source"] if c else None,
         "client_id": c["id"] if c else "",
         "builtin_available": _builtin() is not None,
-        "connected": bool(tok),
-        "channel_title": (tok or {}).get("channel_title", ""),
-        "channel_id": (tok or {}).get("channel_id", ""),
-        "connected_at": (tok or {}).get("connected_at", ""),
+        "connected": bool(accts),
+        "accounts": accts,
+        "max_accounts": MAX_ACCOUNTS,
+        # The default channel's, for everything that only needs one.
+        "default_account": main.get("id", ""),
+        "channel_title": main.get("channel_title", ""),
+        "channel_id": main.get("channel_id", ""),
+        "connected_at": main.get("connected_at", ""),
         "connect_state": _connect["state"],
         "connect_error": _connect["error"],
+        "connected_title": _connect.get("title", ""),
         "pinned": bool(os.getenv("YOUTUBE_CLIENT_ID", "").strip()),
         # A list, not the dict: a browser orders numeric-looking keys by number,
         # which would sort Music above Gaming.
@@ -633,9 +803,9 @@ _API_OFF = ("The YouTube Data API v3 isn't turned on in your Google Cloud projec
             "under APIs & Services, Library, wait a minute, and try again.")
 
 
-def _resume_offset(session: str, size: int) -> Optional[int]:
+def _resume_offset(session: str, size: int, account: str) -> Optional[int]:
     """Ask the upload session how much of the file it already has."""
-    r = requests.put(session, headers={**_headers(_access_token()),
+    r = requests.put(session, headers={**_headers(_access_token(account=account)),
                                        "Content-Length": "0",
                                        "Content-Range": f"bytes */{size}"},
                      timeout=HTTP_TIMEOUT)
@@ -648,8 +818,13 @@ def _resume_offset(session: str, size: int) -> Optional[int]:
     raise UploadError(_explain(r), _google_error(r)["reason"])
 
 
-def _run(uid: str, path: Path, meta: Dict, on_done: Optional[Callable[[Dict], None]]) -> None:
+def _run(uid: str, path: Path, meta: Dict, on_done: Optional[Callable[[Dict], None]],
+         account: str) -> None:
     st = _uploads[uid]
+
+    def token(force: bool = False) -> str:
+        return _access_token(force=force, account=account)
+
     try:
         size = path.stat().st_size
         st.update(size=size, state="starting")
@@ -660,11 +835,11 @@ def _run(uid: str, path: Path, meta: Dict, on_done: Optional[Callable[[Dict], No
         params = {"uploadType": "resumable", "part": "snippet,status"}
 
         r = requests.post(UPLOAD_URL, params=params, json=meta,
-                          headers={**_headers(_access_token()), **init_headers},
+                          headers={**_headers(token()), **init_headers},
                           timeout=HTTP_TIMEOUT)
         if r.status_code == 401:
             r = requests.post(UPLOAD_URL, params=params, json=meta,
-                              headers={**_headers(_access_token(force=True)), **init_headers},
+                              headers={**_headers(token(force=True)), **init_headers},
                               timeout=HTTP_TIMEOUT)
         if not r.ok or "Location" not in r.headers:
             raise UploadError(_explain(r), _google_error(r)["reason"])
@@ -679,7 +854,7 @@ def _run(uid: str, path: Path, meta: Dict, on_done: Optional[Callable[[Dict], No
                 end = offset + len(chunk) - 1
                 try:
                     r = requests.put(session, data=chunk, headers={
-                        **_headers(_access_token()),
+                        **_headers(token()),
                         "Content-Length": str(len(chunk)),
                         "Content-Range": f"bytes {offset}-{end}/{size}",
                     }, timeout=HTTP_TIMEOUT * 3)
@@ -698,7 +873,7 @@ def _run(uid: str, path: Path, meta: Dict, on_done: Optional[Callable[[Dict], No
                     continue
                 if r is not None and r.status_code == 401 and failures < 2:
                     failures += 1
-                    _access_token(force=True)
+                    token(force=True)
                     continue
                 if r is not None and r.status_code == 404:
                     raise UploadError("YouTube dropped the upload session. Start the upload again.")
@@ -713,7 +888,7 @@ def _run(uid: str, path: Path, meta: Dict, on_done: Optional[Callable[[Dict], No
                 st["note"] = f"Connection trouble — retrying ({failures}/{RETRIES})"
                 time.sleep(min(60, 2 ** failures))
                 try:
-                    resumed = _resume_offset(session, size)
+                    resumed = _resume_offset(session, size, account)
                 except requests.RequestException:
                     continue
                 if resumed is None:
@@ -734,8 +909,9 @@ def _run(uid: str, path: Path, meta: Dict, on_done: Optional[Callable[[Dict], No
             "privacy": asked.get("privacyStatus"),
             "publish_at": asked.get("publishAt", ""),
             "channel_title": (video.get("snippet") or {}).get("channelTitle", ""),
-            # Which channel, so disconnecting one profile forgets only its uploads.
-            "channel_id": (video.get("snippet") or {}).get("channelId", ""),
+            # Which channel, so disconnecting one forgets only its uploads.
+            "channel_id": (video.get("snippet") or {}).get("channelId", "") or st.get("channel_id", ""),
+            "account": account,
             "kept_private": False,
         }
 
@@ -746,7 +922,7 @@ def _run(uid: str, path: Path, meta: Dict, on_done: Optional[Callable[[Dict], No
             got = (video.get("status") or {})
             try:
                 vr = requests.get(f"{API_URL}/videos", params={"part": "status", "id": video_id},
-                                  headers=_headers(_access_token()), timeout=HTTP_TIMEOUT)
+                                  headers=_headers(token()), timeout=HTTP_TIMEOUT)
                 if vr.ok and vr.json().get("items"):
                     got = vr.json()["items"][0].get("status") or got
             except (requests.RequestException, NotConnected, UploadError):
@@ -767,11 +943,13 @@ def _run(uid: str, path: Path, meta: Dict, on_done: Optional[Callable[[Dict], No
 
     except NotConnected as e:
         st.update(state="error", error=str(e), reconnect=True)
-        _stop_waiting(str(e))
+        _stop_waiting(str(e), account)
     except UploadError as e:
         st.update(state="error", error=str(e))
         if e.reason in _HALTING:
-            _stop_waiting(str(e))
+            # A spent project allowance stops every channel; the rest are
+            # about this channel alone.
+            _stop_waiting(str(e), None if e.reason in _PROJECT_WIDE else account)
     except ValueError as e:
         st.update(state="error", error=str(e))
     except requests.RequestException as e:
@@ -793,13 +971,19 @@ _queue_ready = threading.Condition(_lock)
 _worker: Optional[threading.Thread] = None
 
 
-def _stop_waiting(message: str) -> None:
-    """Cancel everything still queued, with the reason the last upload failed."""
+def _stop_waiting(message: str, account: Optional[str] = None) -> None:
+    """Cancel what is still queued -- for one channel, or all of them -- with
+    the reason the last upload failed."""
     with _lock:
-        for uid, _path, _meta, _done in _queue:
-            _uploads[uid].update(state="error", error=f"Not uploaded: {message}",
-                                 finished=time.time())
-        _queue.clear()
+        keep = []
+        for item in _queue:
+            uid, _path, _meta, _done, acct = item
+            if account is None or acct == account:
+                _uploads[uid].update(state="error", error=f"Not uploaded: {message}",
+                                     finished=time.time())
+            else:
+                keep.append(item)
+        _queue[:] = keep
 
 
 def _work() -> None:
@@ -807,27 +991,40 @@ def _work() -> None:
         with _queue_ready:
             while not _queue:
                 _queue_ready.wait()
-            uid, path, meta, on_done = _queue.pop(0)
-        _run(uid, path, meta, on_done)
+            uid, path, meta, on_done, account = _queue.pop(0)
+        _run(uid, path, meta, on_done, account)
 
 
 def start_upload(key: str, path: Path, meta: Dict,
-                 on_done: Optional[Callable[[Dict], None]] = None) -> str:
-    """Queue an upload. `key` names the clip, so it is not sent twice at once."""
+                 on_done: Optional[Callable[[Dict], None]] = None,
+                 account: str = "") -> str:
+    """Queue an upload to one connected channel (the default when not named).
+
+    `key` names the clip, so it is not sent twice at once to the same channel;
+    the same clip going to two channels is two uploads.
+    """
     global _worker
-    if not _load_token():
+    tok = _load_token(account)
+    if not tok or tok["id"] not in {a["id"] for a in accounts()}:
+        if account and _accounts():
+            raise NotConnected("That channel isn't connected any more. Pick another, "
+                               "or connect it again in Settings.")
         raise NotConnected("YouTube isn't connected. Connect it in Settings.")
+    account = tok["id"]
     with _queue_ready:
         for uid, st in _uploads.items():
-            if st["key"] == key and st["state"] not in ("done", "error"):
+            if (st["key"] == key and st.get("account") == account
+                    and st["state"] not in ("done", "error")):
                 return uid
         now = time.time()
         for uid in [u for u, s in _uploads.items() if s.get("finished") and now - s["finished"] > 3600]:
             _uploads.pop(uid, None)
         uid = uuid.uuid4().hex
         _uploads[uid] = {"id": uid, "key": key, "state": "queued", "sent": 0, "size": 0,
-                         "note": "", "error": "", "result": None, "started": now}
-        _queue.append((uid, path, meta, on_done))
+                         "note": "", "error": "", "result": None, "started": now,
+                         "account": account, "channel_id": tok.get("channel_id", ""),
+                         "channel_title": tok.get("channel_title", "")}
+        _queue.append((uid, path, meta, on_done, account))
         if _worker is None or not _worker.is_alive():
             _worker = threading.Thread(target=_work, name="youtube-uploads", daemon=True)
             _worker.start()
@@ -847,11 +1044,14 @@ def upload_status(uid: str) -> Optional[Dict]:
         return out
 
 
-def busy() -> bool:
-    """Whether any upload is queued or going. A profile switch waits for it:
-    the sign-in an upload was started under must not change under it."""
+def busy(account: Optional[str] = None) -> bool:
+    """Whether any upload is queued or going -- to one channel, or at all. A
+    profile switch or a disconnect waits for it: the sign-in an upload was
+    started under must not change under it."""
     with _lock:
-        return any(st["state"] not in ("done", "error") for st in _uploads.values())
+        return any(st["state"] not in ("done", "error")
+                   and (account is None or st.get("account") == account)
+                   for st in _uploads.values())
 
 
 def active_for(key: str) -> Optional[Dict]:

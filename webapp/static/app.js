@@ -966,15 +966,92 @@ let ytuWatch = null;
 
 function ytuRows(s) {
   const rows = [];
-  let who;
-  if (s.connected) who = s.channel_title || "Connected";
-  else if (s.connect_state === "waiting") who = "Waiting for you to sign in…";
-  else who = "Not connected";
-  rows.push(`<div><span>Channel</span><b>${esc(I18N.t(who))}</b></div>`);
+  if (!s.connected) {
+    const who = s.connect_state === "waiting" ? "Waiting for you to sign in…" : "Not connected";
+    rows.push(`<div><span>Channel</span><b>${esc(I18N.t(who))}</b></div>`);
+  } else if (s.connect_state === "waiting") {
+    rows.push(`<div><span>Adding a channel</span><b>${esc(I18N.t("Waiting for you to sign in…"))}</b></div>`);
+  }
   const client = s.client === "yours" ? "Your own"
     : s.client === "builtin" ? "ClipMint's" : "None set up yet";
   rows.push(`<div><span>Google client</span><b>${esc(I18N.t(client))}</b></div>`);
   return rows.join("");
+}
+
+// ---- connected channels, each shown with its picture so two never get mixed up
+
+function ytAccounts() { return (ytu && ytu.accounts) || []; }
+
+function ytAccount(id) {
+  const all = ytAccounts();
+  return all.find((a) => a.id === id) || all.find((a) => a.default) || all[0] || null;
+}
+
+function ytName(a) { return (a && a.channel_title) || I18N.t("your channel"); }
+
+// The channel's picture, or its first letter on a colour of its own when
+// YouTube gave none, so even two pictureless channels look different.
+function ytAvatar(a, cls = "") {
+  if (a && a.avatar) return `<img class="yt-av ${cls}" src="${esc(a.avatar)}" alt="">`;
+  const name = ytName(a);
+  let h = 0;
+  for (const ch of (a && a.id) || name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `<span class="yt-av blank ${cls}" style="--h:${h}" aria-hidden="true">${
+    esc((name.trim()[0] || "?").toUpperCase())}</span>`;
+}
+
+// The channel this session last picked to upload to: the next upload starts
+// there, so a run of clips for a second channel needn't be re-picked each time.
+// Not kept across launches -- a fresh start goes back to the default.
+let ytPicked = "";
+
+function ytPickedAccount() {
+  const a = ytAccounts().find((x) => x.id === ytPicked);
+  return a || ytAccount("");
+}
+
+// A row of channels to pick one from. `name` is the radio group's name.
+function ytPicker(name, selected) {
+  const all = ytAccounts();
+  return `<div class="yt-pick" role="radiogroup" aria-label="${esc(I18N.t("Channel"))}">${all.map((a) => `
+    <label class="yt-chan" title="${esc(ytName(a))}">
+      <input type="radio" name="${esc(name)}" value="${esc(a.id)}" ${a.id === selected ? "checked" : ""}>
+      ${ytAvatar(a)}
+      <span class="yt-chan-txt"><b>${esc(ytName(a))}</b>${
+        a.channel_handle ? `<small>${esc(a.channel_handle)}</small>` : ""}</span>
+    </label>`).join("")}</div>`;
+}
+
+function ytPickerValue(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : (ytAccount("") || {}).id || "";
+}
+
+function paintYtuAccounts(s) {
+  const list = $("ytuAccounts");
+  const all = s.accounts || [];
+  list.hidden = !all.length;
+  list.innerHTML = all.map((a) => `
+    <div class="ytu-acct">
+      ${ytAvatar(a)}
+      <div class="ytu-acct-txt"><b>${esc(ytName(a))}</b>
+        <small>${esc(a.channel_handle || "")}${a.channel_handle && a.default ? " · " : ""}${
+          a.default ? esc(I18N.t("Default")) : ""}</small></div>
+      ${a.default || all.length < 2 ? ""
+        : `<button class="qbtn" data-ytdefault="${esc(a.id)}">${esc(I18N.t("Make default"))}</button>`}
+      <button class="qbtn" data-ytdrop="${esc(a.id)}">${esc(I18N.t("Disconnect"))}</button>
+    </div>`).join("");
+  list.querySelectorAll("[data-ytdefault]").forEach((b) => {
+    b.onclick = async () => {
+      try {
+        ytu = await api("/api/youtube/default", json("POST", { account: b.dataset.ytdefault }));
+        paintYtu();
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  list.querySelectorAll("[data-ytdrop]").forEach((b) => {
+    b.onclick = () => disconnectYouTube(b.dataset.ytdrop);
+  });
 }
 
 // Until Google verifies the app, its sign-in opens on a "Google hasn't
@@ -992,10 +1069,13 @@ function paintYtu() {
   const s = ytu;
   if (!s) return;
   $("ytuInfo").innerHTML = ytuRows(s);
+  paintYtuAccounts(s);
   $("ytuUnverified").hidden = s.connected || !s.client;
   $("ytuUnverified").textContent = unverifiedNote(s);
-  $("ytuConnect").hidden = s.connected;
-  $("ytuDisconnect").hidden = !s.connected;
+  const full = (s.accounts || []).length >= (s.max_accounts || 10);
+  $("ytuConnect").hidden = full;
+  $("ytuConnectLabel").textContent = I18N.t(s.connected ? "Connect another channel" : "Connect YouTube");
+  $("ytuDisconnect").hidden = (s.accounts || []).length < 2;
   $("ytuClientClear").hidden = s.client !== "yours";
   if (!s.client) $("ytuOwn").open = true;
 
@@ -1004,8 +1084,9 @@ function paintYtu() {
     hint = "This build has no Google client of its own yet. Make a free one in Google Cloud "
          + "and paste it below — docs/youtube-upload.md walks through it in about ten minutes.";
   } else if (s.connected) {
-    hint = "Open any clip, press Boost, and the YouTube tab has an Upload button. "
-         + "You can withdraw access any time at myaccount.google.com/permissions.";
+    hint = "Open any clip, press Boost, and the YouTube tab has an Upload button where you "
+         + "pick the channel. To add another channel, connect again and choose its account "
+         + "on Google's page. You can withdraw access any time at myaccount.google.com/permissions.";
   } else {
     hint = "Your browser opens Google's sign-in. Pick the channel the clips should go to.";
   }
@@ -1035,8 +1116,8 @@ function watchConnect() {
     const s = await loadYtu();
     if (!s || s.connect_state !== "waiting" || Date.now() > until) {
       clearInterval(ytuWatch);
-      if (s && s.connected) {
-        toast(`Connected to ${s.channel_title || "YouTube"}.`);
+      if (s && s.connect_state === "connected") {
+        toast(`Connected to ${s.connected_title || "YouTube"}.`);
         if ($("player").classList.contains("seo-on")) renderUploadBox();
       }
     }
@@ -1057,21 +1138,26 @@ async function connectYouTube() {
 }
 $("ytuConnect").onclick = connectYouTube;
 
-$("ytuDisconnect").onclick = () => {
-  ask("Disconnect YouTube?",
+// One channel by its account id, or every channel with none.
+function disconnectYouTube(account) {
+  const a = account ? ytAccounts().find((x) => x.id === account) : null;
+  ask(a ? `Disconnect ${ytName(a)}?` : "Disconnect every channel?",
       "ClipMint gives its upload permission back to Google. Videos already uploaded stay "
       + "exactly where they are.",
       async () => {
         try {
-          ytu = await api("/api/youtube/disconnect", json("POST", {}));
+          ytu = await api("/api/youtube/disconnect", json("POST", { account: account || "" }));
+          if (ytPicked === account) ytPicked = "";
           $("ytuMsg").innerHTML = "";
           paintYtu();
-          toast("YouTube disconnected.");
+          toast(a ? `${ytName(a)} disconnected.` : "YouTube disconnected.");
+          if ($("player").classList.contains("seo-on")) renderUploadBox();
         } catch (e) {
           toast(e.message, true);
         }
       });
-};
+}
+$("ytuDisconnect").onclick = () => disconnectYouTube("");
 
 async function saveYtuClient(text) {
   $("ytuMsg").innerHTML = "";
@@ -1144,8 +1230,12 @@ function renderUploadBox() {
   }
 
   const when = done && done.publish_at ? new Date(done.publish_at) : null;
+  // Which channel it went to, with that channel's picture when it is still connected.
+  const doneOn = done && (ytAccounts().find((a) => a.channel_id && a.channel_id === done.channel_id)
+                          || (done.channel_title ? { channel_title: done.channel_title, id: done.channel_id } : null));
   const doneLine = done ? `
     <div class="yu-done">
+      ${doneOn ? `<span class="yu-done-chan">${ytAvatar(doneOn, "sm")}<b>${esc(ytName(doneOn))}</b></span>` : ""}
       <span class="seo-why" style="margin:0">${esc(
         done.kept_private ? I18N.t("Uploaded, but YouTube kept it private.")
         : when ? `${I18N.t("Scheduled for")} ${when.toLocaleString()}.`
@@ -1157,9 +1247,12 @@ function renderUploadBox() {
   const cats = (s.categories || []).map(([id, name]) =>
     `<option value="${esc(id)}">${esc(I18N.t(name))}</option>`).join("");
 
+  const picked = ytPickedAccount();
   box.innerHTML = head + doneLine + `
-    <p class="seo-why">${esc(I18N.t("Goes to"))} <b>${esc(s.channel_title || "your channel")}</b>
-      ${esc(I18N.t("with the title, description and tags above, exactly as they are in the boxes."))}</p>
+    <div class="fld"><span>${esc(I18N.t(ytAccounts().length > 1 ? "Channel — pick where it goes" : "Channel"))}</span>
+      ${ytPicker("yuAcct", picked && picked.id)}</div>
+    <p class="seo-why">${esc(I18N.t(
+      "Goes up with the title, description and tags above, exactly as they are in the boxes."))}</p>
     <label class="fld"><span>${esc(I18N.t("Who can see it"))}</span>
       <select id="yuPrivacy">
         <option value="public">${esc(I18N.t("Public — now"))}</option>
@@ -1174,8 +1267,7 @@ function renderUploadBox() {
       "Made for kids — YouTube's legal question, answer it honestly"))}</span></label>
     <p class="sf-hint" style="margin:-4px 0 12px">${esc(I18N.t(
       "Only upload what you have the rights to. A clip of someone else's video can get a copyright strike."))}</p>
-    <button class="btn yt" id="yuGo"><svg><use href="#i-yt"/></svg><span>${esc(I18N.t(
-      done ? "Upload again" : "Upload to YouTube"))}</span></button>
+    <button class="btn yt" id="yuGo"><svg><use href="#i-yt"/></svg><span id="yuGoLabel"></span></button>
     <div class="yu-prog" id="yuProg" hidden><div class="bar"><i id="yuBar"></i></div><p id="yuProgText"></p></div>
     <div id="yuMsg"></div>`;
 
@@ -1187,6 +1279,19 @@ function renderUploadBox() {
   const syncWhen = () => { $("yuWhenFld").hidden = $("yuPrivacy").value !== "schedule"; };
   $("yuPrivacy").onchange = syncWhen;
   syncWhen();
+
+  // The button names the channel, so the last thing read before pressing it
+  // is where the clip is going.
+  const syncGo = () => {
+    const a = ytAccount(ytPickerValue("yuAcct"));
+    const verb = $("yuPrivacy").value === "schedule" ? "Schedule on" : done ? "Upload again to" : "Upload to";
+    $("yuGoLabel").textContent = `${I18N.t(verb)} ${ytName(a)}`;
+  };
+  box.querySelectorAll('input[name="yuAcct"]').forEach((r) => {
+    r.onchange = () => { ytPicked = r.value; syncGo(); };
+  });
+  $("yuPrivacy").addEventListener("change", syncGo);
+  syncGo();
 
   box.querySelectorAll("[data-yuopen]").forEach((b) => {
     b.onclick = () => api("/api/youtube/open",
@@ -1223,6 +1328,8 @@ async function startYouTubeUpload(c) {
   }
   const prefs = { privacy, category: $("yuCat").value, kids: $("yuKids").checked };
   yuRemember(prefs);
+  const account = ytPickerValue("yuAcct");
+  ytPicked = account;
 
   const key = `${jobOf(c)}/${c.file}`;
   $("yuMsg").innerHTML = "";
@@ -1238,6 +1345,7 @@ async function startYouTubeUpload(c) {
         publish_at: publishAt,
         made_for_kids: prefs.kids,
         category: prefs.category,
+        account,
       }));
     ytUploads[key] = st.id;
     followUpload(key, st.id);
@@ -1354,7 +1462,8 @@ function paintBulkPlan() {
     if (on) n++;
   }
   if (!bulk.running) {
-    $("bkGoLabel").textContent = n === 1 ? "Upload 1 clip" : `Upload ${n} clips`;
+    const to = ytName(ytAccount(ytPickerValue("bkAcct")));
+    $("bkGoLabel").textContent = n === 1 ? `Upload 1 clip to ${to}` : `Upload ${n} clips to ${to}`;
     $("bkGo").disabled = n === 0;
   }
 }
@@ -1391,8 +1500,18 @@ async function openBulk(runId) {
     })),
   };
 
-  $("bkSub").textContent = `${run.source_title || "Clips from an earlier run"} · going to `
-    + (ytu.channel_title || "your channel");
+  // The channel goes first and stays in view: twenty clips scheduled onto the
+  // wrong channel is the mistake this dialog most needs to prevent.
+  const paintBkChannel = () => {
+    const a = ytAccount(ytPickerValue("bkAcct"));
+    $("bkSub").textContent = `${run.source_title || "Clips from an earlier run"} · `
+      + `${I18N.t("going to")} ${ytName(a)}`;
+  };
+  $("bkChannel").innerHTML = ytPicker("bkAcct", (ytPickedAccount() || {}).id);
+  $("bkChannel").querySelectorAll('input[name="bkAcct"]').forEach((r) => {
+    r.onchange = () => { ytPicked = r.value; paintBkChannel(); paintBulkPlan(); };
+  });
+  paintBkChannel();
   $("bkCat").innerHTML = (ytu.categories || []).map(([id, name]) =>
     `<option value="${esc(id)}">${esc(I18N.t(name))}</option>`).join("");
   $("bkCat").value = (ytu.categories || []).some(([id]) => id === prefs.category)
@@ -1408,6 +1527,7 @@ async function openBulk(runId) {
   [$("bkPrivacy"), $("bkWhen"), $("bkGap"), $("bkCat"), $("bkKids")].forEach((el) => {
     el.disabled = false;
   });
+  $("bkChannel").querySelectorAll("input").forEach((el) => { el.disabled = false; });
 
   $("bkList").innerHTML = bulk.rows.map((r) => `
     <div class="bk-row" data-bk="${r.idx}">
@@ -1508,6 +1628,8 @@ $("bkGo").onclick = async () => {
 
   const kids = $("bkKids").checked;
   const category = $("bkCat").value;
+  const account = ytPickerValue("bkAcct");
+  ytPicked = account;
   yuRemember({ ...yuPrefs(), category, kids });
 
   bulk.running = true;
@@ -1516,6 +1638,7 @@ $("bkGo").onclick = async () => {
   $("bkGoLabel").textContent = "Uploading…";
   $("bkCancel").textContent = "Close";
   [$("bkPrivacy"), $("bkWhen"), $("bkGap"), $("bkCat"), $("bkKids")].forEach((el) => { el.disabled = true; });
+  $("bkChannel").querySelectorAll("input").forEach((el) => { el.disabled = true; });
   $("bkList").querySelectorAll("input, textarea").forEach((el) => { el.disabled = true; });
 
   // Queue them in order. Each one's words are saved to the clip first when
@@ -1541,14 +1664,14 @@ $("bkGo").onclick = async () => {
           title: item.title, description: item.description, tags: item.tags,
           privacy: privacy === "schedule" ? "private" : privacy,
           publish_at: when ? when.toISOString() : null,
-          made_for_kids: kids, category,
+          made_for_kids: kids, category, account,
         }));
       bulk.ids[r.idx] = st.id;
       ytUploads[r.key] = st.id;       // so an open Boost panel follows it too
       bulkState(r, "Waiting its turn");
     } catch (e) {
       bulkState(r, e.message, "bad");
-      if (/isn't connected|Connect it/i.test(e.message)) {
+      if (/isn't connected|Connect it|connect it again/i.test(e.message)) {
         $("bkMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
         break;
       }

@@ -1477,6 +1477,12 @@ class YoutubeUploadRequest(BaseModel):
     publish_at: Optional[str] = None
     made_for_kids: bool = False
     category: str = "22"
+    # Which connected channel it goes to. Empty means the default one.
+    account: str = ""
+
+
+class YoutubeAccountRequest(BaseModel):
+    account: str = ""
 
 
 class YoutubeOpenRequest(BaseModel):
@@ -1530,7 +1536,7 @@ async def youtube_callback(state: str = "", code: str = "", error: str = "") -> 
     if problem:
         head, text = "YouTube wasn't connected", problem
     else:
-        who = youtube_upload.status().get("channel_title")
+        who = youtube_upload.status().get("connected_title")
         head = f"Connected to {who}" if who else "YouTube is connected"
         text = "You can close this tab and go back to ClipMint."
     page = f"""<!doctype html><meta charset="utf-8"><title>ClipMint</title>
@@ -1571,25 +1577,50 @@ async def performance_check() -> dict:
     return await asyncio.to_thread(youtube_stats.check_in_background, STORE)
 
 
+@app.post("/api/youtube/default")
+async def youtube_default(req: YoutubeAccountRequest) -> dict:
+    """Which connected channel the upload form starts on."""
+    from . import youtube_upload
+    try:
+        return await asyncio.to_thread(youtube_upload.set_default, req.account)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
 @app.post("/api/youtube/disconnect")
-async def youtube_disconnect() -> dict:
-    """Give the permission back, and forget every upload record with it."""
+async def youtube_disconnect(req: Optional[YoutubeAccountRequest] = None) -> dict:
+    """Give one channel's permission back -- or every channel's, with no
+    account named -- and forget the upload records that came with it."""
     from shorts_generator import profiles
     from . import youtube_upload
-    # With several profiles, only this channel's records go: the others are
-    # still connected, and theirs are still allowed to be kept.
-    many = len(profiles.all_profiles()) > 1
-    channel = (await asyncio.to_thread(youtube_upload.status)).get("channel_id", "")
-    await asyncio.to_thread(STORE.forget_youtube, False,
-                            channel if many else None,
-                            profiles.active_id() == profiles.MAIN)
-    youtube_stats.forget()
-    return await asyncio.to_thread(youtube_upload.disconnect)
+    account = (req.account if req else "") or ""
+    st = await asyncio.to_thread(youtube_upload.status)
+    going = [a for a in st["accounts"] if not account or a["id"] == account]
+    if account and not going:
+        raise HTTPException(404, "That channel isn't connected.")
+    if any(youtube_upload.busy(a["id"]) for a in going):
+        raise HTTPException(409, "Clips are still uploading to that channel. Disconnect it "
+                                 "when they have finished.")
+    everything = len(going) == len(st["accounts"])
+    if everything and len(profiles.all_profiles()) == 1:
+        # The only channel anywhere: every record was made through it.
+        await asyncio.to_thread(STORE.forget_youtube, False, None, True)
+    else:
+        # Only these channels' records go: the others are still connected,
+        # and theirs are still allowed to be kept. Records from before they
+        # named their channel were made on Main's default one.
+        legacy_owner = profiles.active_id() == profiles.MAIN
+        for a in going:
+            await asyncio.to_thread(STORE.forget_youtube, False, a["channel_id"] or "-",
+                                    legacy_owner and a["default"])
+    if everything:
+        youtube_stats.forget()
+    return await asyncio.to_thread(youtube_upload.disconnect, account)
 
 
 @app.post("/api/jobs/{job_id}/clips/{filename}/youtube")
 async def youtube_upload_clip(job_id: str, filename: str, req: YoutubeUploadRequest) -> dict:
-    """Send one clip to the connected channel, in the background.
+    """Send one clip to a connected channel, in the background.
 
     The metadata is whatever is in the boxes when Upload is pressed, not what
     was last saved -- what the person can see is what goes to YouTube.
@@ -1620,7 +1651,8 @@ async def youtube_upload_clip(job_id: str, filename: str, req: YoutubeUploadRequ
             STORE.replace_clip(job, name, {"youtube": result})
 
     try:
-        uid = youtube_upload.start_upload(f"{job.id}/{safe}", path, meta, record)
+        uid = youtube_upload.start_upload(f"{job.id}/{safe}", path, meta, record,
+                                          account=req.account)
     except youtube_upload.NotConnected as e:
         raise HTTPException(409, str(e))
     return youtube_upload.upload_status(uid) or {"id": uid}
