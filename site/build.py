@@ -116,6 +116,7 @@ SHOTS = {
     "shot-frame.webp": "15-frame.png",
     "shot-upload-all.webp": "11-upload-all.png",
     "shot-upload.webp": "09-youtube-upload.png",
+    "shot-connected.webp": "17-connected.png",
     "shot-progress.webp": "02-progress.png",
     "shot-trim.webp": "04-player-trim.png",
     "shot-boost.webp": "05-boost.png",

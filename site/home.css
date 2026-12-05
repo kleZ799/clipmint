@@ -386,7 +386,8 @@ html:not(.js) .marquee ul { flex-wrap: wrap; width: auto; justify-content: cente
 
 /* ---------- youtube ---------- */
 .yt-shot { border-radius: 22px; overflow: hidden; border: 1px solid var(--line-2); box-shadow: 0 50px 100px -50px rgba(0, 0, 0, .9); }
-.yt-shot img { aspect-ratio: 16 / 10; object-fit: cover; object-position: 80% 30%; width: 100%; }
+.yt-shot img { aspect-ratio: 16 / 10; object-fit: cover; object-position: 80% 30%; width: 100%; display: block; }
+.yt-shot img + img { object-position: 50% 50%; border-top: 1px solid var(--line-2); }
 #youtube .checks li { font-size: 15px; }
 
 /* ---------- faq ---------- */
