@@ -375,6 +375,30 @@ def _serve(port: int) -> None:
         traceback.print_exc()
 
 
+def _quit(code: int = 0) -> None:
+    """End the process now, whatever is still running in it.
+
+    Returning from main() is not enough. Python waits for its worker threads
+    before it exits, and yt-dlp downloads a stream's fragments on a thread
+    pool that does not give up when asked -- it finishes every fragment it
+    was handed first. Closing the window mid-download left a process with no
+    window downloading the whole stream, holding the single-instance lock,
+    so every click on the icon said "already running" and showed nothing.
+    Closing the window is quitting: the children go, then the process does.
+    """
+    try:
+        from shorts_generator import proc
+        proc.cancel()       # ffmpeg and friends, which os._exit would orphan
+    except Exception:
+        pass
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    os._exit(code)
+
+
 def main() -> int:
     _prepare_environment()
     _attach_streams()   # after the chdir, so the log lands in the app's folder
@@ -437,7 +461,7 @@ def main() -> int:
             # default private mode throws localStorage away on exit.
             storage = _webview_storage()
             webview.start(private_mode=storage is None, storage_path=storage)
-            return 0
+            _quit(0)
         except Exception as e:
             print(f"Native window unavailable ({e}); opening your browser instead.",
                   flush=True)
