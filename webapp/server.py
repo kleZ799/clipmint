@@ -1533,17 +1533,99 @@ async def youtube_callback(state: str = "", code: str = "", error: str = "") -> 
     from . import youtube_upload
 
     problem = await asyncio.to_thread(youtube_upload.finish_connect, state, code, error)
+    avatar = handle = ""
     if problem:
         head, text = "YouTube wasn't connected", problem
     else:
-        who = youtube_upload.status().get("connected_title")
+        st = youtube_upload.status()
+        who = st.get("connected_title")
+        acct = next((a for a in st.get("accounts", []) if a.get("channel_title") == who), {})
+        avatar, handle = acct.get("avatar", ""), acct.get("channel_handle", "")
         head = f"Connected to {who}" if who else "YouTube is connected"
-        text = "You can close this tab and go back to ClipMint."
-    page = f"""<!doctype html><meta charset="utf-8"><title>ClipMint</title>
-<style>body{{font:16px/1.5 system-ui,sans-serif;background:#0f0f0f;color:#f1f1f1;
-display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}}
-main{{max-width:460px;text-align:center}}h1{{font-size:22px}}p{{color:#aaa}}</style>
-<main><h1>{html.escape(head)}</h1><p>{html.escape(text)}</p></main>"""
+        text = ("ClipMint can now upload your Shorts to this channel. "
+                "You can close this tab and go back to the app.")
+    ok = not problem
+    if avatar.startswith("data:image/"):
+        face = f'<img class="av" src="{html.escape(avatar)}" alt="">'
+    else:
+        face = f'<div class="av ph">{html.escape((head.split(" ", 2)[-1][:1] or "Y").upper())}</div>'
+    badge = ('<path d="M5 12.5l4.5 4.5L19 7.5"/>' if ok
+             else '<path d="M7 7l10 10M17 7L7 17"/>')
+    links = "".join(
+        f'<a class="lk {cls}" href="{html.escape(EXTERNAL_LINKS[key])}" target="_blank" rel="noopener">'
+        f'<b>{label}</b><i>{sub}</i></a>'
+        for key, cls, label, sub in (
+            ("author-subscribe", "yt", "Subscribe", "YouTube"),
+            ("author-github", "gh", "Star", "GitHub"),
+            ("author-linkedin", "li", "Connect", "LinkedIn"),
+            ("author-discord", "dc", "Join", "Discord"),
+        ))
+    quote = ("the best clip in your video is already there. "
+             "you just haven't cut it yet." if ok else
+             "nothing broke for good. hit connect again and it'll go through.")
+    page = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{"Connected" if ok else "Not connected"} · ClipMint</title>
+<style>
+:root{{--bg:#0f0f0f;--card:#181818;--raised:#212121;--line:#303030;--text:#f1f1f1;--t2:#aaa;--t3:#717171;
+--red:#ff0033;--good:#2ba640;--bad:#ff4e45}}
+*{{box-sizing:border-box}}
+body{{font:15px/1.55 "Roboto",system-ui,sans-serif;color:var(--text);margin:0;padding:24px;min-height:100vh;
+display:grid;place-items:center;background:var(--bg);
+background-image:radial-gradient(600px 320px at 50% -60px,rgba(255,0,51,.22),transparent 70%)}}
+.card{{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:18px;
+overflow:hidden;box-shadow:0 24px 70px #000a;animation:in .4s ease-out}}
+@keyframes in{{from{{opacity:0;transform:translateY(10px) scale(.98)}}}}
+.strip{{height:4px;background:linear-gradient(90deg,var(--red),#ff5577,var(--red))}}
+.top{{padding:32px 30px 24px;text-align:center}}
+.who{{position:relative;width:84px;height:84px;margin:0 auto 18px}}
+.av{{width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--line)}}
+.ph{{display:grid;place-items:center;background:var(--raised);font-size:34px;font-weight:600;color:var(--t2)}}
+.badge{{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:50%;
+background:var(--{"good" if ok else "bad"});border:3px solid var(--card);display:grid;place-items:center;
+animation:pop .45s .2s both cubic-bezier(.3,1.6,.6,1)}}
+@keyframes pop{{from{{transform:scale(0)}}}}
+.badge svg{{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}}
+h1{{font-size:21px;font-weight:600;margin:0 0 4px;word-break:break-word}}
+.handle{{color:var(--t3);font-size:13px;margin:0 0 12px}}
+p{{color:var(--t2);margin:0}}
+.quote{{margin:20px 0 0;padding:14px 16px;border-left:3px solid var(--red);background:var(--raised);
+border-radius:0 10px 10px 0;text-align:left;color:var(--text);font-style:italic;font-size:14px}}
+.quote span{{display:block;margin-top:6px;font-style:normal;color:var(--t3);font-size:12px}}
+.about{{border-top:1px solid var(--line);padding:22px 30px 26px;background:#141414}}
+.me{{display:flex;gap:12px;align-items:center;margin-bottom:12px}}
+.me-av{{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--red);background:var(--red);display:grid;place-items:center;
+font-weight:700;font-size:18px;color:#fff;flex:none}}
+.me b{{display:block;font-weight:600}}.me i{{font-style:normal;color:var(--t3);font-size:12.5px}}
+.ask{{font-size:13.5px;margin-bottom:16px}}
+.links{{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+.lk{{display:flex;flex-direction:column;padding:10px 12px;border-radius:10px;background:var(--raised);
+border:1px solid var(--line);color:var(--text);text-decoration:none;transition:.15s}}
+.lk:hover{{border-color:var(--red);transform:translateY(-1px)}}
+.lk b{{font-weight:600;font-size:13.5px}}.lk i{{font-style:normal;color:var(--t3);font-size:12px}}
+.lk.yt{{background:var(--red);border-color:var(--red)}}.lk.yt i{{color:#ffd6de}}
+.lk.yt:hover{{background:#e6002e}}
+.foot{{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:12.5px;color:var(--t3)}}
+.brand{{display:flex;gap:7px;align-items:center}}.brand b{{color:var(--text)}}
+.mark{{width:20px;height:14px;background:var(--red);border-radius:4px;display:grid;place-items:center}}
+.mark::after{{content:"";border-left:6px solid #fff;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;margin-left:1px}}
+.close{{font:inherit;color:var(--t2);background:none;border:0;cursor:pointer;padding:0}}.close:hover{{color:var(--text)}}
+</style>
+<main class="card"><div class="strip"></div>
+<section class="top">
+<div class="who">{face}<span class="badge"><svg viewBox="0 0 24 24">{badge}</svg></span></div>
+<h1>{html.escape(head)}</h1>
+{f'<p class="handle">{html.escape(handle)}</p>' if handle else ''}
+<p>{html.escape(text)}</p>
+<p class="quote">&ldquo;{html.escape(quote)}&rdquo;<span>&mdash; parth</span></p>
+</section>
+<section class="about">
+<div class="me"><img class="me-av" src="/static/author.jpg" alt="Parth Bhadana"><span><b>Hey, I&rsquo;m Parth</b><i>I build ClipMint, alone, for free</i></span></div>
+<p class="ask">Welcome in. If ClipMint saves you hours of editing, following along is the one thing I ask. It keeps this going.</p>
+<div class="links">{links}</div>
+<div class="foot"><span class="brand"><span class="mark"></span><span>Clip<b>Mint</b></span></span>
+<button class="close" onclick="window.close()">Close tab &rarr;</button></div>
+</section>
+</main>"""
     return HTMLResponse(page, status_code=200 if not problem else 400)
 
 
