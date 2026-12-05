@@ -3253,9 +3253,11 @@ smaller model, rather than reporting that Ollama isn't running.
 **Every Gemini call has a deadline** (v1.32.0). `google-genai` waits forever by
 default, so a connection that went quiet without dropping raised nothing and
 the retries never started: a one-hour video was still on one chunk a day later.
-`_gemini_client()` builds every client with a 10-minute `HttpOptions.timeout`
-(30 seconds for the settings page's probes), so a stall fails as a timeout and
-is retried like any other blip.
+`_gemini_client()` builds every client with an `HttpOptions.timeout` (30
+seconds for the settings page's probes), so a stall fails as a timeout and is
+retried like any other blip. The deadline was 10 minutes until it was measured:
+a real ranking chunk answers in 5-20 seconds, but one identical call sat 12.5
+minutes, so each stall cost a run ten minutes of nothing. It is now 2 minutes.
 
 **Every rung fails over the same way, and the last error says what came
 first.** Until v1.31.3 OpenAI was the exception: `call_local_llm()` called it
