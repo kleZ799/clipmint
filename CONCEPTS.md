@@ -1087,6 +1087,16 @@ still what you saw.
 for a desktop app: closing the window should close the app, not block on a
 half-finished render.
 
+It is not the whole story, though. A daemon thread can start threads that are
+*not* daemons, and Python waits for those. yt-dlp downloads a stream's
+fragments on a `ThreadPoolExecutor`, whose workers are joined at shutdown and
+finish every fragment they were handed first. Until v1.35.2, closing the
+window mid-download left a process with no window downloading the rest of the
+stream, still holding the single-instance lock, so every relaunch said
+"already running" and showed nothing. Now the window closing calls `_quit()`
+in `desktop.py`: kill the child processes (`proc.cancel()`), flush the log,
+then `os._exit()`, which ends the process without waiting on anyone.
+
 ### The GIL, and why it does not bite
 
 Python's **Global Interpreter Lock** allows one thread to execute bytecode at a

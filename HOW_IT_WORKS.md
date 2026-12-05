@@ -3621,6 +3621,14 @@ counts as another copy. On either platform, a lock that cannot be taken for any
 other reason lets the app start without it — a second copy is a nuisance, an
 app that refuses to open is a dead end.
 
+The lock only works if the copy holding it actually ends when its window
+closes. Returning from `main()` is not enough: Python joins its worker threads
+on the way out, and yt-dlp's fragment pool finishes every fragment it was
+handed before it lets go. So when the window closes, `_quit()` cancels the
+child processes, flushes the log and calls `os._exit()` (v1.35.2). Before that,
+closing the window mid-download left a windowless process downloading the
+whole stream, and every click on the icon said "already running".
+
 **4. Cold-start time.** A first launch pays for importing faster-whisper,
 ctranslate2, cv2 and the Google client off disk while the virus scanner reads
 them too. `STARTUP_TIMEOUT_SECONDS` is 300 — but `_wait_until_up()` also watches
