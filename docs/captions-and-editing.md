@@ -40,6 +40,8 @@ Pick a style under **Render → Edit → Captions**:
 
 Arabic and Hebrew captions read right to left, with the first word on the
 right. A name or number inside the line, like "GTA 6", keeps its own order.
+A caption line ends at Arabic and Urdu punctuation (`؟ ، ؛ ۔`) the same way it
+does at `? , ;`, so a question and its answer don't share a line (since v1.34.2).
 
 ### Font, colour and placement
 

@@ -1589,7 +1589,10 @@ boxes overlap) and *comic* (Bangers, purple edge). The fonts ship in
 looks different on every PC. On the stacked layout the line sits on the seam
 between webcam and gameplay; elsewhere at 70% height, above the band each app
 covers with its own buttons. Lines break at the word limit, on punctuation, and
-before a pause. Scripts written without spaces (Japanese, Chinese, Thai) are
+before a pause. "Punctuation" is `_TRAILING_MARKS`, the same set the RTL code
+uses, so Arabic `؟ ، ؛`, the Urdu full stop `۔` and `…` end a line too; until
+v1.34.2 (PR #41) `chunk_words()` had its own ASCII-only list, and an Arabic
+question and its answer could share a caption. Scripts written without spaces (Japanese, Chinese, Thai) are
 joined without them.
 
 Three things can be put over a preset without unpicking it, all on the
