@@ -524,9 +524,11 @@ only the text on screen changes.
 small and slightly see-through, in whichever corner you pick. A clip that
 gets reposted or screen-recorded still carries your name.
 
-Running more than one channel? **Settings → Channel profile**: each profile
-has its own YouTube sign-in, logo (or none) and corner, views data and edit
-choices. Switch, and uploads go to that channel. With more than one, the
+Running more than one channel? The simplest way is to connect them all under
+**Post to your channel** and pick one on each upload (see below). For channels
+that also want their own look, **Settings → Channel profile**: each profile
+has its own YouTube channels, logo (or none) and corner, views data and edit
+choices. With more than one, the
 profile you're on is named in the top bar, next to **Create**; click it to
 switch. The API keys and the clips are shared, and everything set up before
 profiles is the **Main** profile.
@@ -593,11 +595,20 @@ box.
 ### Post it to your channel, now or on a schedule
 
 Connect your YouTube channel once in **Settings**, and the YouTube tab in
-**Boost** gets an **Upload to YouTube** button. It sends the clip with the
+**Boost** gets an upload button. It sends the clip with the
 title, description and tags exactly as they are in the boxes, as public,
 unlisted, private, or **scheduled** for a time you pick, with a category and
 the made-for-kids answer. A progress bar follows it, and when it lands the clip
 shows **Open in Studio**.
+
+**More than one channel?** Press **Connect another channel** in Settings and
+pick its account on Google's page. Since v1.35.0, every connected channel is
+listed with its picture and name, and the upload box and **Upload all** both
+start with a row of them to pick from. The button names the one you picked,
+like *Upload to Gaming Clips* or *Schedule on Main Channel*, so the last thing
+you read before pressing it is where the clip is going. One channel is the
+default, which the form starts on; **Make default** changes it. Up to 10
+channels per profile.
 
 A whole run at once? **Upload all**, beside **Rewrite titles**, lists every
 clip with the title, description and tags it will go up with. Edit any of them,
@@ -619,7 +630,8 @@ tier's daily limit. A second provider's key in Settings covers that.
 
 It goes through **YouTube's official API**. You sign in on Google's own page,
 ClipMint never sees your password, and the permission it gets can upload but
-can't delete or change anything. **Disconnect** hands the permission back. No
+can't delete or change anything. **Disconnect**, beside each channel, hands
+that channel's permission back. No
 bot clicks around YouTube Studio, which would break YouTube's terms and put
 your channel at risk.
 
@@ -667,8 +679,8 @@ higher hook score, and a higher overall score, got *fewer* views. Those are the
 model's own judgements rather than a measured signal, so the ranking can't
 retune them and nothing was tuned. They are reported so you can see them.
 
-It uses the same YouTube connection as uploading, with no new permission. It
-checks by itself at most every six hours, or when you press **Check now**. The
+It uses the same YouTube connection as uploading, with no new permission, and
+reads every channel you've connected. It checks by itself at most every six hours, or when you press **Check now**. The
 numbers stay on your PC and are deleted after 30 days without a refresh, as
 YouTube's rules require. Disconnecting deletes them straight away.
 
@@ -1669,7 +1681,8 @@ The knobs that change output quality most, in order:
 | Processor | Under the live preview, or `PROCESSOR` in `.env` | `auto` (default), `gpu` or `cpu` — what encodes video and runs transcription. `LOCAL_WHISPER_DEVICE`, if set, still pins transcription |
 | `SCORE_THRESHOLD` | `shorts_generator/faces.py` | How sure YuNet must be to count a face, `0.7`. Raise it if a crop keeps catching faces in the game |
 | Provider | Settings | Gemini, Groq, OpenRouter, OpenAI, Claude, or Ollama on your own computer with no key. Add a **free Groq key** as a fallback so a busy Gemini cannot end a run, and spare Gemini keys to use in turn |
-| Channel profile | Settings | Which channel's sign-in, logo and edit choices are in use. Add one per channel |
+| YouTube channels | Settings → Post to your channel | Every channel uploads can go to, picked on each upload. **Make default** sets the one the form starts on. Up to 10 per profile (`MAX_ACCOUNTS` in `webapp/youtube_upload.py`) |
+| Channel profile | Settings | Which channels, logo and edit choices are in use. Add one when a channel needs its own look |
 | `LOCAL_WHISPER_MODEL` | `.env` | `small` by default: it reads better and hallucinates less than `base`, and on a GPU it is *faster*. `base` still works on a slow CPU. `LOCAL_WHISPER_BEAM` sets how many guesses it weighs per word; empty means 5 on a GPU and 1 on a CPU, where 5 doubles the time |
 | Spoken language | Render panel | English by default. Pinning it is the fix for whisper inventing text in another language |
 | Interface language | Settings | English, Hindi, Spanish, Portuguese, French, German, Japanese, Russian |

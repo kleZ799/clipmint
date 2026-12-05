@@ -1568,8 +1568,8 @@ correct. `os.path.basename` strips directory components as a second layer.
 ### Secrets
 
 API keys live in `%APPDATA%\ClipMint\settings.json`, outside the repo,
-never in source. The YouTube sign-in token sits beside them in
-`youtube_token.json`. Precedence is environment first, then that file — so CI or a
+never in source. The YouTube sign-in tokens, one per connected channel, sit
+beside them in `youtube_accounts.json`. Precedence is environment first, then that file — so CI or a
 power user can override without editing anything.
 
 **Known weakness, and say it before they find it:** the file is plaintext.

@@ -1,6 +1,6 @@
 # ClipMint privacy policy
 
-_Last updated: 3 December 2026 (v1.34.0)_
+_Last updated: 5 December 2026 (v1.35.0)_
 
 ClipMint is a free, open-source desktop app that turns long videos into Shorts.
 It is made by Parth Bhadana. This policy covers the ClipMint app for Windows,
@@ -27,9 +27,11 @@ When you press **Connect YouTube**, your browser opens Google's own sign-in
 page. ClipMint never sees your Google password. Google asks you to allow two
 permissions, and this is all the Google user data ClipMint can access:
 
-- **An OAuth sign-in token** for the channel you choose, which Google issues
-  so the app can act for you within the two permissions below.
-- **Your channel's name and ID.**
+- **An OAuth sign-in token** for each channel you choose to connect, which
+  Google issues so the app can act for you within the two permissions below.
+  You can connect more than one channel.
+- **Each connected channel's name, ID, handle (like @yourname) and profile
+  picture.**
 - **Your channel's list of uploads**, and the **view, like and comment counts
   and publish date** of the videos on it.
 - **The privacy status** of a video ClipMint has just uploaded for you.
@@ -39,7 +41,7 @@ The two permissions:
 | Permission | What ClipMint does with it |
 | --- | --- |
 | Manage your YouTube videos (`youtube.upload`) | Uploads a clip when you press **Upload to YouTube**, with the title, description, tags, category, audience setting and schedule you can see and edit in the app. It never uploads anything by itself. |
-| View your YouTube account (`youtube.readonly`) | Shows the name of the channel you connected, so you can check that clips go to the right one. After an upload, reads back that one video's privacy status to tell you if YouTube kept it private. Reads your channel's list of uploads and the view, like and comment counts of the videos that are your ClipMint clips, so the app can show how each one did and learn which kinds of clip do well on your channel. |
+| View your YouTube account (`youtube.readonly`) | Shows the name, handle and profile picture of each channel you connected, so you can tell them apart and check that clips go to the right one. After an upload, reads back that one video's privacy status to tell you if YouTube kept it private. Reads your channel's list of uploads and the view, like and comment counts of the videos that are your ClipMint clips, so the app can show how each one did and learn which kinds of clip do well on your channel. |
 
 ClipMint does not delete, edit or comment on anything on your channel. It does
 not read your watch history, subscriptions, analytics or any other videos.
@@ -51,8 +53,9 @@ the app:
 
 - **Uploading:** the sign-in token is used to upload the clips you choose,
   when you press **Upload to YouTube** or confirm **Upload all**.
-- **Showing the right channel:** the channel name and ID are shown in
-  Settings so you can check where clips will go.
+- **Showing the right channel:** each channel's name, handle and picture are
+  shown in Settings and on the upload form, where you pick the channel a clip
+  goes to, so you can check where clips will go.
 - **Checking an upload:** a new video's privacy status is read back once, to
   tell you if YouTube kept it private.
 - **Showing how your clips did:** your list of uploads is matched against
@@ -95,13 +98,16 @@ Everything below is stored **only on your computer**, in ClipMint's settings
 folder (`%APPDATA%\ClipMint` on Windows, `~/Library/Application Support/ClipMint`
 on macOS, `~/.config/ClipMint` on Linux) or beside your clips:
 
-- **Your Google sign-in token** (`youtube_token.json`), which lets ClipMint
-  upload without asking you to sign in every time. It stays until you
-  disconnect. If you add **channel profiles**, each profile's token, logo and
+- **Your Google sign-in tokens** (`youtube_accounts.json`), one for each
+  channel you connect, which let ClipMint upload without asking you to sign
+  in every time. Each stays until you disconnect that channel. If you add
+  **channel profiles**, each profile's tokens, logo and
   view-check note are kept in its own folder (`profiles/<id>` in the settings
   folder), and the profile's name in the settings file.
-- **Your channel's name and ID.** ClipMint refreshes these from YouTube at
-  least every 30 days, or deletes them.
+- **Each connected channel's name, ID, handle and profile picture**, kept in
+  the same file. The picture is downloaded once, when you connect, and stored
+  there so the app can show it without contacting Google each time. ClipMint
+  refreshes all of these from YouTube at least every 30 days, or deletes them.
 - **A record of each upload**: the video's ID, when it was uploaded and its
   privacy setting and which channel it went to, saved with that clip so the app can show "On YouTube" and
   open it in Studio. ClipMint deletes these once they are 30 days old, the
@@ -209,11 +215,12 @@ ClipMint does not sell or rent anything to anyone.
 
 ## How to disconnect and delete your data
 
-- **In the app:** Settings → **Post to your channel** → **Disconnect**.
-  ClipMint gives its permission back to Google and immediately deletes the
-  sign-in token, the channel details, every upload record and every clip's
-  view counts. With several channel profiles, this is done for the profile
-  you are on, and only that channel's records go. Removing a profile
+- **In the app:** Settings → **Post to your channel** → **Disconnect**, beside
+  the channel. ClipMint gives that channel's permission back to Google and
+  immediately deletes its sign-in token, its details and picture, and its
+  upload records and view counts. **Disconnect all** does this for every
+  connected channel. With several channels or channel profiles, only the
+  disconnected channel's records go. Removing a profile
   (Settings → **Channel profile** → **Remove**) does the same for it first,
   then deletes its folder.
 - **At Google:** remove ClipMint at

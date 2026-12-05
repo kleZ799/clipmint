@@ -2971,6 +2971,9 @@ Reads `/api/settings` and `/api/usage` to render:
   picking wrong is the difference between a working afternoon and a paid API. The
   choice is made with the number in view.
 - **Your logo** — upload (PNG or JPEG), a thumbnail, remove, and which corner
+- **Post to your channel** — every connected YouTube channel with its picture,
+  name and handle, **Make default** and **Disconnect** on each, and **Connect
+  another channel** ([§16d](#16d-posting-a-clip-to-youtube))
 - **B-roll** — the Pexels key, with a button to the page that hands one out
 - **Budget meters** — requests used today vs the daily cap, and time until reset
 - Save-location picker and the disk cleanup scanner
@@ -4059,11 +4062,38 @@ Two values guard the round trip:
   that catches the redirect gets nothing.
 
 `access_type=offline` with `prompt=consent` makes Google return a refresh token
-every time, not only on the first consent. The token goes to
-`youtube_token.json` in the config folder, written through a temp file and
-`os.replace`, owner-only where the OS supports it. The page follows the sign-in
+every time, not only on the first consent. `select_account` is in the same
+`prompt`, so connecting a second channel asks which account instead of quietly
+signing in to the one the browser already has. The page follows the sign-in
 by polling `GET /api/youtube` every two seconds until `connect_state` leaves
 `waiting`, because it finishes in a different window.
+
+### Several channels, one list
+
+Since v1.35.0 a profile holds up to ten sign-ins (`MAX_ACCOUNTS`) in
+`youtube_accounts.json`: `{"default": id, "accounts": [...]}`, written through a
+temp file and `os.replace`, owner-only where the OS supports it. An account's
+id is its **channel id**, since the channel is what a person picks between:
+signing in to the same channel again replaces its sign-in instead of adding a
+twin. The single `youtube_token.json` from earlier versions is read once,
+moved into the list as the default, and deleted.
+
+Each account keeps the channel's title, handle and picture. The picture is
+fetched once at sign-in and stored as a `data:` URL (under 200 KB, image types
+only), so the page shows it offline and never loads anything from Google
+itself.
+
+Every upload names an account. `_access_token(account=…)` refreshes that
+sign-in only, the queue carries the account with each item, and the page sends
+it as `account` in `POST …/youtube`. Empty means the default, which is also
+what the upload form starts on and what older callers get.
+
+Picking one is the point of all this, so the page makes the choice hard to
+miss: `ytPicker()` draws every channel as a picture-and-name chip, and the
+upload button reads *Upload to …* or *Schedule on …* with the picked channel's
+name. The last pick is kept in memory for the session, so a batch for a second
+channel doesn't need re-picking, but a fresh launch goes back to the default.
+
 
 Google's consent screen lets people untick individual permissions, so the
 callback checks the granted `scope` string. A sign-in without `youtube.upload`
@@ -4102,8 +4132,9 @@ same shape as the job queue.
 4. **On a 401**, refresh the access token and resend, at most twice.
 5. **A 200/201** carries the video resource.
 
-The same `key` (job and file) can't be uploading twice at once: a second press
-returns the running upload's id. The page polls
+The same `key` (job and file) can't be uploading to the same channel twice at
+once: a second press returns the running upload's id. The same clip going to
+two channels is two uploads. The page polls
 `GET /api/youtube/uploads/{id}` once a second, and the watcher keeps going when
 the panel closes, painting only while that clip is on screen.
 
@@ -4118,8 +4149,11 @@ many are in front of it.
 Some refusals will refuse everything after them too: the channel's upload
 limit for the day, the project's quota, the API switched off, a channel that
 doesn't exist. `UploadError` carries YouTube's `reason`, and when it's one of
-`_HALTING`, `_stop_waiting` fails everything still queued with that same
+`_HALTING`, `_stop_waiting` fails what is still queued with that same
 message. Twenty clips then fail once, with the reason, instead of twenty times.
+A spent quota or a switched-off API (`_PROJECT_WIDE`) belongs to the Google
+project, so every channel's queue stops; the rest are about one channel, so
+only that channel's uploads are stopped and the others carry on.
 
 ### Upload all
 
@@ -4129,6 +4163,8 @@ clips, not a background job:
 - every clip with the title, description and tags it will go up with, all
   editable, and a tick to include or skip it (clips already on YouTube start
   unticked)
+- the channel they go to, as the same picker the single upload has, above
+  everything else
 - one privacy, category and made-for-kids choice for the batch
 - for a schedule, a first time and a gap; each ticked clip's publish time is
   computed in order and shown on its row before anything is sent
@@ -4181,7 +4217,7 @@ schedules: a private video it makes public at that time.
 ### Several channels — `profiles.py`
 
 Two testers asked to run more than one channel from one app. A profile owns
-what belongs to a channel: the sign-in (`youtube_token.json`), the logo and its
+what belongs to a channel: its sign-ins (`youtube_accounts.json`), the logo and its
 corner (`brand/`), the last views check (`youtube_stats.json`), and in the page
 the edit choices (a `localStorage` key per profile). Main is the settings folder
 itself and its settings keep their plain names, so nothing set up before
@@ -4196,6 +4232,11 @@ and a disconnect forgets only that channel's records, with pre-profile records
 (no `channel_id`) counted as Main's. Without it, checking the second channel
 would have wiped the first channel's numbers as "not on this channel".
 
+Since v1.35.0 one profile can hold several channels too, so profiles are for
+channels that want their own logo or edit choices, not the only way to reach a
+second channel. Records from before that carry no `channel_id`, and count as
+the default channel's on Main.
+
 A switch is refused while a run or an upload is going (409): the run would get
 half its clips with one logo, and an upload would refresh its token from
 another channel's file mid-stream.
@@ -4204,12 +4245,15 @@ another channel's file mid-stream.
 
 Policy III.E.4 caps stored API data at 30 days:
 
-- The channel name and id carry `channel_read_at`. `status()` stops showing
-  them once they're 30 days old and refreshes them on a background thread.
+- Each account's channel name, handle and picture carry `channel_read_at`.
+  `accounts()` stops showing them once they're 30 days old and refreshes them
+  on a background thread, dropping the old copy first so it is gone even if
+  the refresh fails.
 - Each clip's `youtube` record (video id, time, privacy) is swept by
   `JobStore.forget_youtube(only_expired=True)` at the end of `restore()`.
-- `POST /api/youtube/disconnect` revokes the token at Google, deletes it, and
-  runs `forget_youtube()` over every run.
+- `POST /api/youtube/disconnect` revokes a channel's token at Google, deletes
+  it, and runs `forget_youtube()` for that channel's records. With no other
+  channel connected anywhere, that is every record.
 - Each clip's `performance` (view counts, [§16e](#16e-how-the-shorts-did--youtube_statspy-and-performancepy))
   carries `fetched_at`, is refreshed on every check, and goes in the same
   sweep and on the same disconnect.
@@ -4219,7 +4263,9 @@ Policy III.E.4 caps stored API data at 30 days:
 The ranking guesses; this reads back what happened. Two modules, split by
 whether they touch the network.
 
-**`webapp/youtube_stats.py` fetches.** `check(store)`:
+**`webapp/youtube_stats.py` fetches.** `check(store)` runs these steps once per
+connected channel. `match()` is given the channel, so a clip uploaded to a
+different one is left for that channel's turn:
 
 1. `channels.list(mine=true)` for the uploads playlist, then
    `playlistItems.list` in pages of 50 (at most 20 pages): every video's id,
@@ -4597,14 +4643,15 @@ rather than guessing from what the button last did.
 
 | Route | Purpose |
 |---|---|
-| `GET /api/youtube` | Which client is in use (`yours` / `builtin` / none), whether a channel is connected and its name, the state of a sign-in in progress, `pinned` when an environment variable sets the client, and the category list. **Never returns a token or secret** |
+| `GET /api/youtube` | Which client is in use (`yours` / `builtin` / none), the connected channels (`accounts`: id, channel id, title, handle, picture, which is the default), the default's name for older callers, the state of a sign-in in progress and the name it connected, `pinned` when an environment variable sets the client, and the category list. **Never returns a token or secret** |
 | `POST /api/youtube/client` | Save the user's Desktop app client from its JSON or a path to it; an empty `client` goes back to the bundled one. Rejects a Web application client |
 | `POST /api/youtube/connect` | Open Google's consent page in the real browser, with PKCE and a loopback redirect |
 | `GET /api/youtube/callback` | Where Google sends the browser back. Checks `state`, exchanges the code, checks the granted scopes, and renders a page saying what happened |
-| `POST /api/youtube/disconnect` | Revoke at Google, delete the token, and forget the upload records and view counts of the active profile's channel (all of them, with one profile) |
+| `POST /api/youtube/default` | Make one connected channel (`account`) the default. 404 when it isn't connected |
+| `POST /api/youtube/disconnect` | Revoke one channel's sign-in at Google (`account`), or every channel's with none named, and forget that channel's upload records and view counts (all of them, when it was the only channel anywhere). 409 while that channel has uploads queued |
 | `GET /api/performance` | Whether YouTube is connected, the last views check, and `performance.analyse()` over every clip: findings, the ranking check, the tuning |
-| `POST /api/performance/check` | Read every clip's views from the channel again, in the background. 409 when not connected |
-| `POST …/clips/{file}/youtube` | Upload one clip in the background with the `title`, `description`, `tags`, `privacy`, `publish_at`, `made_for_kids` and `category` sent. Validated first; returns the upload's status with its `id` |
+| `POST /api/performance/check` | Read every clip's views from every connected channel again, in the background. 409 when not connected |
+| `POST …/clips/{file}/youtube` | Upload one clip in the background with the `title`, `description`, `tags`, `privacy`, `publish_at`, `made_for_kids`, `category` and `account` (the channel; empty for the default) sent. Validated first; returns the upload's status with its `id` |
 | `GET /api/youtube/uploads/{id}` | Bytes sent, size, `state` (`queued` / `starting` / `uploading` / `checking` / `done` / `error`), and the result: video id, privacy, schedule and `kept_private` |
 | `POST /api/youtube/open` | Open an uploaded video in Studio or on YouTube, by a validated id only |
 

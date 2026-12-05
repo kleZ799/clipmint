@@ -122,29 +122,40 @@ covers removing both limits.
 Then open any clip, press **Boost**, and scroll the **YouTube Shorts** tab to
 **Post it to your channel**:
 
+- **Channel**: every connected channel with its picture and name; the
+  outlined one is where the clip goes
 - **Who can see it**: Public, Scheduled, Unlisted or Private
 - **Goes public at**: shown when Scheduled, in your local time
 - **Category**, and **Made for kids** (YouTube's legal question: answer it
   honestly for each video)
-- **Upload to YouTube**: sends the title, description and tags exactly as they
-  are in the boxes
+- **Upload to *channel***: sends the title, description and tags exactly as
+  they are in the boxes. The button names the channel you picked.
 
 A progress bar follows the upload, even if you close the panel. When it
 finishes, the clip shows **On YouTube** with **Open in Studio** and **Watch**.
 
-**More than one channel:** *Settings → Channel profile → Add*, then connect the
-new profile's channel the same way. Each profile keeps its own sign-in (and its
-own logo), and uploads go to whichever profile is active: its name is in the
-top bar, next to **Create**. Switching waits until
-no run or upload is going. Removing a profile withdraws its sign-in at Google
-first. Upload records and view counts name their channel, so disconnecting one
-profile forgets only that channel's.
+**More than one channel:** click **Connect another channel** in the same
+Settings section and pick the other channel's account on Google's page (it asks
+which account every time, so you won't land on the one you already connected).
+Since v1.35.0, each connected channel is listed with its picture, name and
+handle. One is the **Default**, which the upload form starts on; **Make
+default** changes it, and **Disconnect** beside a channel withdraws only that
+one. Up to 10 channels. Upload records and view counts name their channel, so
+disconnecting one forgets only that channel's, and the views check reads every
+connected channel.
+
+For a channel that also wants its own logo or edit choices, use *Settings →
+Channel profile → Add* instead: each profile keeps its own channels and logo,
+and its name is in the top bar, next to **Create**. Switching waits until no
+run or upload is going. Removing a profile withdraws its sign-ins at Google
+first.
 
 **A whole run at once:** press **Upload all** on the run, beside **Rewrite
-titles**. Check or edit each clip's title, description and tags, untick any to
-skip, pick a first publish time and how far apart they go, and press **Upload**.
-They go up one at a time. If YouTube says the channel has hit its daily upload
-limit, the rest stop with that message; run them again tomorrow.
+titles**. Pick the channel at the top, check or edit each clip's title,
+description and tags, untick any to skip, pick a first publish time and how far
+apart they go, and press **Upload**. They go up one at a time. If YouTube says
+the channel has hit its daily upload limit, the rest for that channel stop with
+that message; run them again tomorrow.
 
 ### For everyone who downloads ClipMint: a GitHub secret
 
