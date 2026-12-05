@@ -32,6 +32,7 @@ import re
 from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from . import proc
+from .parallel import in_parallel
 
 # A frame is either prompt text or an image as (bytes, mime type).
 Part = Union[str, Tuple[bytes, str]]
@@ -205,14 +206,15 @@ def describe_clips(
     batch = max(1, images_per_request // per_clip)
     cand = ", ".join(dict.fromkeys(c for c in candidates if c)) or "(none)"
 
-    for lo in range(0, len(clips), batch):
+    def look(lo: int):
+        """The clips of one batch and the model's answer; None if it could not look."""
         chunk = list(range(lo, min(len(clips), lo + batch)))
         frames = {i: sample_frames(clips[i]["path"], float(clips[i].get("start") or 0),
                                    float(clips[i].get("end") or 0), per_clip)
                   for i in chunk}
         chunk = [i for i in chunk if frames[i]]
         if not chunk:
-            continue
+            return None
 
         parts: List[Part] = [VISION_PROMPT.format(
             n=len(chunk), video_context=video_context or "(no listing)",
@@ -224,13 +226,19 @@ def describe_clips(
             parts.extend((jpg, "image/jpeg") for jpg in frames[i])
 
         try:
-            parsed = _parse_json_loose(vision_fn(parts))
+            return chunk, _parse_json_loose(vision_fn(parts))
         except Exception as e:
             print(f"[vision] could not look at clips {chunk[0] + 1}-{chunk[-1] + 1} "
                   f"({str(e).splitlines()[0][:120]}) - their titles come from "
                   f"their words alone", flush=True)
-            continue
+            return None
 
+    # Independent requests, sent a few at a time like the ranking chunks;
+    # the same batches as before, read back in order (see parallel.py).
+    for answer in in_parallel(look, range(0, len(clips), batch)):
+        if answer is None:
+            continue
+        chunk, parsed = answer
         for item in parsed.get("clips") or []:
             if not isinstance(item, dict):
                 continue

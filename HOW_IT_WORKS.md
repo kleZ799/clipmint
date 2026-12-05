@@ -788,6 +788,15 @@ change with it: two threads that hit the same spent quota must switch
 provider once, not twice, so `_next_provider(why, failed)` takes the provider
 that failed and does nothing if another thread has already moved past it.
 
+The judge (§6.14) and the vision pass (§6.13) send the same way since the
+release after v1.35.2: their batches of frames are just as independent, and
+one after another they were minutes of a ten-clip run. `parallel.in_parallel`
+sends `rank_parallel()` batches at once and hands the answers back in batch
+order, so every request and every score is the one the loop produced. The
+title writer is the exception and stays one request: it writes all ten titles
+in one go so they do not open alike, and its Reels and TikTok pass is built
+from those titles.
+
 ### 6.6 Resumable checkpoints
 
 Each chunk costs an API request. A nine-chunk video that died on chunk three used

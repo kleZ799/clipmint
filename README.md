@@ -1688,7 +1688,7 @@ The knobs that change output quality most, in order:
 | Interface language | Settings | English, Hindi, Spanish, Portuguese, French, German, Japanese, Russian |
 | Captions and the edit | Render panel, or the prompt | Caption style, font, colours, size and placement, pause cuts, punch-ins, emoji, B-roll, music, sound effects, your logo and an on-screen title, per run. Remembered per profile, and saved looks with them |
 | `CAPTION_WHISPER_MODEL` | `.env` | The speech model for the per-clip caption pass. Empty picks one by language: your `LOCAL_WHISPER_MODEL` for English, `large-v3-turbo` on a GPU or `small` on a CPU for anything else |
-| `RANK_PARALLEL` | `.env` | How many pieces of a long video are ranked at once, `3` by default (1 to 6). Ollama always takes one at a time |
+| `RANK_PARALLEL` | `.env` | How many requests go to the model at once: pieces of a long video being ranked, and batches of frames being judged and described. `3` by default (1 to 6). Ollama always takes one at a time |
 | Music and sounds | Render panel → Open the music folder / sounds folder | Your tracks and meme sounds, per channel profile. `MUSIC_LEVELS` in `shorts_generator/sound.py` sets what Low, Medium and High mean |
 | Reactions | Render panel → Open the reactions folder | Your meme images and sounds, one subfolder per mood, per channel profile. `_MOODS` in `shorts_generator/reactions.py` lists the words each common mood listens for; any other folder name matches its own words |
 

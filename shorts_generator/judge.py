@@ -36,6 +36,7 @@ import re
 from typing import Callable, Dict, List, Optional, Sequence
 
 from . import content_kinds
+from .parallel import in_parallel
 from .vision import Part, grab_frame
 
 VisionFn = Callable[[List[Part]], str]
@@ -157,7 +158,8 @@ def judge(
     per_request = max(1, images_per_request // FRAMES_PER_CLIP)
     seen = 0
 
-    for lo in range(0, len(highlights), per_request):
+    def look(lo: int):
+        """Frames and the model's answer for one batch; None if it could not look."""
         batch = list(highlights[lo:lo + per_request])
         frames = []
         for h in batch:
@@ -165,7 +167,7 @@ def judge(
             frames.append([s for s in shots if s])
         usable = [(h, f) for h, f in zip(batch, frames) if f]
         if not usable:
-            continue
+            return None
 
         parts: List[Part] = [JUDGE_PROMPT.format(
             kind=content_kinds.LABELS.get(kind, kind),
@@ -175,12 +177,20 @@ def judge(
             parts.extend((jpg, "image/jpeg") for jpg in shots)
 
         try:
-            parsed = _parse(vision_fn(parts))
+            return usable, _parse(vision_fn(parts))
         except Exception as e:
             print(f"[judge] could not look at candidates {lo + 1}-{lo + len(batch)} "
                   f"({str(e).splitlines()[0][:120]}) - they keep their rank", flush=True)
-            continue
+            return None
 
+    # The batches are independent requests, and one after another they were
+    # minutes of waiting on the network for a ten-clip run. They go out a few
+    # at a time, as the ranking chunks do; every request is the one it always
+    # was, and the answers are applied in batch order.
+    for answer in in_parallel(look, range(0, len(highlights), per_request)):
+        if answer is None:
+            continue
+        usable, parsed = answer
         for item in parsed.get("clips") or []:
             if not isinstance(item, dict):
                 continue
