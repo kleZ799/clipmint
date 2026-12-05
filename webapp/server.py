@@ -971,6 +971,34 @@ async def set_processor(req: ProcessorRequest) -> dict:
     return await get_processor()
 
 
+class PowerOffRequest(BaseModel):
+    on: bool = False
+
+
+@app.get("/api/power-off")
+async def get_power_off() -> dict:
+    """Whether the PC shuts down after the queued runs, and whether it is about to."""
+    from . import power
+    return {"when_done": STORE.power_off_when_done, "pending": power.pending(),
+            "grace": power.GRACE_SECONDS}
+
+
+@app.post("/api/power-off")
+async def set_power_off(req: PowerOffRequest) -> dict:
+    """Tick or untick "shut down when done". Not saved: it lasts this session."""
+    STORE.power_off_when_done = bool(req.on)
+    return await get_power_off()
+
+
+@app.post("/api/power-off/cancel")
+async def cancel_power_off() -> dict:
+    """Keep it on: take back a shutdown that is counting down."""
+    from . import power
+    await asyncio.to_thread(power.cancel)
+    STORE.power_off_when_done = False
+    return await get_power_off()
+
+
 class ChunkingRequest(BaseModel):
     minutes: int
     overlap: int

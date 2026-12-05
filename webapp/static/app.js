@@ -2483,6 +2483,42 @@ $("stopBtn").onclick = () => {
       });
 };
 
+// Shut down when done: the server holds the choice for this session of the
+// app, and is the one that knows whether a shutdown is counting down now.
+function renderPower(d) {
+  if (!d) return;
+  $("powerOff").checked = !!d.when_done;
+  $("powerKeep").classList.toggle("hidden", !d.pending);
+  $("powerHint").textContent = d.pending
+    ? `Shutting down within ${d.grace} seconds.`
+    : d.when_done ? "Saves everything first. You get a one-minute warning." : "";
+}
+
+async function loadPower() {
+  try { renderPower(await api("/api/power-off")); } catch (e) { /* not fatal */ }
+}
+
+$("powerOff").onchange = async () => {
+  try {
+    renderPower(await api("/api/power-off", json("POST", { on: $("powerOff").checked })));
+  } catch (e) {
+    toast(e.message, true);
+    loadPower();
+  }
+};
+
+$("powerKeep").onclick = async () => {
+  try {
+    renderPower(await api("/api/power-off/cancel", json("POST", {})));
+    toast("Shutdown cancelled - the computer stays on.");
+  } catch (e) {
+    toast(e.message, true);
+  }
+};
+
+loadPower();
+
+let lastLive = false;
 let stoppedId = null;
 function stopped(s) {
   if (stoppedId === s.id) return;
@@ -3613,6 +3649,10 @@ function onUpdate(s) {
   if (s.paused !== undefined && s.paused !== paused) renderPauseState(s.paused);
   $("pauseBtn").classList.toggle("hidden", s.status !== "running");
   $("stopBtn").classList.toggle("hidden", !["running", "queued"].includes(s.status));
+  // A run that has just ended may have started the shutdown countdown.
+  const live = ["running", "queued"].includes(s.status);
+  if (lastLive && !live) setTimeout(loadPower, 800);
+  lastLive = live;
   // The spinner says "still working". Once the run has ended -- done, failed
   // or stopped -- it has to stop with it, or "3 clip(s) ready" at 100% reads
   // as a run that is somehow still going.

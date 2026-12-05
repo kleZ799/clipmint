@@ -33,7 +33,7 @@ from shorts_generator import framing, proc, scorecard
 from shorts_generator.layout_spec import LayoutSpec
 
 from shorts_generator import user_config
-from . import notify
+from . import notify, power
 
 # Written into each job's folder so the run can be reconstructed later.
 MANIFEST_NAME = "job.json"
@@ -476,6 +476,10 @@ class JobStore:
         self._jobs: Dict[str, Job] = {}
         self._lock = threading.Lock()
         self._queue: "queue.Queue[str]" = queue.Queue()
+        # "Shut down the computer when the clips are done", ticked under the
+        # progress bar. Kept in memory only, and used once: an app opened
+        # tomorrow must not power the PC off because of a box ticked tonight.
+        self.power_off_when_done = False
         self._worker = threading.Thread(target=self._run_forever, daemon=True)
         self._worker.start()
         self.restore()
@@ -1063,6 +1067,33 @@ class JobStore:
                 proc.clear()
                 self._announce(job)
                 self._queue.task_done()
+                self._power_off_if_asked(job)
+
+    def _power_off_if_asked(self, job: Job) -> None:
+        """Shut the computer down after the last queued run, if that was asked.
+
+        A run that failed counts as over: nobody is there to read the error
+        until morning, and it waits in the library either way. A run that was
+        stopped does not -- somebody pressed Stop, so somebody is at the PC.
+        """
+        try:
+            with self._lock:
+                status = job.status
+                if not self.power_off_when_done or status not in ("done", "error"):
+                    return
+                if self._queue.unfinished_tasks:
+                    return          # another run is waiting its turn
+                self.power_off_when_done = False
+            why = ("ClipMint finished your clips" if status == "done"
+                   else "ClipMint's run ended without finishing")
+            if power.shut_down_soon(f"{why}. Shutting down as you asked - "
+                                    f"open ClipMint and press Keep it on to cancel."):
+                with self._lock:
+                    job.log.append(f"[power] shutting down in {power.GRACE_SECONDS}s, "
+                                   f"as asked")
+                    job._version += 1
+        except Exception as e:  # noqa: BLE001 - the run itself is finished
+            print(f"[power] skipped ({e.__class__.__name__}: {e})", flush=True)
 
     def _announce(self, job: Job) -> None:
         """Raise a desktop notification for a run that has just ended.

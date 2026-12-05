@@ -18,6 +18,8 @@ window.I18N = (function () {
 
     // ---------------------------------------------------------------- हिन्दी
     hi: {
+      "Shut down the computer when the clips are done": "क्लिप बनने के बाद कंप्यूटर बंद करें",
+      "Keep it on": "चालू रखें",
       "Create": "बनाएँ",
       "What to make": "क्या बनाना है",
       "Your clips": "आपकी क्लिप",
@@ -459,6 +461,8 @@ window.I18N = (function () {
 
     // ---------------------------------------------------------------- Español
     es: {
+      "Shut down the computer when the clips are done": "Apagar el ordenador cuando terminen los clips",
+      "Keep it on": "Mantenerlo encendido",
       "Create": "Crear",
       "What to make": "Qué crear",
       "Your clips": "Tus clips",
@@ -900,6 +904,8 @@ window.I18N = (function () {
 
     // -------------------------------------------------------------- Português
     pt: {
+      "Shut down the computer when the clips are done": "Desligar o computador quando os clipes terminarem",
+      "Keep it on": "Manter ligado",
       "Create": "Criar",
       "What to make": "O que criar",
       "Your clips": "Seus clipes",
@@ -1341,6 +1347,8 @@ window.I18N = (function () {
 
     // --------------------------------------------------------------- Français
     fr: {
+      "Shut down the computer when the clips are done": "Éteindre l'ordinateur une fois les clips terminés",
+      "Keep it on": "Le garder allumé",
       "Create": "Créer",
       "What to make": "Quoi créer",
       "Your clips": "Vos clips",
@@ -1782,6 +1790,8 @@ window.I18N = (function () {
 
     // ---------------------------------------------------------------- Deutsch
     de: {
+      "Shut down the computer when the clips are done": "Computer herunterfahren, wenn die Clips fertig sind",
+      "Keep it on": "Anlassen",
       "Create": "Erstellen",
       "What to make": "Was erstellt wird",
       "Your clips": "Deine Clips",
@@ -2223,6 +2233,8 @@ window.I18N = (function () {
 
     // ------------------------------------------------------------------ 日本語
     ja: {
+      "Shut down the computer when the clips are done": "クリップが完成したらコンピューターをシャットダウン",
+      "Keep it on": "電源を切らない",
       "Create": "作成",
       "What to make": "作るもの",
       "Your clips": "クリップ一覧",
@@ -2664,6 +2676,8 @@ window.I18N = (function () {
 
     // ---------------------------------------------------------------- Русский
     ru: {
+      "Shut down the computer when the clips are done": "Выключить компьютер, когда клипы будут готовы",
+      "Keep it on": "Не выключать",
       "Create": "Создать",
       "What to make": "Что сделать",
       "Your clips": "Ваши клипы",

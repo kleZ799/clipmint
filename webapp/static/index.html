@@ -498,6 +498,13 @@ addEventListener("load", function () {
         </button>
         <span class="phint" id="pauseHint">Rendering uses every core it can. Pause if you need the machine.</span>
       </div>
+      <div class="prow" id="powerRow">
+        <label class="check sm" title="When this run and any queued after it are over, the PC shuts down after a one-minute warning. Only for this session of the app.">
+          <input type="checkbox" id="powerOff"><span>Shut down the computer when the clips are done</span>
+        </label>
+        <button class="btn primary sm hidden" id="powerKeep">Keep it on</button>
+        <span class="phint" id="powerHint"></span>
+      </div>
       <div class="prow hidden" id="retryRow">
         <button class="btn primary sm" id="retryBtn"><span id="retryLabel">Try again</span></button>
         <span class="phint" id="retryHint"></span>
