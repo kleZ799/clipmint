@@ -117,7 +117,7 @@ covers removing both limits.
 3. Click **Connect YouTube**. Your browser opens Google's sign-in.
 4. Pick the **channel** clips should go to. If you have a brand channel, choose
    it here. Allow both permissions.
-5. The browser says **Connected to *your channel***. Go back to ClipMint.
+5. The browser shows a **Connected to *your channel*** page with its picture. Go back to ClipMint.
 
 Then open any clip, press **Boost**, and scroll the **YouTube Shorts** tab to
 **Post it to your channel**:
