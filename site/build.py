@@ -13,9 +13,9 @@ It also writes robots.txt, sitemap.xml and llms.txt, the files search engines
 and AI assistants read first.
 
 Google's OAuth consent screen and YouTube's API audit both link to these pages,
-which is why they live on github.io rather than github.com: Google only accepts
-links on a domain it can list as authorised, and github.com is not anyone's to
-authorise.
+which is why they live on clipmint.dev rather than github.com: Google only
+accepts links on a domain the app's owner has verified, and it refused
+github.io as a third-party host.
 """
 import html
 import re
@@ -49,26 +49,20 @@ PAGE = """<!doctype html>
 </head>
 <body>
 <header class="top">
-  <div class="wrap">
-    <a class="brand" href="./"><img src="icon.png" alt="">ClipMint</a>
-    <nav class="links">
-      <a href="./#download">Download</a>
-      <a href="gaming-clips.html">Game streams</a>
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="28" height="28">ClipMint</a>
+    <nav class="links" aria-label="Pages">
+      <a href="./#features">Features</a>
       <a href="compare.html">Compare</a>
-      <a href="case-study.html">How it's built</a>
-      <a href="privacy.html">Privacy policy</a>
-      <a href="https://github.com/kleZ799/clipmint">Source code</a>
+      <a href="gaming-clips.html">Game streams</a>
+      <a href="case-study.html">Case study</a>
+      <a href="privacy.html">Privacy</a>
     </nav>
-    <!-- The same author block as the app's top bar. -->
-    <div class="by">
-      <span class="by-who"><span class="by-label">Built by</span><span class="by-name">Parth Bhadana</span></span>
-      <span class="by-links">
-        <a class="bl yt" href="https://www.youtube.com/@ParthBhadana799" title="YouTube — @ParthBhadana799" aria-label="YouTube"><svg aria-hidden="true"><use href="icons.svg#yt"/></svg></a>
-        <a class="bl gh" href="https://github.com/kleZ799" title="GitHub — kleZ799" aria-label="GitHub"><svg aria-hidden="true"><use href="icons.svg#github"/></svg></a>
-        <a class="bl li" href="https://www.linkedin.com/in/parth-bhadana-530014202/" title="LinkedIn — Parth Bhadana" aria-label="LinkedIn"><svg aria-hidden="true"><use href="icons.svg#linkedin"/></svg></a>
-        <a class="bl dc" href="https://discord.gg/jnMrGbBz3m" title="Discord — join the server" aria-label="Discord"><svg aria-hidden="true"><use href="icons.svg#discord"/></svg></a>
-        <a class="bl donate" href="https://buymeacoffee.com/parthbhadana" title="Support ClipMint — buy me a coffee" aria-label="Buy me a coffee"><svg aria-hidden="true"><use href="icons.svg#heart"/></svg></a>
-      </span>
+    <!-- The same header as the home page. -->
+    <div class="bar-end">
+      <a class="maker-chip" href="./#maker" title="Built by Parth Bhadana"><img src="avatar.jpg" alt="" width="26" height="26"><span>Parth Bhadana</span></a>
+      <a class="icon-btn" href="https://github.com/kleZ799/clipmint" aria-label="ClipMint on GitHub"><svg aria-hidden="true"><use href="icons.svg#github"/></svg></a>
+      <a class="btn primary sm" href="./#download">Download</a>
     </div>
   </div>
 </header>
@@ -78,11 +72,15 @@ PAGE = """<!doctype html>
 </article>
 </main>
 <footer>
-  <div class="wrap">
-    <span>© Parth Bhadana · MIT licence</span>
-    <a href="./">Home</a>
-    <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>
-    <a href="https://github.com/kleZ799/clipmint/blob/main/{source}">This page on GitHub</a>
+  <div class="wrap foot">
+    <span class="brand small"><img src="icon.png" alt="" width="20" height="20">ClipMint</span>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>
+      <a href="https://github.com/kleZ799/clipmint/blob/main/{source}">This page on GitHub</a>
+    </nav>
+    <span class="copy">© Parth Bhadana · MIT licence</span>
   </div>
 </footer>
 </body>
@@ -109,6 +107,24 @@ DOCS = [
      "A free, open-source clip maker for GTA VI and other game streams: finds your best reactions, "
      "stacks your webcam over gameplay at 9:16, burns in captions and uploads to YouTube. No watermark."),
 ]
+
+# Screenshots the home page shows: (published name, file in assets/screenshots).
+SHOTS = {
+    "shot-create.webp": "01-create.png",
+    "shot-clips.webp": "03-clips.png",
+    "shot-performance.webp": "16-performance.png",
+    "shot-frame.webp": "15-frame.png",
+    "shot-upload-all.webp": "11-upload-all.png",
+    "shot-upload.webp": "09-youtube-upload.png",
+    "shot-connected.webp": "17-connected.png",
+    "shot-progress.webp": "02-progress.png",
+    "shot-trim.webp": "04-player-trim.png",
+    "shot-boost.webp": "05-boost.png",
+    "shot-reels.webp": "07-reels.png",
+    "shot-edit.webp": "12-edit.png",
+    "shot-fixcap.webp": "13-captions.png",
+    "shot-broll.webp": "14-logo-and-broll.png",
+}
 
 LLMS = """# ClipMint
 
@@ -163,7 +179,7 @@ def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
 
-    for name in ("style.css", "icons.svg"):
+    for name in ("style.css", "home.css", "home.js", "icons.svg"):
         shutil.copy2(SITE / name, OUT / name)
     # The home page's absolute links (canonical, share card, structured data)
     # are written as {base} so they follow SITE_URL.
@@ -173,9 +189,22 @@ def main() -> None:
     shutil.copy2(ROOT / "assets" / "screenshots" / "01-create.png", OUT / "screenshot.png")
     shutil.copy2(ROOT / "assets" / "screenshots" / "09-youtube-upload.png", OUT / "upload.png")
     shutil.copy2(ROOT / "assets" / "screenshots" / "15-frame.png", OUT / "frame.png")
+    # The home page shows the app's screenshots at most ~1200px wide; the 2880px
+    # originals would make it a 15 MB page, so it gets 1600px WebP copies.
+    from PIL import Image
+    for out, name in SHOTS.items():
+        with Image.open(ROOT / "assets" / "screenshots" / name) as im:
+            im = im.convert("RGB")
+            if im.width > 1600:
+                im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
+            im.save(OUT / out, "WEBP", quality=82, method=6)
+    for name in ("avatar.jpg", "hero-short.jpg"):
+        shutil.copy2(SITE / name, OUT / name)
     shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase.mp4", OUT / "showcase.mp4")
     shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase-poster.jpg", OUT / "showcase.jpg")
-    # The caption samples on the home page use the fonts the app burns in.
+    # The hero slider's animated feature demos, a 7-second loop and its poster each.
+    for demo in (ROOT / "assets" / "showcase" / "slides").iterdir():
+        shutil.copy2(demo, OUT / demo.name)    # The caption samples on the home page use the fonts the app burns in.
     (OUT / "fonts").mkdir()
     for font in (ROOT / "assets" / "fonts").iterdir():   # the fonts and their OFL licences
         shutil.copy2(font, OUT / "fonts" / font.name)

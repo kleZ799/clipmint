@@ -30,7 +30,7 @@ from shorts_generator.layout_spec import (
     ASPECT_PRESETS, EDIT_FIELDS, LayoutSpec, parse_layout_prompt,
 )
 from . import notify, updater, youtube_stats
-from .jobs import STORE, clip_length, job_kind, regenerate_seo, rename_to_title
+from .jobs import STORE, caption_language, clip_length, job_kind, regenerate_seo, rename_to_title
 
 STATIC_DIR = Path(__file__).parent / "static"
 UPLOAD_DIR = Path("webapp_uploads")
@@ -69,6 +69,13 @@ async def _check_playbook() -> None:
     playbook.refresh_in_background()
 
 
+@app.on_event("startup")
+async def _watch_post_plan() -> None:
+    """Raise the TikTok and Instagram reminders when they come due."""
+    from webapp import post_plan
+    post_plan.start()
+
+
 # --- request models -------------------------------------------------------
 
 class ResolveRequest(BaseModel):
@@ -86,14 +93,27 @@ class EditChoice(BaseModel):
     caption_color: Optional[str] = None
     caption_text_color: Optional[str] = None
     caption_position: Optional[str] = None
+    caption_size: Optional[str] = None
     cut_pauses: Optional[bool] = None
     punch_ins: Optional[bool] = None
     emoji: Optional[bool] = None
     broll: Optional[bool] = None
     title_on_screen: Optional[bool] = None
+    hook_line: Optional[bool] = None
+    music: Optional[bool] = None
+    music_level: Optional[str] = None
+    sfx: Optional[bool] = None
+    reactions: Optional[bool] = None
 
 
-class LayoutPreviewRequest(EditChoice):
+class CountChoice(BaseModel):
+    # The clip-count control: a number, or "Auto" to let it follow the
+    # video's length. Both None means a client that predates the control.
+    num_clips: Optional[int] = None
+    auto_clips: Optional[bool] = None
+
+
+class LayoutPreviewRequest(EditChoice, CountChoice):
     prompt: str = ""
     use_llm: bool = True
     # An explicit pick from the UI toggle. None means "whatever the words say",
@@ -102,10 +122,9 @@ class LayoutPreviewRequest(EditChoice):
     content_kind: Optional[str] = None
 
 
-class JobRequest(EditChoice):
+class JobRequest(EditChoice, CountChoice):
     source: str
     prompt: str = ""
-    num_clips: Optional[int] = None
     download_format: str = "best"
     # English rather than None. Left to auto-detect, whisper drifts on game
     # audio and music beds and starts emitting fluent nonsense in whatever
@@ -575,6 +594,71 @@ async def set_whisper_model(req: WhisperModelRequest) -> dict:
     return {"saved": True, "whisper_model": current_whisper_model("auto")}
 
 
+class AnyKeyRequest(BaseModel):
+    key: str = ""
+
+
+@app.post("/api/settings/any-key")
+async def add_any_key(req: AnyKeyRequest) -> dict:
+    """Take a key from any provider and file it where it helps.
+
+    A tester whose free quota ran out spent ages working out where a second
+    key goes. Keys say whose they are by how they start, so the person only
+    pastes and the app decides:
+
+      Gemini, first key       the main key
+      Gemini, another one     a spare, tried when the others' day is spent
+      another provider's      that provider's key, a fallback once the
+                              chosen one runs out (or the provider, when no
+                              model key is saved at all)
+    """
+    from shorts_generator import user_config
+    from shorts_generator.config import PROVIDER_LABELS, gemini_keys, key_owner
+
+    key = (req.key or "").strip()
+    if not key:
+        raise HTTPException(400, "Paste a key first.")
+    if not re.fullmatch(r"[A-Za-z0-9_.\-]{20,200}", key):
+        raise HTTPException(400, "That doesn't look like an API key. Copy it again, "
+                                 "without spaces or quotes.")
+    owner = key_owner(key)
+    if owner is None:
+        raise HTTPException(400, "Can't tell which service that key is from. Open "
+                                 "Settings, choose the provider, and paste it there.")
+    label = PROVIDER_LABELS[owner]
+    had_any = user_config.has_llm_key()
+
+    if owner == "gemini":
+        keys = gemini_keys()
+        if key in keys:
+            return {"provider": owner, "label": label, "role": "already",
+                    "spares": max(0, len(keys) - 1)}
+        if not keys:
+            values = {"GEMINI_API_KEY": key}
+            if not had_any:
+                values["LLM_PROVIDER"] = "gemini"
+            user_config.save(values)
+            role = "main"
+        else:
+            extra = [k for k in re.split(r"[\s,;]+", user_config.get("GEMINI_EXTRA_KEYS", "") or "") if k]
+            user_config.save({"GEMINI_EXTRA_KEYS": "\n".join(dict.fromkeys(extra + [key]))})
+            role = "spare"
+        return {"provider": owner, "label": label, "role": role,
+                "spares": max(0, len(gemini_keys()) - 1)}
+
+    name = f"{owner.upper()}_API_KEY"
+    old = user_config.get(name, "")
+    if old == key:
+        return {"provider": owner, "label": label, "role": "already", "spares": 0}
+    values = {name: key}
+    if not had_any:
+        values["LLM_PROVIDER"] = owner
+    user_config.save(values)
+    return {"provider": owner, "label": label,
+            "role": "replaced" if old else ("main" if not had_any else "fallback"),
+            "spares": 0}
+
+
 @app.get("/api/fonts/{name}")
 async def caption_font(name: str) -> FileResponse:
     """A caption font, so the style picker and the preview show the real type.
@@ -735,6 +819,195 @@ async def delete_brand_logo() -> dict:
     return {"logo": False, "corner": brand.corner()}
 
 
+# --- copying the look of an example (shorts_generator/style_match.py) ----------
+
+class StyleRequest(BaseModel):
+    # A link to the example, or the path /api/upload returned for its file.
+    source: str
+
+
+@app.post("/api/style/match")
+async def match_style(req: StyleRequest) -> dict:
+    """Watch an example video and answer with the edit settings that copy it.
+
+    A local path is only accepted from the upload folder, where /api/upload
+    puts a chosen file: this reads the file and shows frames of it to a
+    model, so it must not be pointed at anything else on the machine.
+    """
+    from shorts_generator import style_match
+
+    source = (req.source or "").strip()
+    if not source:
+        raise HTTPException(400, "Paste a link to a video, or choose its file.")
+    if re.match(r"https?://", source, re.I):
+        pass
+    else:
+        try:
+            Path(source).resolve().relative_to(UPLOAD_DIR.resolve())
+        except ValueError:
+            raise HTTPException(400, "Paste a link to a video, or choose its file.")
+        if not Path(source).is_file():
+            raise HTTPException(404, "That file is gone. Choose it again.")
+
+    def work() -> dict:
+        path = style_match.fetch(source, str(UPLOAD_DIR / "examples"))
+        return style_match.match(path)
+
+    try:
+        return await asyncio.to_thread(work)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:  # noqa: BLE001 - a download or a decode, said plainly
+        first = (str(e).strip().splitlines() or [e.__class__.__name__])[-1][:200]
+        raise HTTPException(502, f"Could not watch that video: {first}")
+
+
+# --- posting to TikTok and Instagram (webapp/post_plan.py) --------------------
+
+class PostKitRequest(BaseModel):
+    file: str
+    platform: str
+
+
+@app.post("/api/jobs/{job_id}/post-kit")
+async def post_kit(job_id: str, req: PostKitRequest) -> dict:
+    """Show the clip's file and open the platform's upload page.
+
+    The caption is copied by the page itself, which owns the clipboard. The
+    page to open is looked up by platform name, never received.
+    """
+    import webbrowser
+    from webapp import post_plan
+
+    platform = post_plan.PLATFORMS.get(req.platform)
+    if platform is None:
+        raise HTTPException(400, "Pick TikTok or Instagram.")
+    job = _job_or_404(job_id)
+    safe = os.path.basename(req.file or "")
+    if STORE.clip(job, safe) is None:
+        raise HTTPException(404, "No such clip")
+    target = _clip_path(job, safe)
+    if not target.exists():
+        raise HTTPException(404, "That clip's file is missing — it may have been moved.")
+    try:
+        await asyncio.to_thread(_open_in_file_manager, target)
+    except Exception as e:  # noqa: BLE001 - the upload page still helps
+        print(f"[post] could not show {safe}: {e}", flush=True)
+    await asyncio.to_thread(webbrowser.open, platform["upload"])
+    return {"opened": platform["upload"], "file": str(target)}
+
+
+class PlanRequest(BaseModel):
+    file: str
+    platform: str
+    # An ISO time with its zone.
+    at: str
+
+
+@app.get("/api/post-plan")
+async def get_post_plan(job: Optional[str] = None, file: Optional[str] = None) -> dict:
+    from webapp import post_plan
+    return {"items": await asyncio.to_thread(post_plan.listing, job, file)}
+
+
+@app.post("/api/jobs/{job_id}/post-plan")
+async def add_post_plan(job_id: str, req: PlanRequest) -> dict:
+    from webapp import post_plan
+    job = _job_or_404(job_id)
+    safe = os.path.basename(req.file or "")
+    clip = STORE.clip(job, safe)
+    if clip is None:
+        raise HTTPException(404, "No such clip")
+    title = ((clip.get("seo") or {}).get("title") or clip.get("title") or safe)
+    try:
+        item = await asyncio.to_thread(post_plan.add, job_id, safe, title, req.platform, req.at)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"item": item, "items": await asyncio.to_thread(post_plan.listing, job_id, safe)}
+
+
+@app.delete("/api/post-plan/{item_id}")
+async def remove_post_plan(item_id: str) -> dict:
+    from webapp import post_plan
+    if not await asyncio.to_thread(post_plan.remove, item_id):
+        raise HTTPException(404, "That reminder is already gone.")
+    return {"removed": item_id}
+
+
+# --- music and sound effects (shorts_generator/sound.py) -----------------------
+
+def _sound_state() -> dict:
+    from shorts_generator import sound
+    return {"music": [p.name for p in sound.tracks()],
+            "sounds": sorted(k for k in sound.sounds() if k not in sound.BUILTIN),
+            "replaced": sorted(k for k in sound.sounds() if k in sound.BUILTIN),
+            "music_folder": str(sound.music_folder()),
+            "sounds_folder": str(sound.sounds_folder())}
+
+
+@app.get("/api/sound")
+async def get_sound() -> dict:
+    """What is in the channel's music and sounds folders."""
+    return await asyncio.to_thread(_sound_state)
+
+
+def _reaction_state() -> dict:
+    from shorts_generator import reactions
+    lib = reactions.library()
+    return {"tags": [{"tag": t, "files": [{"name": f, "kind": reactions.kind_of(f)} for f in fs]}
+                     for t, fs in lib.items()],
+            "count": sum(len(fs) for fs in lib.values()),
+            "folder": str(reactions.folder())}
+
+
+@app.get("/api/reactions")
+async def get_reactions() -> dict:
+    """The channel's reaction library: each mood folder and what is in it."""
+    return await asyncio.to_thread(_reaction_state)
+
+
+@app.post("/api/reactions/open")
+async def open_reactions_folder() -> dict:
+    """Open the reaction library, so files can be dropped into its folders."""
+    from shorts_generator import reactions
+    try:
+        await asyncio.to_thread(_open_in_file_manager, reactions.folder())
+    except Exception as e:
+        raise HTTPException(500, f"Could not open the folder: {e}")
+    return await asyncio.to_thread(_reaction_state)
+
+
+@app.get("/api/reactions/file")
+async def reaction_file(name: str):
+    """One file from the library, for the player's preview of it."""
+    from shorts_generator import reactions
+    path = await asyncio.to_thread(reactions.resolve, name)
+    if path is None:
+        raise HTTPException(404, "That file isn't in the reactions folder.")
+    return FileResponse(str(path))
+
+
+class SoundFolderRequest(BaseModel):
+    which: str = "music"
+
+
+@app.post("/api/sound/open")
+async def open_sound_folder(req: SoundFolderRequest) -> dict:
+    """Open the music or sounds folder, so files can be dropped into it.
+
+    Only these two folders: the name picks one, no path is received.
+    """
+    from shorts_generator import sound
+    if req.which not in ("music", "sounds"):
+        raise HTTPException(400, "Unknown folder.")
+    folder = sound.music_folder() if req.which == "music" else sound.sounds_folder()
+    try:
+        await asyncio.to_thread(_open_in_file_manager, folder)
+    except Exception as e:
+        raise HTTPException(500, f"Could not open the folder: {e}")
+    return await asyncio.to_thread(_sound_state)
+
+
 class BrandCornerRequest(BaseModel):
     corner: str
 
@@ -778,6 +1051,34 @@ async def set_processor(req: ProcessorRequest) -> dict:
         raise HTTPException(400, "Processor must be auto, gpu or cpu.")
     user_config.save({"PROCESSOR": mode})
     return await get_processor()
+
+
+class PowerOffRequest(BaseModel):
+    on: bool = False
+
+
+@app.get("/api/power-off")
+async def get_power_off() -> dict:
+    """Whether the PC shuts down after the queued runs, and whether it is about to."""
+    from . import power
+    return {"when_done": STORE.power_off_when_done, "pending": power.pending(),
+            "grace": power.GRACE_SECONDS}
+
+
+@app.post("/api/power-off")
+async def set_power_off(req: PowerOffRequest) -> dict:
+    """Tick or untick "shut down when done". Not saved: it lasts this session."""
+    STORE.power_off_when_done = bool(req.on)
+    return await get_power_off()
+
+
+@app.post("/api/power-off/cancel")
+async def cancel_power_off() -> dict:
+    """Keep it on: take back a shutdown that is counting down."""
+    from . import power
+    await asyncio.to_thread(power.cancel)
+    STORE.power_off_when_done = False
+    return await get_power_off()
 
 
 class ChunkingRequest(BaseModel):
@@ -1188,6 +1489,9 @@ async def reveal_clip(job_id: str, req: ShowRequest) -> dict:
 EXTERNAL_LINKS = {
     "upload": "https://www.youtube.com/upload",
     "author-youtube": "https://www.youtube.com/@ParthBhadana799",
+    # The follow strip's button: the same channel with YouTube's subscribe
+    # prompt already open, one click from done.
+    "author-subscribe": "https://www.youtube.com/@ParthBhadana799?sub_confirmation=1",
     "author-github": "https://github.com/kleZ799",
     "author-linkedin": "https://www.linkedin.com/in/parth-bhadana-530014202/",
     "author-discord": "https://discord.gg/jnMrGbBz3m",
@@ -1203,9 +1507,13 @@ EXTERNAL_LINKS = {
     "youtube-terms": "https://www.youtube.com/t/terms",
     "google-privacy": "https://policies.google.com/privacy",
     "privacy": SITE_URL + "privacy.html",
+    # ClipMint's own site: downloads, screenshots, the comparison page.
+    "site": SITE_URL,
     "google-permissions": "https://security.google.com/settings/security/permissions",
     # A free key for the stock footage B-roll is drawn from.
     "pexels-key": "https://www.pexels.com/api/",
+    # Where Instagram posts can be scheduled, since the app cannot post there.
+    "meta-planner": "https://business.facebook.com/latest/content_calendar",
 }
 
 
@@ -1279,6 +1587,12 @@ class YoutubeUploadRequest(BaseModel):
     publish_at: Optional[str] = None
     made_for_kids: bool = False
     category: str = "22"
+    # Which connected channel it goes to. Empty means the default one.
+    account: str = ""
+
+
+class YoutubeAccountRequest(BaseModel):
+    account: str = ""
 
 
 class YoutubeOpenRequest(BaseModel):
@@ -1329,17 +1643,99 @@ async def youtube_callback(state: str = "", code: str = "", error: str = "") -> 
     from . import youtube_upload
 
     problem = await asyncio.to_thread(youtube_upload.finish_connect, state, code, error)
+    avatar = handle = ""
     if problem:
         head, text = "YouTube wasn't connected", problem
     else:
-        who = youtube_upload.status().get("channel_title")
+        st = youtube_upload.status()
+        who = st.get("connected_title")
+        acct = next((a for a in st.get("accounts", []) if a.get("channel_title") == who), {})
+        avatar, handle = acct.get("avatar", ""), acct.get("channel_handle", "")
         head = f"Connected to {who}" if who else "YouTube is connected"
-        text = "You can close this tab and go back to ClipMint."
-    page = f"""<!doctype html><meta charset="utf-8"><title>ClipMint</title>
-<style>body{{font:16px/1.5 system-ui,sans-serif;background:#0f0f0f;color:#f1f1f1;
-display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}}
-main{{max-width:460px;text-align:center}}h1{{font-size:22px}}p{{color:#aaa}}</style>
-<main><h1>{html.escape(head)}</h1><p>{html.escape(text)}</p></main>"""
+        text = ("ClipMint can now upload your Shorts to this channel. "
+                "You can close this tab and go back to the app.")
+    ok = not problem
+    if avatar.startswith("data:image/"):
+        face = f'<img class="av" src="{html.escape(avatar)}" alt="">'
+    else:
+        face = f'<div class="av ph">{html.escape((head.split(" ", 2)[-1][:1] or "Y").upper())}</div>'
+    badge = ('<path d="M5 12.5l4.5 4.5L19 7.5"/>' if ok
+             else '<path d="M7 7l10 10M17 7L7 17"/>')
+    links = "".join(
+        f'<a class="lk {cls}" href="{html.escape(EXTERNAL_LINKS[key])}" target="_blank" rel="noopener">'
+        f'<b>{label}</b><i>{sub}</i></a>'
+        for key, cls, label, sub in (
+            ("author-subscribe", "yt", "Subscribe", "YouTube"),
+            ("author-github", "gh", "Star", "GitHub"),
+            ("author-linkedin", "li", "Connect", "LinkedIn"),
+            ("author-discord", "dc", "Join", "Discord"),
+        ))
+    quote = ("the best clip in your video is already there. "
+             "you just haven't cut it yet." if ok else
+             "nothing broke for good. hit connect again and it'll go through.")
+    page = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{"Connected" if ok else "Not connected"} · ClipMint</title>
+<style>
+:root{{--bg:#0f0f0f;--card:#181818;--raised:#212121;--line:#303030;--text:#f1f1f1;--t2:#aaa;--t3:#717171;
+--red:#ff0033;--good:#2ba640;--bad:#ff4e45}}
+*{{box-sizing:border-box}}
+body{{font:15px/1.55 "Roboto",system-ui,sans-serif;color:var(--text);margin:0;padding:24px;min-height:100vh;
+display:grid;place-items:center;background:var(--bg);
+background-image:radial-gradient(600px 320px at 50% -60px,rgba(255,0,51,.22),transparent 70%)}}
+.card{{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:18px;
+overflow:hidden;box-shadow:0 24px 70px #000a;animation:in .4s ease-out}}
+@keyframes in{{from{{opacity:0;transform:translateY(10px) scale(.98)}}}}
+.strip{{height:4px;background:linear-gradient(90deg,var(--red),#ff5577,var(--red))}}
+.top{{padding:32px 30px 24px;text-align:center}}
+.who{{position:relative;width:84px;height:84px;margin:0 auto 18px}}
+.av{{width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--line)}}
+.ph{{display:grid;place-items:center;background:var(--raised);font-size:34px;font-weight:600;color:var(--t2)}}
+.badge{{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:50%;
+background:var(--{"good" if ok else "bad"});border:3px solid var(--card);display:grid;place-items:center;
+animation:pop .45s .2s both cubic-bezier(.3,1.6,.6,1)}}
+@keyframes pop{{from{{transform:scale(0)}}}}
+.badge svg{{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}}
+h1{{font-size:21px;font-weight:600;margin:0 0 4px;word-break:break-word}}
+.handle{{color:var(--t3);font-size:13px;margin:0 0 12px}}
+p{{color:var(--t2);margin:0}}
+.quote{{margin:20px 0 0;padding:14px 16px;border-left:3px solid var(--red);background:var(--raised);
+border-radius:0 10px 10px 0;text-align:left;color:var(--text);font-style:italic;font-size:14px}}
+.quote span{{display:block;margin-top:6px;font-style:normal;color:var(--t3);font-size:12px}}
+.about{{border-top:1px solid var(--line);padding:22px 30px 26px;background:#141414}}
+.me{{display:flex;gap:12px;align-items:center;margin-bottom:12px}}
+.me-av{{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--red);background:var(--red);display:grid;place-items:center;
+font-weight:700;font-size:18px;color:#fff;flex:none}}
+.me b{{display:block;font-weight:600}}.me i{{font-style:normal;color:var(--t3);font-size:12.5px}}
+.ask{{font-size:13.5px;margin-bottom:16px}}
+.links{{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+.lk{{display:flex;flex-direction:column;padding:10px 12px;border-radius:10px;background:var(--raised);
+border:1px solid var(--line);color:var(--text);text-decoration:none;transition:.15s}}
+.lk:hover{{border-color:var(--red);transform:translateY(-1px)}}
+.lk b{{font-weight:600;font-size:13.5px}}.lk i{{font-style:normal;color:var(--t3);font-size:12px}}
+.lk.yt{{background:var(--red);border-color:var(--red)}}.lk.yt i{{color:#ffd6de}}
+.lk.yt:hover{{background:#e6002e}}
+.foot{{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:12.5px;color:var(--t3)}}
+.brand{{display:flex;gap:7px;align-items:center}}.brand b{{color:var(--text)}}
+.mark{{width:20px;height:14px;background:var(--red);border-radius:4px;display:grid;place-items:center}}
+.mark::after{{content:"";border-left:6px solid #fff;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;margin-left:1px}}
+.close{{font:inherit;color:var(--t2);background:none;border:0;cursor:pointer;padding:0}}.close:hover{{color:var(--text)}}
+</style>
+<main class="card"><div class="strip"></div>
+<section class="top">
+<div class="who">{face}<span class="badge"><svg viewBox="0 0 24 24">{badge}</svg></span></div>
+<h1>{html.escape(head)}</h1>
+{f'<p class="handle">{html.escape(handle)}</p>' if handle else ''}
+<p>{html.escape(text)}</p>
+<p class="quote">&ldquo;{html.escape(quote)}&rdquo;<span>&mdash; parth</span></p>
+</section>
+<section class="about">
+<div class="me"><img class="me-av" src="/static/author.jpg" alt="Parth Bhadana"><span><b>Hey, I&rsquo;m Parth</b><i>I build ClipMint, alone, for free</i></span></div>
+<p class="ask">Welcome in. If ClipMint saves you hours of editing, following along is the one thing I ask. It keeps this going.</p>
+<div class="links">{links}</div>
+<div class="foot"><span class="brand"><span class="mark"></span><span>Clip<b>Mint</b></span></span>
+<button class="close" onclick="window.close()">Close tab &rarr;</button></div>
+</section>
+</main>"""
     return HTMLResponse(page, status_code=200 if not problem else 400)
 
 
@@ -1373,25 +1769,50 @@ async def performance_check() -> dict:
     return await asyncio.to_thread(youtube_stats.check_in_background, STORE)
 
 
+@app.post("/api/youtube/default")
+async def youtube_default(req: YoutubeAccountRequest) -> dict:
+    """Which connected channel the upload form starts on."""
+    from . import youtube_upload
+    try:
+        return await asyncio.to_thread(youtube_upload.set_default, req.account)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
 @app.post("/api/youtube/disconnect")
-async def youtube_disconnect() -> dict:
-    """Give the permission back, and forget every upload record with it."""
+async def youtube_disconnect(req: Optional[YoutubeAccountRequest] = None) -> dict:
+    """Give one channel's permission back -- or every channel's, with no
+    account named -- and forget the upload records that came with it."""
     from shorts_generator import profiles
     from . import youtube_upload
-    # With several profiles, only this channel's records go: the others are
-    # still connected, and theirs are still allowed to be kept.
-    many = len(profiles.all_profiles()) > 1
-    channel = (await asyncio.to_thread(youtube_upload.status)).get("channel_id", "")
-    await asyncio.to_thread(STORE.forget_youtube, False,
-                            channel if many else None,
-                            profiles.active_id() == profiles.MAIN)
-    youtube_stats.forget()
-    return await asyncio.to_thread(youtube_upload.disconnect)
+    account = (req.account if req else "") or ""
+    st = await asyncio.to_thread(youtube_upload.status)
+    going = [a for a in st["accounts"] if not account or a["id"] == account]
+    if account and not going:
+        raise HTTPException(404, "That channel isn't connected.")
+    if any(youtube_upload.busy(a["id"]) for a in going):
+        raise HTTPException(409, "Clips are still uploading to that channel. Disconnect it "
+                                 "when they have finished.")
+    everything = len(going) == len(st["accounts"])
+    if everything and len(profiles.all_profiles()) == 1:
+        # The only channel anywhere: every record was made through it.
+        await asyncio.to_thread(STORE.forget_youtube, False, None, True)
+    else:
+        # Only these channels' records go: the others are still connected,
+        # and theirs are still allowed to be kept. Records from before they
+        # named their channel were made on Main's default one.
+        legacy_owner = profiles.active_id() == profiles.MAIN
+        for a in going:
+            await asyncio.to_thread(STORE.forget_youtube, False, a["channel_id"] or "-",
+                                    legacy_owner and a["default"])
+    if everything:
+        youtube_stats.forget()
+    return await asyncio.to_thread(youtube_upload.disconnect, account)
 
 
 @app.post("/api/jobs/{job_id}/clips/{filename}/youtube")
 async def youtube_upload_clip(job_id: str, filename: str, req: YoutubeUploadRequest) -> dict:
-    """Send one clip to the connected channel, in the background.
+    """Send one clip to a connected channel, in the background.
 
     The metadata is whatever is in the boxes when Upload is pressed, not what
     was last saved -- what the person can see is what goes to YouTube.
@@ -1422,7 +1843,8 @@ async def youtube_upload_clip(job_id: str, filename: str, req: YoutubeUploadRequ
             STORE.replace_clip(job, name, {"youtube": result})
 
     try:
-        uid = youtube_upload.start_upload(f"{job.id}/{safe}", path, meta, record)
+        uid = youtube_upload.start_upload(f"{job.id}/{safe}", path, meta, record,
+                                          account=req.account)
     except youtube_upload.NotConnected as e:
         raise HTTPException(409, str(e))
     return youtube_upload.upload_status(uid) or {"id": uid}
@@ -1477,6 +1899,22 @@ def _override_kind(spec: LayoutSpec, kind: Optional[str]) -> None:
     spec.content_kind = kind
     if spec.apply_kind():
         spec.notes.append(f"framing → follows the face, for a {content_kinds.LABELS[kind]}")
+    spec.validate()
+
+
+def _override_count(spec: LayoutSpec, req: CountChoice) -> None:
+    """Apply the clip-count control, unless the words named a count.
+
+    "Give me 15" was typed, so it is as deliberate as the control and more
+    specific than "Auto" -- the same rule every other setting follows.
+    """
+    if spec.count_from_words or spec.time_ranges:
+        return
+    if req.auto_clips:
+        spec.auto_clips = True
+    elif req.num_clips:
+        spec.auto_clips = False
+        spec.num_clips = int(req.num_clips)
     spec.validate()
 
 
@@ -1556,6 +1994,7 @@ async def layout_preview(req: LayoutPreviewRequest) -> dict:
     _override_aspect(spec, req.aspect_ratio)
     _override_kind(spec, req.content_kind)
     _override_edit(spec, req)
+    _override_count(spec, req)
     return {"spec": spec.to_dict(), "summary": spec.describe(),
             "notes": spec.notes, "warning": spec.warning(),
             "reply": spec.reply, "reading": reading}
@@ -1632,9 +2071,7 @@ async def create_job(req: JobRequest) -> dict:
     _override_edit(spec, req)
     if req.hook_replay is not None:
         spec.hook_replay = bool(req.hook_replay)
-    if req.num_clips:
-        spec.num_clips = req.num_clips
-        spec.validate()
+    _override_count(spec, req)
 
     # A quality named in the words ("720 is fine") wins over the control, the
     # same way every other setting the words name does.
@@ -1824,11 +2261,19 @@ async def _rerender(job, clip: dict, highlight: dict, mute: bool, what: str):
     # to one render of it: a trim or a caption fix afterwards keeps it.
     highlight.setdefault("frame", clip.get("frame"))
     highlight.setdefault("caption_y", clip.get("caption_y"))
+    highlight.setdefault("cam_mark", clip.get("cam_mark"))
+    highlight.setdefault("overlay_text", clip.get("overlay_text"))
+    highlight.setdefault("overlay_mode", clip.get("overlay_mode"))
+    highlight.setdefault("music_track", clip.get("music_track"))
+    highlight.setdefault("reaction", clip.get("reaction"))
+    # The hook line comes from the clip's packaging, so a clip re-rendered
+    # for any reason keeps the words it was written with.
+    highlight.setdefault("seo", clip.get("seo"))
 
     def _render():
         out = render_highlights(job.source_path, [highlight], job.spec,
                                 out_dir=job.out_dir, name_prefix=prefix,
-                                language=job.language, kind=job_kind(job),
+                                language=caption_language(job), kind=job_kind(job),
                                 llm_fn=call_local_llm)
         return out[0] if out else {}
 
@@ -1914,6 +2359,8 @@ async def fix_captions(job_id: str, filename: str, req: CaptionFixRequest) -> di
                                  "end_time": clip["end_time"]}),
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
+        "reaction": result.get("reaction"),
         "caption_words": words,
         "framing": framing.summary(result.get("layout")),
     })
@@ -1961,6 +2408,8 @@ async def trim_clip(job_id: str, filename: str, req: TrimRequest) -> dict:
         "duration": clip_length({**result, "start_time": start, "end_time": end}),
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
+        "reaction": result.get("reaction"),
         # A new span is new words: whatever was heard and corrected before
         # belongs to the old one.
         "heard_words": result.get("heard_words"),
@@ -2014,6 +2463,7 @@ def _frame_geometry(job, clip: dict) -> dict:
             cam = {k: int(found[k]) for k in ("x", "y", "w", "h")}
         follows = bool(found and found.get("full_frame"))
     panel = panel or framing.PICTURE
+    mark = framing.normalise_cam(clip.get("cam_mark")) or spec.cam_mark
 
     if panel == framing.GAMEPLAY:
         win_w, win_h = framing.gameplay_window(src_w, src_h, out_w, out_h,
@@ -2051,6 +2501,11 @@ def _frame_geometry(job, clip: dict) -> dict:
         "caption_min": framing.CAPTION_Y_MIN,
         "caption_max": framing.CAPTION_Y_MAX,
         "has_captions": bool(clip.get("heard_words")),
+        # The webcam marked by hand -- on this clip, or for the whole run --
+        # as fractions of the source. Only the stacked layout has a webcam.
+        "can_mark_cam": spec.layout == "stacked",
+        "cam_mark": mark,
+        "cam_mark_run": bool(spec.cam_mark),
         "start": float(clip["start_time"]),
         "end": float(clip["end_time"]),
     }
@@ -2121,6 +2576,13 @@ class FrameRequest(BaseModel):
     # the layout's own place.
     caption_y: Optional[float] = None
     caption_auto: bool = False
+    # A webcam rectangle marked by hand, as fractions of the source
+    # ({x, y, w, h}), or cam_auto=True to find it automatically again.
+    cam: Optional[dict] = None
+    cam_auto: bool = False
+    # Use the marked webcam for every clip in the run, not only this one.
+    # The others are rendered again in the background.
+    cam_all: bool = False
 
 
 @app.put("/api/jobs/{job_id}/clips/{filename}/frame")
@@ -2137,6 +2599,20 @@ async def set_frame(job_id: str, filename: str, req: FrameRequest) -> dict:
     cap_y = None if req.caption_auto else framing.caption_y(req.caption_y)
     if cap_y is None and not req.caption_auto:
         cap_y = clip.get("caption_y")
+    if req.cam is not None and job.spec.layout != "stacked":
+        raise HTTPException(400, "Only the webcam-over-gameplay layout has a webcam to mark.")
+    mark = framing.normalise_cam(req.cam) if req.cam is not None else None
+    if req.cam is not None and not mark:
+        raise HTTPException(400, "Draw a box around the webcam, a little bigger than the face.")
+    if req.cam_auto:
+        cam_mark = None
+        if req.cam_all:
+            job.spec.cam_mark = None
+    else:
+        cam_mark = mark or clip.get("cam_mark")
+    if mark and req.cam_all:
+        job.spec.cam_mark = mark
+        job.spec.validate()
 
     highlight = {
         "title": clip.get("title") or "Clip",
@@ -2145,6 +2621,9 @@ async def set_frame(job_id: str, filename: str, req: FrameRequest) -> dict:
         "score": clip.get("score"),
         "frame": frame,
         "caption_y": cap_y,
+        "cam_mark": cam_mark,
+        "overlay_text": clip.get("overlay_text"),
+        "overlay_mode": clip.get("overlay_mode"),
     }
     if clip.get("heard_words"):
         highlight["heard_words"] = clip["heard_words"]
@@ -2162,8 +2641,135 @@ async def set_frame(job_id: str, filename: str, req: FrameRequest) -> dict:
                                  "end_time": clip["end_time"]}),
         "hook_replay_seconds": result.get("hook_replay_seconds"),
         "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
+        "reaction": result.get("reaction"),
         "frame": frame,
         "caption_y": cap_y,
+        "cam_mark": cam_mark,
+        "framing": framing.summary(result.get("layout")),
+        "edited": True,
+    })
+    if req.cam_all and (mark or req.cam_auto):
+        # Every other clip in the run, with the same webcam. Queued like a
+        # retry, so it shows on the run's card and can be stopped.
+        STORE._persist(job)
+        others = [c["file"] for c in job.clips
+                  if c.get("url") and c.get("file") != (updated or {}).get("file")]
+        for name in others:
+            STORE.replace_clip(job, name, {"cam_mark": None})
+        if others:
+            try:
+                STORE.rerender_clips(job, others, "with the webcam where you marked it"
+                                     if mark else "finding the webcam automatically")
+            except ValueError as e:
+                print(f"[frame] could not re-render the other clips ({e})", flush=True)
+        if updated is not None:
+            updated = dict(updated, rerendering=len(others))
+    return updated or {}
+
+
+class OverlayRequest(BaseModel):
+    # What to burn over the clip, and how: "hook" over its first seconds,
+    # "title" for the whole clip, or "off" for nothing.
+    text: str = ""
+    mode: str = "hook"
+
+
+@app.put("/api/jobs/{job_id}/clips/{filename}/text")
+async def set_overlay(job_id: str, filename: str, req: OverlayRequest) -> dict:
+    """Burn different words over a clip: its hook line or its title.
+
+    The model writes both, and once they are burned into the picture the
+    upload's title box cannot fix them. Rendered again from the same span,
+    with the same frame and the same corrected captions, so only the text
+    on screen changes.
+    """
+    from shorts_generator.autoedit import OVERLAY_MODES, overlay_text
+
+    job, clip = _editable_clip(job_id, filename)
+    mode = (req.mode or "").strip().lower()
+    if mode not in OVERLAY_MODES:
+        raise HTTPException(400, "Show it as the hook line, as a title, or not at all.")
+    text = overlay_text(req.text)
+    if mode != "off" and not text:
+        raise HTTPException(400, "Type the words to show, or choose not to show any.")
+
+    highlight = {
+        "title": clip.get("title") or "Clip",
+        "start_time": float(clip["start_time"]),
+        "end_time": float(clip["end_time"]),
+        "score": clip.get("score"),
+        "overlay_text": text,
+        "overlay_mode": mode,
+    }
+    for key in ("heard_words", "caption_words"):
+        if clip.get(key):
+            highlight[key] = clip[key]
+    if clip.get("hook_replay_seconds") and clip.get("hook_peak") is not None:
+        highlight["hook_peak"] = clip["hook_peak"]
+
+    result, new_name = await _rerender(job, clip, highlight, bool(clip.get("muted")),
+                                       "re-title")
+    updated = STORE.replace_clip(job, clip["file"], {
+        "file": new_name,
+        "url": f"/api/jobs/{job.id}/clips/{new_name}",
+        "duration": clip_length({**result, "start_time": clip["start_time"],
+                                 "end_time": clip["end_time"]}),
+        "hook_replay_seconds": result.get("hook_replay_seconds"),
+        "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
+        "reaction": result.get("reaction"),
+        "overlay_text": text,
+        "overlay_mode": mode,
+        "framing": framing.summary(result.get("layout")),
+        "edited": True,
+    })
+    return updated or {}
+
+
+class ReactionRequest(BaseModel):
+    # A file from the library as "tag/name", or "" to take the reaction off.
+    name: str = ""
+
+
+@app.put("/api/jobs/{job_id}/clips/{filename}/reaction")
+async def set_reaction(job_id: str, filename: str, req: ReactionRequest) -> dict:
+    """Swap a clip's reaction for another file in the library, or take it off.
+
+    Rendered again from the same span with everything else kept, like a new
+    title. A clip someone chose for keeps that choice through later renders.
+    """
+    from shorts_generator import reactions
+
+    job, clip = _editable_clip(job_id, filename)
+    name = (req.name or "").replace("\\", "/").strip()
+    if name and await asyncio.to_thread(reactions.resolve, name) is None:
+        raise HTTPException(400, "That file isn't in the reactions folder any more.")
+
+    highlight = {
+        "title": clip.get("title") or "Clip",
+        "start_time": float(clip["start_time"]),
+        "end_time": float(clip["end_time"]),
+        "score": clip.get("score"),
+        "reaction": name,
+    }
+    for key in ("heard_words", "caption_words", "hook_sentence", "virality_reason"):
+        if clip.get(key):
+            highlight[key] = clip[key]
+    if clip.get("hook_peak") is not None:
+        highlight["hook_peak"] = clip["hook_peak"]
+
+    result, new_name = await _rerender(job, clip, highlight, bool(clip.get("muted")),
+                                       "reaction")
+    updated = STORE.replace_clip(job, clip["file"], {
+        "file": new_name,
+        "url": f"/api/jobs/{job.id}/clips/{new_name}",
+        "duration": clip_length({**result, "start_time": clip["start_time"],
+                                 "end_time": clip["end_time"]}),
+        "hook_replay_seconds": result.get("hook_replay_seconds"),
+        "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
+        "reaction": name,
         "framing": framing.summary(result.get("layout")),
         "edited": True,
     })

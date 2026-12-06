@@ -435,18 +435,35 @@ def render_stacked_clip(
     log_label: str = "",
     frame: Optional[Dict] = None,
     is_intermediate: bool = False,
+    cam_mark: Optional[Dict] = None,
 ) -> Dict:
-    """Cut [start, end] and render it as webcam-over-gameplay in one ffmpeg pass."""
+    """Cut [start, end] and render it as webcam-over-gameplay in one ffmpeg pass.
+
+    `frame` is where someone put the gameplay window by hand (see framing.py):
+    the webcam panel is still found automatically, and only the part of the
+    game shown under it moves.
+
+    `cam_mark` is a webcam rectangle someone marked by hand
+    (framing.normalise_cam). It replaces the search entirely: the search
+    looks for a recurring face, and the clips it gets wrong are the ones
+    where the face it finds is not the streamer's.
+    """
     src_w, src_h = _probe_dimensions(source_path)
     cam_h = int(out_h * cam_panel_fraction)
     cam_h -= cam_h % 2
     game_h = out_h - cam_h
-    cam = locate_webcam(source_path, start, end, corner=corner,
-                        face_context_multiple=face_context_multiple,
-                        panel_aspect=out_w / cam_h)
+    mark = framing.normalise_cam(cam_mark)
+    if mark:
+        cam = framing.cam_crop(mark, src_w, src_h, out_w / cam_h)
+    else:
+        cam = locate_webcam(source_path, start, end, corner=corner,
+                            face_context_multiple=face_context_multiple,
+                            panel_aspect=out_w / cam_h)
 
     if log_label:
-        if cam and cam.get("full_frame"):
+        if cam and cam.get("marked"):
+            said = f"{cam['w']}x{cam['h']} at ({cam['x']},{cam['y']}), where it was marked by hand"
+        elif cam and cam.get("full_frame"):
             said = "fills the frame - following the face instead of stacking"
         elif cam and cam.get("cached"):
             said = f"{cam['w']}x{cam['h']} at ({cam['x']},{cam['y']}) (cached overlay)"
@@ -533,7 +550,10 @@ def render_stacked_highlights(
     face_context_multiple: float = FACE_CONTEXT_MULTIPLE,
     name_prefix: str = "short",
     is_intermediate: bool = False,
+    cam_mark: Optional[Dict] = None,
 ) -> List[Dict]:
+    """`cam_mark` is the run's webcam, marked by hand; a clip's own mark
+    (its "cam_mark") wins over it."""
     out_dir = out_dir or LOCAL_OUTPUT_DIR
     os.makedirs(out_dir, exist_ok=True)
 
@@ -550,6 +570,7 @@ def render_stacked_highlights(
                 log_label=f"[stack] {i}",
                 frame=h.get("frame"),
                 is_intermediate=is_intermediate,
+                cam_mark=h.get("cam_mark") or cam_mark,
             )
             return {**h, "clip_url": out_path, "layout": info}
         except Exception as e:

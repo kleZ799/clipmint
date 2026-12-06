@@ -84,7 +84,7 @@ function fmtSize(b) {
 let toastTimer = null;
 function toast(msg, bad) {
   const t = $("toast");
-  t.textContent = msg;
+  t.textContent = window.I18N ? I18N.t(String(msg ?? "")) : msg;
   t.classList.toggle("bad", !!bad);
   t.classList.add("on");
   clearTimeout(toastTimer);
@@ -1127,15 +1127,92 @@ let ytuWatch = null;
 
 function ytuRows(s) {
   const rows = [];
-  let who;
-  if (s.connected) who = s.channel_title || "Connected";
-  else if (s.connect_state === "waiting") who = "Waiting for you to sign in…";
-  else who = "Not connected";
-  rows.push(`<div><span>Channel</span><b>${esc(I18N.t(who))}</b></div>`);
+  if (!s.connected) {
+    const who = s.connect_state === "waiting" ? "Waiting for you to sign in…" : "Not connected";
+    rows.push(`<div><span>Channel</span><b>${esc(I18N.t(who))}</b></div>`);
+  } else if (s.connect_state === "waiting") {
+    rows.push(`<div><span>Adding a channel</span><b>${esc(I18N.t("Waiting for you to sign in…"))}</b></div>`);
+  }
   const client = s.client === "yours" ? "Your own"
     : s.client === "builtin" ? "ClipMint's" : "None set up yet";
   rows.push(`<div><span>Google client</span><b>${esc(I18N.t(client))}</b></div>`);
   return rows.join("");
+}
+
+// ---- connected channels, each shown with its picture so two never get mixed up
+
+function ytAccounts() { return (ytu && ytu.accounts) || []; }
+
+function ytAccount(id) {
+  const all = ytAccounts();
+  return all.find((a) => a.id === id) || all.find((a) => a.default) || all[0] || null;
+}
+
+function ytName(a) { return (a && a.channel_title) || I18N.t("your channel"); }
+
+// The channel's picture, or its first letter on a colour of its own when
+// YouTube gave none, so even two pictureless channels look different.
+function ytAvatar(a, cls = "") {
+  if (a && a.avatar) return `<img class="yt-av ${cls}" src="${esc(a.avatar)}" alt="">`;
+  const name = ytName(a);
+  let h = 0;
+  for (const ch of (a && a.id) || name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `<span class="yt-av blank ${cls}" style="--h:${h}" aria-hidden="true">${
+    esc((name.trim()[0] || "?").toUpperCase())}</span>`;
+}
+
+// The channel this session last picked to upload to: the next upload starts
+// there, so a run of clips for a second channel needn't be re-picked each time.
+// Not kept across launches -- a fresh start goes back to the default.
+let ytPicked = "";
+
+function ytPickedAccount() {
+  const a = ytAccounts().find((x) => x.id === ytPicked);
+  return a || ytAccount("");
+}
+
+// A row of channels to pick one from. `name` is the radio group's name.
+function ytPicker(name, selected) {
+  const all = ytAccounts();
+  return `<div class="yt-pick" role="radiogroup" aria-label="${esc(I18N.t("Channel"))}">${all.map((a) => `
+    <label class="yt-chan" title="${esc(ytName(a))}">
+      <input type="radio" name="${esc(name)}" value="${esc(a.id)}" ${a.id === selected ? "checked" : ""}>
+      ${ytAvatar(a)}
+      <span class="yt-chan-txt"><b>${esc(ytName(a))}</b>${
+        a.channel_handle ? `<small>${esc(a.channel_handle)}</small>` : ""}</span>
+    </label>`).join("")}</div>`;
+}
+
+function ytPickerValue(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : (ytAccount("") || {}).id || "";
+}
+
+function paintYtuAccounts(s) {
+  const list = $("ytuAccounts");
+  const all = s.accounts || [];
+  list.hidden = !all.length;
+  list.innerHTML = all.map((a) => `
+    <div class="ytu-acct">
+      ${ytAvatar(a)}
+      <div class="ytu-acct-txt"><b>${esc(ytName(a))}</b>
+        <small>${esc(a.channel_handle || "")}${a.channel_handle && a.default ? " · " : ""}${
+          a.default ? esc(I18N.t("Default")) : ""}</small></div>
+      ${a.default || all.length < 2 ? ""
+        : `<button class="qbtn" data-ytdefault="${esc(a.id)}">${esc(I18N.t("Make default"))}</button>`}
+      <button class="qbtn" data-ytdrop="${esc(a.id)}">${esc(I18N.t("Disconnect"))}</button>
+    </div>`).join("");
+  list.querySelectorAll("[data-ytdefault]").forEach((b) => {
+    b.onclick = async () => {
+      try {
+        ytu = await api("/api/youtube/default", json("POST", { account: b.dataset.ytdefault }));
+        paintYtu();
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  list.querySelectorAll("[data-ytdrop]").forEach((b) => {
+    b.onclick = () => disconnectYouTube(b.dataset.ytdrop);
+  });
 }
 
 // Until Google verifies the app, its sign-in opens on a "Google hasn't
@@ -1153,10 +1230,13 @@ function paintYtu() {
   const s = ytu;
   if (!s) return;
   $("ytuInfo").innerHTML = ytuRows(s);
+  paintYtuAccounts(s);
   $("ytuUnverified").hidden = s.connected || !s.client;
   $("ytuUnverified").textContent = unverifiedNote(s);
-  $("ytuConnect").hidden = s.connected;
-  $("ytuDisconnect").hidden = !s.connected;
+  const full = (s.accounts || []).length >= (s.max_accounts || 10);
+  $("ytuConnect").hidden = full;
+  $("ytuConnectLabel").textContent = I18N.t(s.connected ? "Connect another channel" : "Connect YouTube");
+  $("ytuDisconnect").hidden = (s.accounts || []).length < 2;
   $("ytuClientClear").hidden = s.client !== "yours";
   if (!s.client) $("ytuOwn").open = true;
 
@@ -1165,8 +1245,9 @@ function paintYtu() {
     hint = "This build has no Google client of its own yet. Make a free one in Google Cloud "
          + "and paste it below — docs/youtube-upload.md walks through it in about ten minutes.";
   } else if (s.connected) {
-    hint = "Open any clip, press Boost, and the YouTube tab has an Upload button. "
-         + "You can withdraw access any time at myaccount.google.com/permissions.";
+    hint = "Open any clip, press Boost, and the YouTube tab has an Upload button where you "
+         + "pick the channel. To add another channel, connect again and choose its account "
+         + "on Google's page. You can withdraw access any time at myaccount.google.com/permissions.";
   } else {
     hint = "Your browser opens Google's sign-in. Pick the channel the clips should go to.";
   }
@@ -1196,8 +1277,8 @@ function watchConnect() {
     const s = await loadYtu();
     if (!s || s.connect_state !== "waiting" || Date.now() > until) {
       clearInterval(ytuWatch);
-      if (s && s.connected) {
-        toast(`Connected to ${s.channel_title || "YouTube"}.`);
+      if (s && s.connect_state === "connected") {
+        toast(`Connected to ${s.connected_title || "YouTube"}.`);
         if ($("player").classList.contains("seo-on")) renderUploadBox();
       }
     }
@@ -1218,21 +1299,26 @@ async function connectYouTube() {
 }
 $("ytuConnect").onclick = connectYouTube;
 
-$("ytuDisconnect").onclick = () => {
-  ask("Disconnect YouTube?",
+// One channel by its account id, or every channel with none.
+function disconnectYouTube(account) {
+  const a = account ? ytAccounts().find((x) => x.id === account) : null;
+  ask(a ? `Disconnect ${ytName(a)}?` : "Disconnect every channel?",
       "ClipMint gives its upload permission back to Google. Videos already uploaded stay "
       + "exactly where they are.",
       async () => {
         try {
-          ytu = await api("/api/youtube/disconnect", json("POST", {}));
+          ytu = await api("/api/youtube/disconnect", json("POST", { account: account || "" }));
+          if (ytPicked === account) ytPicked = "";
           $("ytuMsg").innerHTML = "";
           paintYtu();
-          toast("YouTube disconnected.");
+          toast(a ? `${ytName(a)} disconnected.` : "YouTube disconnected.");
+          if ($("player").classList.contains("seo-on")) renderUploadBox();
         } catch (e) {
           toast(e.message, true);
         }
       });
-};
+}
+$("ytuDisconnect").onclick = () => disconnectYouTube("");
 
 async function saveYtuClient(text) {
   $("ytuMsg").innerHTML = "";
@@ -1305,8 +1391,12 @@ function renderUploadBox() {
   }
 
   const when = done && done.publish_at ? new Date(done.publish_at) : null;
+  // Which channel it went to, with that channel's picture when it is still connected.
+  const doneOn = done && (ytAccounts().find((a) => a.channel_id && a.channel_id === done.channel_id)
+                          || (done.channel_title ? { channel_title: done.channel_title, id: done.channel_id } : null));
   const doneLine = done ? `
     <div class="yu-done">
+      ${doneOn ? `<span class="yu-done-chan">${ytAvatar(doneOn, "sm")}<b>${esc(ytName(doneOn))}</b></span>` : ""}
       <span class="seo-why" style="margin:0">${esc(
         done.kept_private ? I18N.t("Uploaded, but YouTube kept it private.")
         : when ? `${I18N.t("Scheduled for")} ${when.toLocaleString()}.`
@@ -1318,9 +1408,12 @@ function renderUploadBox() {
   const cats = (s.categories || []).map(([id, name]) =>
     `<option value="${esc(id)}">${esc(I18N.t(name))}</option>`).join("");
 
+  const picked = ytPickedAccount();
   box.innerHTML = head + doneLine + `
-    <p class="seo-why">${esc(I18N.t("Goes to"))} <b>${esc(s.channel_title || "your channel")}</b>
-      ${esc(I18N.t("with the title, description and tags above, exactly as they are in the boxes."))}</p>
+    <div class="fld"><span>${esc(I18N.t(ytAccounts().length > 1 ? "Channel — pick where it goes" : "Channel"))}</span>
+      ${ytPicker("yuAcct", picked && picked.id)}</div>
+    <p class="seo-why">${esc(I18N.t(
+      "Goes up with the title, description and tags above, exactly as they are in the boxes."))}</p>
     <label class="fld"><span>${esc(I18N.t("Who can see it"))}</span>
       <select id="yuPrivacy">
         <option value="public">${esc(I18N.t("Public — now"))}</option>
@@ -1335,8 +1428,7 @@ function renderUploadBox() {
       "Made for kids — YouTube's legal question, answer it honestly"))}</span></label>
     <p class="sf-hint" style="margin:-4px 0 12px">${esc(I18N.t(
       "Only upload what you have the rights to. A clip of someone else's video can get a copyright strike."))}</p>
-    <button class="btn yt" id="yuGo"><svg><use href="#i-yt"/></svg><span>${esc(I18N.t(
-      done ? "Upload again" : "Upload to YouTube"))}</span></button>
+    <button class="btn yt" id="yuGo"><svg><use href="#i-yt"/></svg><span id="yuGoLabel"></span></button>
     <div class="yu-prog" id="yuProg" hidden><div class="bar"><i id="yuBar"></i></div><p id="yuProgText"></p></div>
     <div id="yuMsg"></div>`;
 
@@ -1348,6 +1440,19 @@ function renderUploadBox() {
   const syncWhen = () => { $("yuWhenFld").hidden = $("yuPrivacy").value !== "schedule"; };
   $("yuPrivacy").onchange = syncWhen;
   syncWhen();
+
+  // The button names the channel, so the last thing read before pressing it
+  // is where the clip is going.
+  const syncGo = () => {
+    const a = ytAccount(ytPickerValue("yuAcct"));
+    const verb = $("yuPrivacy").value === "schedule" ? "Schedule on" : done ? "Upload again to" : "Upload to";
+    $("yuGoLabel").textContent = `${I18N.t(verb)} ${ytName(a)}`;
+  };
+  box.querySelectorAll('input[name="yuAcct"]').forEach((r) => {
+    r.onchange = () => { ytPicked = r.value; syncGo(); };
+  });
+  $("yuPrivacy").addEventListener("change", syncGo);
+  syncGo();
 
   box.querySelectorAll("[data-yuopen]").forEach((b) => {
     b.onclick = () => api("/api/youtube/open",
@@ -1384,6 +1489,8 @@ async function startYouTubeUpload(c) {
   }
   const prefs = { privacy, category: $("yuCat").value, kids: $("yuKids").checked };
   yuRemember(prefs);
+  const account = ytPickerValue("yuAcct");
+  ytPicked = account;
 
   const key = `${jobOf(c)}/${c.file}`;
   $("yuMsg").innerHTML = "";
@@ -1399,6 +1506,7 @@ async function startYouTubeUpload(c) {
         publish_at: publishAt,
         made_for_kids: prefs.kids,
         category: prefs.category,
+        account,
       }));
     ytUploads[key] = st.id;
     followUpload(key, st.id);
@@ -1515,7 +1623,8 @@ function paintBulkPlan() {
     if (on) n++;
   }
   if (!bulk.running) {
-    $("bkGoLabel").textContent = n === 1 ? "Upload 1 clip" : `Upload ${n} clips`;
+    const to = ytName(ytAccount(ytPickerValue("bkAcct")));
+    $("bkGoLabel").textContent = n === 1 ? `Upload 1 clip to ${to}` : `Upload ${n} clips to ${to}`;
     $("bkGo").disabled = n === 0;
   }
 }
@@ -1552,8 +1661,18 @@ async function openBulk(runId) {
     })),
   };
 
-  $("bkSub").textContent = `${run.source_title || "Clips from an earlier run"} · going to `
-    + (ytu.channel_title || "your channel");
+  // The channel goes first and stays in view: twenty clips scheduled onto the
+  // wrong channel is the mistake this dialog most needs to prevent.
+  const paintBkChannel = () => {
+    const a = ytAccount(ytPickerValue("bkAcct"));
+    $("bkSub").textContent = `${run.source_title || "Clips from an earlier run"} · `
+      + `${I18N.t("going to")} ${ytName(a)}`;
+  };
+  $("bkChannel").innerHTML = ytPicker("bkAcct", (ytPickedAccount() || {}).id);
+  $("bkChannel").querySelectorAll('input[name="bkAcct"]').forEach((r) => {
+    r.onchange = () => { ytPicked = r.value; paintBkChannel(); paintBulkPlan(); };
+  });
+  paintBkChannel();
   $("bkCat").innerHTML = (ytu.categories || []).map(([id, name]) =>
     `<option value="${esc(id)}">${esc(I18N.t(name))}</option>`).join("");
   $("bkCat").value = (ytu.categories || []).some(([id]) => id === prefs.category)
@@ -1569,6 +1688,7 @@ async function openBulk(runId) {
   [$("bkPrivacy"), $("bkWhen"), $("bkGap"), $("bkCat"), $("bkKids")].forEach((el) => {
     el.disabled = false;
   });
+  $("bkChannel").querySelectorAll("input").forEach((el) => { el.disabled = false; });
 
   $("bkList").innerHTML = bulk.rows.map((r) => `
     <div class="bk-row" data-bk="${r.idx}">
@@ -1669,6 +1789,8 @@ $("bkGo").onclick = async () => {
 
   const kids = $("bkKids").checked;
   const category = $("bkCat").value;
+  const account = ytPickerValue("bkAcct");
+  ytPicked = account;
   yuRemember({ ...yuPrefs(), category, kids });
 
   bulk.running = true;
@@ -1677,6 +1799,7 @@ $("bkGo").onclick = async () => {
   $("bkGoLabel").textContent = "Uploading…";
   $("bkCancel").textContent = "Close";
   [$("bkPrivacy"), $("bkWhen"), $("bkGap"), $("bkCat"), $("bkKids")].forEach((el) => { el.disabled = true; });
+  $("bkChannel").querySelectorAll("input").forEach((el) => { el.disabled = true; });
   $("bkList").querySelectorAll("input, textarea").forEach((el) => { el.disabled = true; });
 
   // Queue them in order. Each one's words are saved to the clip first when
@@ -1702,14 +1825,14 @@ $("bkGo").onclick = async () => {
           title: item.title, description: item.description, tags: item.tags,
           privacy: privacy === "schedule" ? "private" : privacy,
           publish_at: when ? when.toISOString() : null,
-          made_for_kids: kids, category,
+          made_for_kids: kids, category, account,
         }));
       bulk.ids[r.idx] = st.id;
       ytUploads[r.key] = st.id;       // so an open Boost panel follows it too
       bulkState(r, "Waiting its turn");
     } catch (e) {
       bulkState(r, e.message, "bad");
-      if (/isn't connected|Connect it/i.test(e.message)) {
+      if (/isn't connected|Connect it|connect it again/i.test(e.message)) {
         $("bkMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
         break;
       }
@@ -1900,6 +2023,7 @@ async function openExternal(what) {
     toast(e.message, true);
   }
 }
+$("creditSite").onclick = (e) => { e.preventDefault(); openExternal("site"); };
 $("creditYt").onclick = (e) => { e.preventDefault(); openExternal("author-youtube"); };
 $("creditGh").onclick = (e) => { e.preventDefault(); openExternal("author-github"); };
 $("creditLi").onclick = (e) => { e.preventDefault(); openExternal("author-linkedin"); };
@@ -2128,6 +2252,7 @@ function feedbackCountRun() {
   if (!s.done && FB_ASK_AT.includes(s.runs)) feedbackDue = true;
   fbSave(s);
   showFeedbackStrip();
+  showFollowStrip();
 }
 // Called when the player closes: the moment to ask, if it is due.
 function feedbackMaybeAsk() {
@@ -2158,6 +2283,59 @@ $("fbStripX").onclick = () => {
   showFeedbackStrip();
 };
 showFeedbackStrip();
+
+// ---------------------------------------------------------------- follow
+//
+// Thousands of downloads, a couple of dozen followers: the links lived in the
+// masthead, where nobody looks while clips are coming out. This asks in the
+// one place people are already happy, above clips they just made, from the
+// first run that made clips, so it never greets someone the app has not yet
+// worked for. Any follow button ends it for good; the x hides it for a month.
+// It never touches the clips or what gets uploaded.
+
+const FOLLOW_KEY = "clipmint.follow";
+const FOLLOW_AFTER_RUNS = 1;
+const FOLLOW_SNOOZE_MS = 30 * 24 * 3600e3;
+
+function followState() {
+  try { return JSON.parse(localStorage.getItem(FOLLOW_KEY) || "{}") || {}; }
+  catch (_) { return {}; }
+}
+function followSave(s) {
+  try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(s)); } catch (_) { /* a nicety */ }
+}
+function showFollowStrip() {
+  const s = followState();
+  const ran = fbState().runs || 0;
+  const on = (ran >= FOLLOW_AFTER_RUNS || fbState().had) && !s.done
+    && !(s.snoozed && Date.now() - s.snoozed < FOLLOW_SNOOZE_MS);
+  $("followStrip").classList.toggle("hidden", !on);
+}
+$("followStrip").querySelectorAll("[data-follow]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const s = followState();
+    s.done = true;
+    followSave(s);
+    showFollowStrip();
+    toast(I18N.t("Opened in your browser. Thank you!"));
+  });
+});
+document.querySelectorAll('.w-links [data-open^="author-"]').forEach((b) => {
+  if (b.dataset.open === "author-discord") return;
+  b.addEventListener("click", () => {
+    const s = followState();
+    s.done = true;
+    followSave(s);
+    showFollowStrip();
+  });
+});
+$("followStripX").onclick = () => {
+  const s = followState();
+  s.snoozed = Date.now();
+  followSave(s);
+  showFollowStrip();
+};
+showFollowStrip();
 
 // Copied rather than handed to a mail client: plenty of Windows installs have
 // no default mail app, and a mailto: that opens nothing looks like a dead
@@ -2466,6 +2644,42 @@ $("stopBtn").onclick = () => {
       });
 };
 
+// Shut down when done: the server holds the choice for this session of the
+// app, and is the one that knows whether a shutdown is counting down now.
+function renderPower(d) {
+  if (!d) return;
+  $("powerOff").checked = !!d.when_done;
+  $("powerKeep").classList.toggle("hidden", !d.pending);
+  $("powerHint").textContent = d.pending
+    ? `Shutting down within ${d.grace} seconds.`
+    : d.when_done ? "Saves everything first. You get a one-minute warning." : "";
+}
+
+async function loadPower() {
+  try { renderPower(await api("/api/power-off")); } catch (e) { /* not fatal */ }
+}
+
+$("powerOff").onchange = async () => {
+  try {
+    renderPower(await api("/api/power-off", json("POST", { on: $("powerOff").checked })));
+  } catch (e) {
+    toast(e.message, true);
+    loadPower();
+  }
+};
+
+$("powerKeep").onclick = async () => {
+  try {
+    renderPower(await api("/api/power-off/cancel", json("POST", {})));
+    toast("Shutdown cancelled - the computer stays on.");
+  } catch (e) {
+    toast(e.message, true);
+  }
+};
+
+loadPower();
+
+let lastLive = false;
 let stoppedId = null;
 function stopped(s) {
   if (stoppedId === s.id) return;
@@ -2648,6 +2862,9 @@ function drawPreview(spec, summary, notes, warning) {
 
 // "" means the prompt decides, which is how this behaved before the toggle.
 let aspectChoice = "";
+// The spec the last preview came back with, for controls that need to know
+// what the words decided.
+let lastSpec = null;
 // Same for the kind of video: "" leaves it to the words, then to the ranker.
 let kindChoice = "";
 
@@ -2669,14 +2886,16 @@ async function refreshPreview(useModel = true, tries = 0) {
   try {
     const d = await api("/api/layout/preview", json("POST", {
       prompt: $("prompt").value, use_llm: useModel, aspect_ratio: aspectChoice || null,
-      content_kind: kindChoice || null, ...editChoice,
+      content_kind: kindChoice || null, ...editChoice, ...countBody(),
     }));
     // A newer prompt, or the model's reading of this one, is already on its way.
     if (seq !== promptSeq || (!useModel && modelSeq === seq)) return;
     // Whatever the words decided wins, and the controls show it.
     editSaid = d.spec.edit_from_words || [];
     if (d.spec.quality) editSaid = [...editSaid, "quality"];
+    lastSpec = d.spec;
     drawEdit(d.spec);
+    drawCount(d.spec);
     drawQuality(d.spec);
     drawPreview(d.spec, d.summary, d.notes, d.warning);
     if (!useModel || !said) return;
@@ -2732,12 +2951,15 @@ $("format").onchange = () => {
 const PROFILE_ID = localStorage.getItem("clipmint.profile") || "main";
 const EDIT_KEY = PROFILE_ID === "main" ? "clipmint.edit" : `clipmint.edit.${PROFILE_ID}`;
 const EDIT_DEFAULT = { captions: "bold", caption_font: "", caption_color: "",
-                       caption_text_color: "", caption_position: "auto",
+                       caption_text_color: "", caption_position: "auto", caption_size: "m",
                        cut_pauses: true, punch_ins: true,
-                       emoji: false, broll: false, logo: true, title_on_screen: false };
+                       emoji: false, broll: false, logo: true, title_on_screen: false,
+                       hook_line: true, music: false, music_level: "medium", sfx: false,
+                       reactions: false };
 const EDIT_BOXES = { cut_pauses: "edPauses", punch_ins: "edPunch",
                      emoji: "edEmoji", broll: "edBroll", logo: "edLogo",
-                     title_on_screen: "edTitle" };
+                     title_on_screen: "edTitle", hook_line: "edHook",
+                     music: "edMusic", sfx: "edSfx", reactions: "edReact" };
 let editChoice = loadEditChoice();   // what the controls were set to
 let editSaid = [];                   // the fields the prompt's words decided
 let pexelsReady = false;             // whether a Pexels key is on file
@@ -2771,6 +2993,9 @@ function drawEdit(shown) {
   for (const b of $("capPosBar").querySelectorAll("[data-pos]")) {
     b.classList.toggle("on", b.dataset.pos === (e.caption_position || "auto"));
   }
+  for (const b of $("capSizeBar").querySelectorAll("[data-size]")) {
+    b.classList.toggle("on", b.dataset.size === (e.caption_size || "m"));
+  }
   for (const bar of [$("capHiBar"), $("capTextBar")]) {
     const chosen = (e[bar.dataset.field] || "").toUpperCase();
     let matched = false;
@@ -2787,6 +3012,12 @@ function drawEdit(shown) {
     }
   }
   for (const [k, id] of Object.entries(EDIT_BOXES)) $(id).checked = !!e[k];
+  for (const b of $("musicLevelBar").querySelectorAll("[data-level]")) {
+    b.classList.toggle("on", b.dataset.level === (e.music_level || "medium"));
+  }
+  $("musicMore").classList.toggle("hidden", !e.music);
+  $("sfxMore").classList.toggle("hidden", !e.sfx);
+  $("reactMore").classList.toggle("hidden", !e.reactions);
   document.querySelectorAll("[data-said]").forEach((el) =>
     el.classList.toggle("hidden", !editSaid.includes(el.dataset.said)));
   drawBrollHint();
@@ -2831,6 +3062,10 @@ $("capFontBar").onclick = (ev) => {
 $("capPosBar").onclick = (ev) => {
   const btn = ev.target.closest("[data-pos]");
   if (btn) setCaptionLook("caption_position", btn.dataset.pos);
+};
+$("capSizeBar").onclick = (ev) => {
+  const btn = ev.target.closest("[data-size]");
+  if (btn) setCaptionLook("caption_size", btn.dataset.size);
 };
 for (const bar of [$("capHiBar"), $("capTextBar")]) {
   bar.onclick = (ev) => {
@@ -2886,6 +3121,211 @@ for (const [field, id] of Object.entries(EDIT_BOXES)) {
     refreshPreview();
   };
 }
+
+// ---------------------------------------------------------------- looks
+//
+// "Give it an example video to copy": the server watches one and answers
+// with edit settings (style_match.py). They go straight onto the controls
+// above -- the same switches a person would flip -- and a look worth keeping
+// is saved by name, per channel profile, and put back with one click.
+
+const LOOKS_KEY = PROFILE_ID === "main" ? "clipmint.looks" : `clipmint.looks.${PROFILE_ID}`;
+let lookFound = null;       // the last example's answer
+
+const LOOK_NAMES = {
+  captions: (v) => v === "off" ? "No captions" : `${v[0].toUpperCase()}${v.slice(1)} captions`,
+  caption_font: (v) => v ? `${(captionFonts[v] || {}).label || v} font` : "",
+  caption_color: (v) => v ? `Spoken word in #${v}` : "",
+  caption_text_color: (v) => v ? `Other words in #${v}` : "",
+  caption_position: (v) => `Captions at the ${v}`,
+  caption_size: (v) => ({ s: "Small captions", m: "Medium captions", l: "Large captions", xl: "Huge captions" })[v] || "",
+  punch_ins: (v) => v ? "Punch-ins on" : "No punch-ins",
+  cut_pauses: (v) => v ? "Pauses cut" : "Pauses kept",
+  emoji: (v) => v ? "Emoji on" : "No emoji",
+  title_on_screen: (v) => v ? "Title across the top" : "No title on top",
+};
+
+function loadLooks() {
+  try { return JSON.parse(localStorage.getItem(LOOKS_KEY) || "[]") || []; } catch (_) { return []; }
+}
+
+function saveLooks(list) {
+  try { localStorage.setItem(LOOKS_KEY, JSON.stringify(list)); } catch (_) { /* a nicety */ }
+}
+
+function applyLook(settings) {
+  const skipped = [];
+  for (const [k, v] of Object.entries(settings || {})) {
+    if (!(k in EDIT_DEFAULT) || typeof v !== typeof EDIT_DEFAULT[k]) continue;
+    if (editSaid.includes(k)) { skipped.push(k); continue; }
+    editChoice[k] = v;
+  }
+  saveEditChoice();
+  drawEdit();
+  refreshPreview();
+  return skipped;
+}
+
+function drawLooks() {
+  const list = loadLooks();
+  const bar = $("lookSaved");
+  bar.classList.toggle("hidden", !list.length);
+  bar.innerHTML = list.map((l, i) =>
+    `<button class="chip" data-look="${i}" title="${esc(l.summary || "")}">${esc(l.name)}<span class="x" data-drop="${i}" title="Remove">&times;</span></button>`
+  ).join("");
+}
+
+$("lookSaved").onclick = (ev) => {
+  const list = loadLooks();
+  const drop = ev.target.closest("[data-drop]");
+  if (drop) {
+    list.splice(Number(drop.dataset.drop), 1);
+    saveLooks(list);
+    drawLooks();
+    return;
+  }
+  const chip = ev.target.closest("[data-look]");
+  if (!chip) return;
+  const look = list[Number(chip.dataset.look)];
+  if (!look) return;
+  applyLook(look.settings);
+  if (look.clip_seconds) setLength(look.clip_seconds, false);
+  toast(`${look.name} is on`);
+};
+
+function setLength(seconds, say = true) {
+  const p = $("prompt");
+  // The prompt already names a length: that is the person's call.
+  if (/\b\d+\s*(?:s|sec|secs|seconds?)\b/i.test(p.value)) {
+    if (say) toast("Your prompt already sets a length.");
+    return;
+  }
+  p.value = `${p.value.trim()}${p.value.trim() ? ", " : ""}around ${seconds} seconds each`;
+  p.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+async function matchLook(source) {
+  $("lookGo").disabled = true;
+  $("lookResult").classList.add("hidden");
+  const msg = $("lookMsg");
+  msg.textContent = I18N.t("Watching it. This takes a minute or two: a link downloads first, then a model looks at it.");
+  msg.classList.remove("hidden");
+  try {
+    lookFound = await api("/api/style/match", json("POST", { source }));
+  } catch (e) {
+    msg.textContent = e.message || "Could not watch that video.";
+    $("lookGo").disabled = false;
+    return;
+  }
+  $("lookGo").disabled = false;
+  const skipped = applyLook(lookFound.settings);
+  msg.textContent = lookFound.looked
+    ? I18N.t("Copied. The switches below now match it.")
+    : `Copied its pace and length. Its captions could not be read: ${lookFound.why_not || "no model that can see images is set up"}.`;
+  $("lookSummary").textContent = lookFound.summary || "";
+  $("lookList").innerHTML = Object.entries(lookFound.settings || {})
+    .map(([k, v]) => {
+      const name = LOOK_NAMES[k] ? LOOK_NAMES[k](v) : "";
+      if (!name) return "";
+      return `<li>${esc(name)}${skipped.includes(k) ? ` <em class="said">your words win</em>` : ""}</li>`;
+    }).join("");
+  const secs = lookFound.clip_seconds;
+  $("lookLength").classList.toggle("hidden", !secs);
+  $("lookLength").textContent = secs ? `Make my clips about ${secs}s too` : "";
+  $("lookName").value = "";
+  $("lookResult").classList.remove("hidden");
+}
+
+$("lookGo").onclick = () => {
+  const src = $("lookSrc").value.trim();
+  if (!src) { $("lookSrc").focus(); return; }
+  matchLook(src);
+};
+$("lookSrc").onkeydown = (ev) => { if (ev.key === "Enter") $("lookGo").click(); };
+$("lookFile").onclick = () => $("lookFileInput").click();
+$("lookFileInput").onchange = async () => {
+  const file = $("lookFileInput").files[0];
+  $("lookFileInput").value = "";
+  if (!file) return;
+  const fd = new FormData();
+  fd.append("file", file);
+  $("lookMsg").textContent = I18N.t("Reading the file…");
+  $("lookMsg").classList.remove("hidden");
+  try {
+    const d = await api("/api/upload", { method: "POST", body: fd });
+    $("lookSrc").value = file.name;
+    matchLook(d.source);
+  } catch (e) {
+    $("lookMsg").textContent = e.message || "Could not read that file.";
+  }
+};
+$("lookLength").onclick = () => { if (lookFound && lookFound.clip_seconds) setLength(lookFound.clip_seconds); };
+$("lookSave").onclick = () => {
+  if (!lookFound) return;
+  const name = $("lookName").value.trim() || `Look ${loadLooks().length + 1}`;
+  const list = loadLooks().filter((l) => l.name !== name);
+  list.push({ name, settings: lookFound.settings, summary: lookFound.summary,
+              clip_seconds: lookFound.clip_seconds || null });
+  saveLooks(list);
+  drawLooks();
+  toast(`Saved as ${name}`);
+};
+drawLooks();
+
+$("musicLevelBar").onclick = (ev) => {
+  const btn = ev.target.closest("[data-level]");
+  if (btn) setCaptionLook("music_level", btn.dataset.level);
+};
+
+// What is in the music and sounds folders. Read again whenever the window
+// comes back into focus: the files are added in Explorer or Finder, outside
+// the app, and the count should be right when the person returns.
+let soundState = { music: [], sounds: [] };
+
+function drawSound() {
+  $("musicCount").textContent = String((soundState.music || []).length);
+  $("sfxCount").textContent = String((soundState.sounds || []).length);
+  $("musicCount").title = (soundState.music || []).join("\n");
+  $("sfxCount").title = (soundState.sounds || []).join("\n");
+}
+
+async function loadSound() {
+  try { soundState = await api("/api/sound"); } catch (_) { return; }
+  drawSound();
+}
+
+async function openSoundFolder(which) {
+  try {
+    soundState = await api("/api/sound/open", json("POST", { which }));
+    drawSound();
+  } catch (e) { toast(e.message || "Could not open the folder."); }
+}
+
+$("musicOpen").onclick = () => openSoundFolder("music");
+$("sfxOpen").onclick = () => openSoundFolder("sounds");
+window.addEventListener("focus", loadSound);
+loadSound();
+
+// The reaction library (reactions.py): one subfolder per mood.
+let reactionState = { tags: [], count: 0 };
+
+async function loadReactions() {
+  try { reactionState = await api("/api/reactions"); } catch (_) { return reactionState; }
+  $("reactCount").textContent = String(reactionState.count || 0);
+  $("reactCount").title = (reactionState.tags || []).map((t) => `${t.tag}: ${t.files.length}`).join("\n");
+  return reactionState;
+}
+
+async function openReactions() {
+  try {
+    reactionState = await api("/api/reactions/open", json("POST", {}));
+    $("reactCount").textContent = String(reactionState.count || 0);
+  } catch (e) { toast(e.message || "Could not open the folder."); }
+}
+
+$("reactOpen").onclick = openReactions;
+window.addEventListener("focus", loadReactions);
+loadReactions();
 
 $("brollKey").onclick = () => {
   openDrawer();
@@ -3005,8 +3445,10 @@ function drawCaptionSample(spec, w, h) {
   cap.innerHTML = sample.html;
   cap.style.top = `${captionHeight(spec) * 100}%`;
   const face = captionFonts[spec.caption_font];
-  const size = face ? sample.size * captionFit(sample.face, face, !sample.lower) * face.em
-    : sample.size * sample.face.em;
+  // captions.SIZES, over the style's own size.
+  const scale = { s: 0.8, m: 1.0, l: 1.2, xl: 1.4 }[spec.caption_size] || 1.0;
+  const size = scale * (face ? sample.size * captionFit(sample.face, face, !sample.lower) * face.em
+    : sample.size * sample.face.em);
   cap.style.fontFamily = face ? `"CMF ${spec.caption_font}", sans-serif` : "";
   cap.style.fontSize = `${Math.max(7, Math.round(Math.min(w, h) * size))}px`;
   cap.style.color = spec.caption_text_color ? `#${spec.caption_text_color}` : "";
@@ -3063,6 +3505,62 @@ $("kindBar").onclick = (e) => {
   refreshPreview();
 };
 
+// How many clips: "auto", or a number 1-100. Remembered per machine, like
+// the edit: someone who posts three a day wants the same count every run.
+const COUNT_KEY = "clipmint.count";
+let countChoice = (() => {
+  try {
+    const v = localStorage.getItem(COUNT_KEY);
+    if (v === "auto") return "auto";
+    const n = parseInt(v, 10);
+    return n >= 1 && n <= 100 ? n : 10;
+  } catch (_) { return 10; }
+})();
+
+function countBody() {
+  return countChoice === "auto" ? { auto_clips: true } : { num_clips: countChoice, auto_clips: false };
+}
+
+function drawCount(spec) {
+  const fromWords = !!(spec && spec.count_from_words);
+  const shown = fromWords ? spec.num_clips : countChoice;
+  let matched = false;
+  for (const b of $("countBar").querySelectorAll("[data-count]")) {
+    const on = String(shown) === b.dataset.count;
+    b.classList.toggle("on", on);
+    matched = matched || on;
+  }
+  const box = $("countNum");
+  box.classList.toggle("on", !matched);
+  if (!matched && document.activeElement !== box) box.value = shown;
+  if (matched && document.activeElement !== box) box.value = "";
+  document.querySelectorAll('[data-said="num_clips"]').forEach((el) =>
+    el.classList.toggle("hidden", !fromWords));
+}
+
+function setCount(value) {
+  if (lastSpec && lastSpec.count_from_words) {
+    toast("Your prompt sets how many. Change the words to change it.");
+    drawCount(lastSpec);
+    return;
+  }
+  countChoice = value;
+  try { localStorage.setItem(COUNT_KEY, String(value)); } catch (_) { /* a nicety */ }
+  drawCount();
+  refreshPreview();
+}
+
+$("countBar").onclick = (e) => {
+  const btn = e.target.closest("[data-count]");
+  if (!btn) return;
+  setCount(btn.dataset.count === "auto" ? "auto" : parseInt(btn.dataset.count, 10));
+};
+$("countNum").onchange = () => {
+  const n = Math.round(Number($("countNum").value));
+  if (n >= 1) setCount(Math.min(100, n));
+};
+drawCount();
+
 $("chips").innerHTML = EXAMPLES.map((e) =>
   `<button class="chip" data-t="${esc(e)}">${esc(e)}</button>`).join("");
 
@@ -3092,7 +3590,69 @@ function syncChips() {
 $("prompt").addEventListener("input", () => {
   syncChips();
   promptChanged();
+  drawPrompts();
 });
+
+// ---------------------------------------------------------------- saved prompts
+//
+// A prompt that worked is worth typing once (issue #39). Kept on this machine
+// per channel profile, newest first, and put back in the box with one click.
+
+const PROMPTS_KEY = PROFILE_ID === "main" ? "clipmint.prompts" : `clipmint.prompts.${PROFILE_ID}`;
+const PROMPTS_MAX = 12;
+
+function loadPrompts() {
+  try {
+    const list = JSON.parse(localStorage.getItem(PROMPTS_KEY) || "[]");
+    return Array.isArray(list) ? list.filter((p) => typeof p === "string" && p.trim()) : [];
+  } catch (_) { return []; }
+}
+
+function savePrompts(list) {
+  try { localStorage.setItem(PROMPTS_KEY, JSON.stringify(list)); } catch (_) { /* a nicety */ }
+}
+
+function drawPrompts() {
+  const list = loadPrompts();
+  const now = $("prompt").value.trim();
+  const bar = $("promptSaved");
+  bar.classList.toggle("hidden", !list.length);
+  bar.innerHTML = list.map((p, i) => {
+    const short = p.length > 42 ? `${p.slice(0, 40).trim()}…` : p;
+    return `<button class="chip${p === now ? " on" : ""}" data-prompt="${i}" title="${esc(p)}">${esc(short)}<span class="x" data-drop="${i}" title="${esc(I18N.t("Remove"))}">&times;</span></button>`;
+  }).join("");
+  const save = $("promptSave");
+  save.disabled = !now || list.includes(now);
+  save.textContent = I18N.t(now && list.includes(now) ? "Saved" : "Save this prompt");
+}
+
+$("promptSave").onclick = () => {
+  const now = $("prompt").value.trim();
+  if (!now) return;
+  const list = [now, ...loadPrompts().filter((p) => p !== now)].slice(0, PROMPTS_MAX);
+  savePrompts(list);
+  drawPrompts();
+  toast("Prompt saved. It's under the box next time.");
+};
+
+$("promptSaved").onclick = (ev) => {
+  const list = loadPrompts();
+  const drop = ev.target.closest("[data-drop]");
+  if (drop) {
+    list.splice(Number(drop.dataset.drop), 1);
+    savePrompts(list);
+    drawPrompts();
+    return;
+  }
+  const chip = ev.target.closest("[data-prompt]");
+  const text = chip && list[Number(chip.dataset.prompt)];
+  if (!text) return;
+  const p = $("prompt");
+  p.value = text;
+  p.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+drawPrompts();
 
 // ---------------------------------------------------------------- run
 
@@ -3118,6 +3678,7 @@ async function run() {
       content_kind: kindChoice || null,
       hook_replay: $("hookReplay").checked,
       ...editChoice,
+      ...countBody(),
     }));
   } catch (e) {
     $("go").disabled = false;
@@ -3191,6 +3752,38 @@ function offerRetry(s, made) {
     : `${failed} clip${failed > 1 ? "s" : ""} did not render. Only ${
         failed > 1 ? "those are" : "that one is"} rendered again.`;
   $("retryBtn").onclick = () => retryRun(s.id, mode === "clips");
+  // A run stopped by a spent quota or a refused key: the fix is another key,
+  // so the box for one is right here rather than three screens into Settings.
+  const keyTrouble = mode === "run" && /quota|per day|rate.?limit|resource.?exhausted|429|refused the api key|api key|ran out/i
+    .test(String(s.error || ""));
+  $("keyFix").classList.toggle("hidden", !keyTrouble);
+  $("keyFixMsg").textContent = "";
+  $("keyFixGo").onclick = () => addKeyAndRetry(s.id);
+}
+
+async function addKeyAndRetry(id) {
+  const key = $("keyFixInput").value.trim();
+  if (!key) { $("keyFixInput").focus(); return; }
+  $("keyFixGo").disabled = true;
+  try {
+    const d = await api("/api/settings/any-key", json("POST", { key }));
+    $("keyFixInput").value = "";
+    const said = {
+      main: `Saved as your ${d.label} key.`,
+      spare: `Added as a spare ${d.label} key. ${d.spares} spare${d.spares === 1 ? "" : "s"} now.`,
+      fallback: `Saved your ${d.label} key. It takes over when the others run out.`,
+      replaced: `Replaced your ${d.label} key.`,
+      already: `That ${d.label} key is already saved. Trying again anyway.`,
+    }[d.role] || "Saved.";
+    $("keyFixMsg").textContent = said;
+    $("keyFix").classList.add("hidden");
+    toast(said);
+    await retryRun(id, false);
+  } catch (e) {
+    $("keyFixMsg").textContent = e.message;
+  } finally {
+    $("keyFixGo").disabled = false;
+  }
 }
 
 async function retryRun(id, clipsOnly) {
@@ -3217,6 +3810,10 @@ function onUpdate(s) {
   if (s.paused !== undefined && s.paused !== paused) renderPauseState(s.paused);
   $("pauseBtn").classList.toggle("hidden", s.status !== "running");
   $("stopBtn").classList.toggle("hidden", !["running", "queued"].includes(s.status));
+  // A run that has just ended may have started the shutdown countdown.
+  const live = ["running", "queued"].includes(s.status);
+  if (lastLive && !live) setTimeout(loadPower, 800);
+  lastLive = live;
   // The spinner says "still working". Once the run has ended -- done, failed
   // or stopped -- it has to stop with it, or "3 clip(s) ready" at 100% reads
   // as a run that is somehow still going.
@@ -3739,6 +4336,9 @@ function openPlayer(i) {
   closeFrame();
   $("pCapBtn").classList.toggle("hidden", !canFixCaptions(c));
   $("pFrameBtn").classList.toggle("hidden", !canFrame(c));
+  $("pTextBtn").classList.toggle("hidden", !canFrame(c));
+  $("pReactBtn").classList.toggle("hidden", !canFrame(c));
+  $("player").classList.remove("text-on", "react-on");
   renderSeo();
   setMuteIcon();
   vid.play().catch(() => {});
@@ -3777,7 +4377,7 @@ function editSummary(c) {
 
 function closePlayer() {
   body.classList.remove("player-on");
-  $("player").classList.remove("trim-on", "seo-on", "cap-on");
+  $("player").classList.remove("trim-on", "seo-on", "cap-on", "text-on", "react-on");
   closeFrame();
   vid.pause();
   feedbackMaybeAsk();
@@ -3865,6 +4465,8 @@ document.addEventListener("keydown", (e) => {
   else if (k === "t") { toggleTrim(); }
   else if (k === "c") { toggleCaptions(); }
   else if (k === "r") { toggleFrame(); }
+  else if (k === "w") { toggleText(); }
+  else if (k === "e") { toggleReaction(); }
   else if (k === "b") { toggleSeo(); }
   else if (k === "f") { showClipFile(clips[cur]); }
   else if (e.key === "ArrowRight") { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 2); }
@@ -3910,6 +4512,109 @@ function optionList(label, key, options, current, field) {
           <b>${esc(o.score)}</b><span class="topt-text">${esc(o[field])}</span><i>${esc(o.angle || "")}</i>
         </button>`).join("")}</div>
     </div>`;
+}
+
+// ---------------------------------------------------------------- posting
+//
+// TikTok and Instagram cannot be posted to from here (webapp/post_plan.py says
+// why), so the app does everything but the last click: the caption copied,
+// the file shown, the upload page opened -- and, for later, a reminder.
+
+const POST_FIELDS = { instagram: ["sfIgCaption", "sfIgTags"], tiktok: ["sfTtCaption", "sfTtTags"] };
+const POST_NAMES = { instagram: "Instagram", tiktok: "TikTok" };
+
+function postKit(platform) {
+  const name = POST_NAMES[platform];
+  const later = platform === "tiktok"
+    ? "TikTok's own upload page can also schedule a post up to 10 days ahead."
+    : "";
+  return `<div class="postkit" data-kit="${platform}">
+      <div class="postkit-row">
+        <button class="btn primary" data-postnow="${platform}">Post it on ${esc(name)}</button>
+        <span class="sf-hint">Copies the caption and hashtags, shows the file, and opens ${esc(name)}. Drag the file in and paste.</span>
+      </div>
+      <div class="postkit-row">
+        <input type="datetime-local" data-planwhen="${platform}" aria-label="When to post it">
+        <button class="btn" data-plan="${platform}">Remind me then</button>
+      </div>
+      <p class="sf-hint">A desktop reminder at that time, while ClipMint is open. ${esc(later)}${
+        platform === "instagram" ? ` <button class="linkish" data-metaplanner>Schedule it in Meta Business Suite instead</button>` : ""}</p>
+      <ul class="plan-list" data-planlist="${platform}"></ul>
+    </div>`;
+}
+
+function postText(platform) {
+  const [capId, tagId] = POST_FIELDS[platform];
+  const caption = ($(capId) && $(capId).value || "").trim();
+  const tags = ($(tagId) && $(tagId).value || "").trim();
+  // A caption that already carries its hashtags does not get them twice.
+  const missing = tags.split(/\s+/).filter((t) => t && !caption.includes(t)).join(" ");
+  return missing ? `${caption}\n\n${missing}` : caption;
+}
+
+function drawPlans(box, items) {
+  for (const platform of Object.keys(POST_NAMES)) {
+    const ul = box.querySelector(`[data-planlist="${platform}"]`);
+    if (!ul) continue;
+    const mine = items.filter((i) => i.platform === platform);
+    ul.innerHTML = mine.map((i) => {
+      const when = new Date(i.at);
+      const past = when < new Date();
+      return `<li class="${past ? "past" : ""}">${esc(when.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}${past ? ` <em>${esc(I18N.t("due"))}</em>` : ""} <button class="linkish" data-unplan="${esc(i.id)}">${esc(I18N.t("Remove"))}</button></li>`;
+    }).join("");
+  }
+}
+
+function wirePostKits(box, c) {
+  const job = jobOf(c);
+  const plans = () => api(`/api/post-plan?job=${encodeURIComponent(job)}&file=${encodeURIComponent(c.file)}`)
+    .then((d) => drawPlans(box, d.items || [])).catch(() => {});
+  plans();
+  box.querySelectorAll("[data-postnow]").forEach((b) => {
+    b.onclick = async () => {
+      const platform = b.dataset.postnow;
+      await copy(postText(platform), `Caption copied. Opening ${POST_NAMES[platform]}…`);
+      try {
+        await api(`/api/jobs/${encodeURIComponent(job)}/post-kit`,
+                  json("POST", { file: c.file, platform }));
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  box.querySelectorAll("[data-plan]").forEach((b) => {
+    const platform = b.dataset.plan;
+    const input = box.querySelector(`[data-planwhen="${platform}"]`);
+    if (input && !input.value) {
+      // Tomorrow at six in the evening, a common time to post.
+      const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(18, 0, 0, 0);
+      input.value = new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+    b.onclick = async () => {
+      const at = input && input.value ? new Date(input.value) : null;
+      if (!at || isNaN(at)) { toast("Pick a time first."); return; }
+      try {
+        const d = await api(`/api/jobs/${encodeURIComponent(job)}/post-plan`,
+                            json("POST", { file: c.file, platform, at: at.toISOString() }));
+        drawPlans(box, d.items || []);
+        toast(`I'll remind you to post it on ${POST_NAMES[platform]}.`);
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  box.querySelectorAll("[data-planlist]").forEach((ul) => {
+    ul.onclick = async (ev) => {
+      const btn = ev.target.closest("[data-unplan]");
+      if (!btn) return;
+      try { await api(`/api/post-plan/${encodeURIComponent(btn.dataset.unplan)}`, { method: "DELETE" }); }
+      catch (_) { /* already gone */ }
+      plans();
+    };
+  });
+  const meta = box.querySelector("[data-metaplanner]");
+  if (meta) {
+    meta.onclick = async () => {
+      await copy(postText("instagram"), "Caption copied. Opening Meta Business Suite…");
+      try { await api("/api/open-upload?what=meta-planner", { method: "POST" }); } catch (_) { /* a nicety */ }
+    };
+  }
 }
 
 function renderSeo() {
@@ -3992,6 +4697,7 @@ function renderSeo() {
                reels ? reels.cover_text : "", { count: 40 })
     + seoField("Alt text — Advanced settings, Accessibility", "sfIgAlt",
                reels ? reels.alt_text : "", { count: 100 })
+    + postKit("instagram")
     + `</div>`
 
     // ---- TikTok
@@ -3999,6 +4705,7 @@ function renderSeo() {
     + seoField("Caption — paste into TikTok", "sfTtCaption", tiktok ? tiktok.caption : "",
                { multiline: true, rows: 6, count: 4000 })
     + seoField("Hashtags", "sfTtTags", tiktok ? (tiktok.hashtags || []).join(" ") : "")
+    + postKit("tiktok")
     + `</div>`
 
     + socialNote
@@ -4016,6 +4723,7 @@ function renderSeo() {
   $("sfTtTags").value = tiktok ? (tiktok.hashtags || []).join(" ") : "";
   renderUploadBox();
   if (!ytu) loadYtu().then(renderUploadBox);
+  wirePostKits(box, c);
 
   box.querySelectorAll("[data-plat]").forEach((b) => {
     b.onclick = () => {
@@ -4357,7 +5065,7 @@ function toggleCaptions() {
   if (!canFixCaptions(c)) return;
   $("capText").value = joinWords((c.caption_words || []).length ? c.caption_words : c.heard_words);
   $("capFixMsg").innerHTML = "";
-  p.classList.remove("seo-on", "trim-on");
+  p.classList.remove("seo-on", "trim-on", "text-on", "react-on");
   closeFrame();
   p.classList.add("cap-on");
 }
@@ -4418,7 +5126,7 @@ async function toggleFrame() {
   if (p.classList.contains("frame-on")) { closeFrame(); return; }
   const c = clips[cur];
   if (!canFrame(c)) return;
-  p.classList.remove("seo-on", "trim-on", "cap-on");
+  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on", "react-on");
   p.classList.add("frame-on");
   $("frMsg").innerHTML = "";
   $("frNote").textContent = "";
@@ -4430,7 +5138,11 @@ async function toggleFrame() {
   try {
     const g = await api(frameUrl(c, "frame"));
     if (clips[cur] !== c || !p.classList.contains("frame-on")) return;
-    framer = { ...g, clip: c, moved: false, capMoved: false };
+    framer = { ...g, clip: c, moved: false, capMoved: false, camMoved: false,
+               mode: "game", mark: g.cam_mark ? { ...g.cam_mark } : null };
+    $("frModeBar").classList.toggle("hidden", !g.can_mark_cam);
+    $("frAll").checked = !!g.cam_mark_run;
+    setFrameMode(g.can_mark_cam && g.no_webcam ? "cam" : "game");
     $("frStage").style.aspectRatio = `${g.src_w} / ${g.src_h}`;
     $("frTime").value = 500;
     loadStill();
@@ -4452,12 +5164,37 @@ async function toggleFrame() {
 
 function frameNote(g, travels) {
   if (!travels) return I18N.t("This clip already shows the whole picture across. There is nothing to move, but the captions can go higher or lower.");
-  if (g.no_webcam) return I18N.t("No webcam was found in this clip, so it shows the game on its own. If yours sits in a corner, say which in the box, like “webcam bottom left”, and run it again.");
+  if (g.no_webcam) return I18N.t("No webcam was found in this clip, so it shows the game on its own. Draw a box around your webcam to put it back on top.");
   if (g.panel === "gameplay") return I18N.t("Your webcam is found automatically. This moves the part of the game shown under it.");
   if (g.manual) return I18N.t("Placed by hand. Back to automatic hands it back to the app.");
   if (g.moving) return I18N.t("Right now the frame follows the face, or whoever is talking. Placing it holds it still for the whole clip.");
   return "";
 }
+
+function setFrameMode(mode) {
+  if (!framer) return;
+  framer.mode = mode;
+  for (const b of $("frModeBar").querySelectorAll("[data-frmode]")) {
+    b.classList.toggle("on", b.dataset.frmode === mode);
+  }
+  const marking = mode === "cam";
+  $("frStage").classList.toggle("marking", marking);
+  $("frAllRow").classList.toggle("hidden", !marking);
+  if (marking) {
+    $("frNote").textContent = framer.mark
+      ? I18N.t("Your webcam, marked by hand. Draw again to move it.")
+      : I18N.t("Drag a box around your webcam overlay. It goes on top of the Short, the game under it.");
+  } else {
+    const travels = framer.win_w < framer.src_w || framer.win_h < framer.src_h;
+    $("frNote").textContent = frameNote(framer, travels);
+  }
+  drawFrame();
+}
+$("frModeBar").onclick = (e) => {
+  const b = e.target.closest("[data-frmode]");
+  if (b) setFrameMode(b.dataset.frmode);
+};
+$("frAll").onchange = () => { if (framer) { framer.camMoved = framer.camMoved || !!framer.mark; drawFrame(); } };
 
 function closeFrame() {
   $("player").classList.remove("frame-on");
@@ -4484,7 +5221,10 @@ function drawFrame() {
   box.top = `${(top / f.src_h) * 100}%`;
   box.width = `${(f.win_w / f.src_w) * 100}%`;
   box.height = `${(f.win_h / f.src_h) * 100}%`;
-  const cam = f.panel === "gameplay" ? f.cam : null;
+  // A marked webcam is in fractions of the source; a found one in pixels.
+  const cam = f.mark ? { x: f.mark.x * f.src_w, y: f.mark.y * f.src_h,
+                         w: f.mark.w * f.src_w, h: f.mark.h * f.src_h }
+    : (f.panel === "gameplay" ? f.cam : null);
   $("frCam").classList.toggle("hidden", !cam);
   if (cam) {
     Object.assign($("frCam").style, {
@@ -4492,7 +5232,7 @@ function drawFrame() {
       width: `${(cam.w / f.src_w) * 100}%`, height: `${(cam.h / f.src_h) * 100}%`,
     });
   }
-  $("frApply").disabled = !(f.moved || f.capMoved);
+  $("frApply").disabled = !(f.moved || f.capMoved || f.camMoved);
 }
 
 // Wherever the pointer goes, the middle of the box follows, kept inside.
@@ -4509,14 +5249,36 @@ function frameAt(e) {
   drawFrame();
 }
 
+// Marking the webcam: press at one corner, let go at the other.
+function stagePoint(e) {
+  const r = $("frStage").getBoundingClientRect();
+  return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+           y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+}
+function markTo(e) {
+  const f = framer, a = f.markFrom, b = stagePoint(e);
+  f.mark = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+             w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+  f.camMoved = f.mark.w > 0.03 && f.mark.h > 0.03;
+  drawFrame();
+}
+
 $("frStage").addEventListener("pointerdown", (e) => {
-  if (!framer || $("frStage").classList.contains("fixed")) return;
+  if (!framer) return;
+  if (framer.mode === "cam") {
+    $("frStage").setPointerCapture(e.pointerId);
+    $("frStage").classList.add("drag");
+    framer.markFrom = stagePoint(e);
+    return;
+  }
+  if ($("frStage").classList.contains("fixed")) return;
   $("frStage").setPointerCapture(e.pointerId);
   $("frStage").classList.add("drag");
   frameAt(e);
 });
 $("frStage").addEventListener("pointermove", (e) => {
-  if ($("frStage").classList.contains("drag")) frameAt(e);
+  if (!$("frStage").classList.contains("drag") || !framer) return;
+  if (framer.mode === "cam") markTo(e); else frameAt(e);
 });
 ["pointerup", "pointercancel"].forEach((ev) =>
   $("frStage").addEventListener(ev, () => $("frStage").classList.remove("drag")));
@@ -4553,6 +5315,11 @@ async function sendFrame(body, doing, done) {
   try {
     const updated = await api(frameUrl(c, "frame"), json("PUT", body));
     patchClip(cur, updated);
+    // The rest of the run is being made again: show it like a retry.
+    if (updated.rerendering) {
+      $("progress").classList.remove("hidden");
+      follow(jobOf(c));
+    }
     vid.src = `${updated.url}?v=${Date.now()}`;
     $("pDownload").href = updated.url;
     $("pDownload").setAttribute("download", updated.file);
@@ -4576,14 +5343,180 @@ $("frApply").onclick = () => {
   if (f.moved || f.manual) { body.x = f.x; body.y = f.y; } else body.auto = true;
   if (f.capMoved) body.caption_y = Number($("frCapY").value) / 100;
   else if (!f.caption_set) body.caption_auto = true;
-  sendFrame(body, I18N.t("Framing it again from the source…"), I18N.t("Clip reframed."));
+  if (f.camMoved && f.mark) {
+    body.cam = f.mark;
+    body.cam_all = $("frAll").checked;
+  }
+  sendFrame(body, I18N.t("Framing it again from the source…"),
+            body.cam_all ? I18N.t("Clip reframed. The rest of the run is being made again with this webcam.")
+              : I18N.t("Clip reframed."));
 };
 $("frAuto").onclick = () => {
   if (!framer) return;
-  sendFrame({ auto: true, caption_auto: true },
+  sendFrame({ auto: true, caption_auto: true, cam_auto: true,
+              cam_all: !!(framer.cam_mark_run && $("frAll").checked) },
             I18N.t("Handing the framing back to the app…"), I18N.t("Back to automatic framing."));
 };
 $("pFrameBtn").onclick = toggleFrame;
+
+// ---------------------------------------------------------------- words on screen
+//
+// The hook line and the title are the model's writing burned into the
+// picture, and the upload's title box cannot fix a word in them. This puts
+// different words there, or none, and renders the clip again.
+
+let textMode = "hook";
+
+function shownText(c) {
+  if (c.overlay_text != null) return c.overlay_text;
+  const seo = c.seo || {};
+  return (c.edit && c.edit.title ? seo.title : seo.hook_text) || "";
+}
+function shownMode(c) {
+  if (c.overlay_mode) return c.overlay_mode;
+  if (c.edit && c.edit.title) return "title";
+  return c.edit && c.edit.captions && c.edit.captions !== "off" ? "hook" : "off";
+}
+function drawTextMode() {
+  for (const b of $("txModeBar").querySelectorAll("[data-mode]")) {
+    b.classList.toggle("on", b.dataset.mode === textMode);
+  }
+  $("txText").disabled = textMode === "off";
+}
+function toggleText() {
+  const p = $("player");
+  if (p.classList.contains("text-on")) { p.classList.remove("text-on"); return; }
+  const c = clips[cur];
+  if (!canFrame(c)) return;
+  textMode = shownMode(c);
+  $("txText").value = shownText(c).replace(/#\w+/g, "").replace(/\s+/g, " ").trim();
+  $("txMsg").innerHTML = "";
+  drawTextMode();
+  p.classList.remove("seo-on", "trim-on", "cap-on", "react-on");
+  closeFrame();
+  p.classList.add("text-on");
+  $("txText").focus();
+}
+$("pTextBtn").onclick = toggleText;
+$("txClose").onclick = () => $("player").classList.remove("text-on");
+$("txModeBar").onclick = (e) => {
+  const b = e.target.closest("[data-mode]");
+  if (!b) return;
+  textMode = b.dataset.mode;
+  drawTextMode();
+};
+$("txReset").onclick = () => {
+  const c = clips[cur];
+  if (!c) return;
+  const seo = c.seo || {};
+  $("txText").value = (textMode === "title" ? seo.title : seo.hook_text) || "";
+};
+$("txApply").onclick = async () => {
+  const c = clips[cur];
+  if (!canFrame(c)) return;
+  $("txApply").disabled = true;
+  busy(true, I18N.t("Burning the words in again…"));
+  $("txMsg").innerHTML = "";
+  vid.pause();
+  try {
+    const updated = await api(frameUrl(c, "text"),
+                              json("PUT", { text: $("txText").value, mode: textMode }));
+    patchClip(cur, updated);
+    vid.src = `${updated.url}?v=${Date.now()}`;
+    $("pDownload").href = updated.url;
+    $("pDownload").setAttribute("download", updated.file);
+    vid.play().catch(() => {});
+    toast(I18N.t("Words on screen changed."));
+    $("player").classList.remove("text-on");
+  } catch (e) {
+    $("txMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally {
+    busy(false);
+    $("txApply").disabled = false;
+  }
+};
+// ---------------------------------------------------------------- reaction
+//
+// One image or sound from the creator's own library on the clip's big
+// moment (issue #21). The run suggests one by mood when asked to; here it can
+// be swapped for any file in the library, or taken off, and the clip is
+// rendered again. What is chosen here sticks through later renders.
+
+let rxPick = null;   // the file chosen in the panel; "" for none
+
+function reactionUrl(name) { return `/api/reactions/file?name=${encodeURIComponent(name)}`; }
+
+function drawReaction() {
+  const c = clips[cur];
+  if (!c) return;
+  const has = (c.edit && c.edit.reaction) || "";
+  $("rxNow").textContent = has ? `${I18N.t("This clip has")} ${has}` : I18N.t("This clip has no reaction.");
+  const tags = reactionState.tags || [];
+  const chip = (name, label, kind) =>
+    `<button class="chip${rxPick === name ? " on" : ""}" data-rx="${esc(name)}">${kind === "sound" ? "&#9835; " : ""}${esc(label)}</button>`;
+  $("rxList").innerHTML = tags.length
+    ? chip("", I18N.t("None"), "") + tags.map((t) =>
+        `<div class="rx-tag"><span>${esc(t.tag)}</span><div class="chipbar wrap">${
+          t.files.map((f) => chip(f.name, f.name.split("/").pop(), f.kind)).join("")}</div></div>`).join("")
+    : `<p class="hint">${esc(I18N.t("The reactions folder is empty. Open it and put images or sounds in a subfolder per mood."))}</p>`;
+  const prev = $("rxPreview");
+  if (rxPick) {
+    const sound = /\.(mp3|wav|m4a|aac|ogg|flac|opus)$/i.test(rxPick);
+    prev.innerHTML = sound
+      ? `<audio controls src="${reactionUrl(rxPick)}"></audio>`
+      : `<img src="${reactionUrl(rxPick)}" alt="">`;
+  } else prev.innerHTML = "";
+  $("rxApply").disabled = rxPick === null || rxPick === has;
+  $("rxApply").textContent = I18N.t(rxPick === "" ? "Take it off" : "Put it in");
+}
+
+async function toggleReaction() {
+  const p = $("player");
+  if (p.classList.contains("react-on")) { p.classList.remove("react-on"); return; }
+  const c = clips[cur];
+  if (!canFrame(c)) return;
+  rxPick = null;
+  $("rxMsg").innerHTML = "";
+  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on");
+  closeFrame();
+  p.classList.add("react-on");
+  drawReaction();
+  await loadReactions();
+  drawReaction();
+}
+$("pReactBtn").onclick = toggleReaction;
+$("rxClose").onclick = () => $("player").classList.remove("react-on");
+$("rxOpen").onclick = async () => { await openReactions(); drawReaction(); };
+$("rxList").onclick = (e) => {
+  const b = e.target.closest("[data-rx]");
+  if (!b) return;
+  rxPick = b.dataset.rx;
+  drawReaction();
+};
+$("rxApply").onclick = async () => {
+  const c = clips[cur];
+  if (!canFrame(c) || rxPick === null) return;
+  $("rxApply").disabled = true;
+  busy(true, I18N.t(rxPick ? "Putting the reaction in…" : "Taking the reaction off…"));
+  $("rxMsg").innerHTML = "";
+  vid.pause();
+  try {
+    const updated = await api(frameUrl(c, "reaction"), json("PUT", { name: rxPick }));
+    patchClip(cur, updated);
+    vid.src = `${updated.url}?v=${Date.now()}`;
+    $("pDownload").href = updated.url;
+    $("pDownload").setAttribute("download", updated.file);
+    vid.play().catch(() => {});
+    toast(I18N.t(rxPick ? "Reaction changed." : "Reaction taken off."));
+    $("player").classList.remove("react-on");
+  } catch (e) {
+    $("rxMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally {
+    busy(false);
+    drawReaction();
+  }
+};
+
 $("frClose").onclick = closeFrame;
 $("pTrimBtn").onclick = toggleTrim;
 $("trimClose").onclick = () => $("player").classList.remove("trim-on");

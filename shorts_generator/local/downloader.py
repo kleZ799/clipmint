@@ -397,33 +397,13 @@ def fetch_video_meta(video_url: str) -> Dict:
     return meta
 
 
-def download_youtube_local(video_url: str, fmt: str = "720", out_dir: Optional[str] = None) -> str:
-    """Download a remote URL or return a local file path unchanged."""
-    local_path = _resolve_local_path(video_url)
-    if local_path:
-        print(f"[download/local] using local file: {local_path}", flush=True)
-        return local_path
-
-    yt_dlp = _import_ytdlp()
-    out_dir = out_dir or LOCAL_OUTPUT_DIR
-    os.makedirs(out_dir, exist_ok=True)
-
-    video_id = _extract_youtube_video_id(video_url)
-    cached = _existing_download(out_dir, video_id) if video_id else None
-    if cached:
-        if _cache_is_good_enough(cached, fmt):
-            print(f"[download/local] reusing cached download: {cached} "
-                  f"({_probe_height(cached)}p)", flush=True)
-            return cached
-        print(f"[download/local] cached copy is only {_probe_height(cached)}p — "
-              f"fetching a better one for '{fmt}'", flush=True)
-
+def _ydl_opts(fmt: str, out_dir: str) -> Dict:
+    """The yt-dlp options a download of `fmt` into `out_dir` uses."""
     # Tag the filename with the requested quality so a higher-quality re-fetch
     # sits alongside the old copy instead of overwriting it (and invalidating
     # the transcript cached against it).
     tag = "" if fmt in ("720",) else f"_{(fmt or 'best').strip().lower()}"
-    print(f"[download/local] {video_url} @ {fmt} → {out_dir}/", flush=True)
-    ydl_opts = {
+    return {
         "format": _format_for(fmt),
         # Named after the video, with the id kept in brackets. "source_dQw4w9
         # WgXcQ.mp4" tells a person nothing about which video it is, and this
@@ -474,6 +454,95 @@ def download_youtube_local(video_url: str, fmt: str = "720", out_dir: Optional[s
         # which is the one people actually report.
         "http_chunk_size": 10 * 1024 * 1024,
     }
+
+
+# The audio-first download lives in a folder of its own: _existing_download
+# scans the source folder for any .webm or .mp4 carrying the video's id, and an
+# audio-only file found there would be taken for a cached copy of the video.
+AUDIO_FIRST_DIR = ".audio-first"
+
+
+def fetch_audio_first(video_url: str, fmt: str = "720",
+                      out_dir: Optional[str] = None) -> Optional[Dict]:
+    """Download only the audio stream the full download will merge in.
+
+    A long video spends most of its download on pictures that transcription
+    never looks at. Fetched on its own, the sound is a few percent of the
+    bytes, so Whisper can start while the video is still coming -- the two
+    longest stages of a run overlap instead of queueing. This asks yt-dlp
+    which streams the real download will pick, with the real download's own
+    options, and fetches that exact audio stream; the caller checks the
+    finished video's sound against it before trusting the transcript.
+
+    Returns {"audio": path, "planned": the path the full download will write}
+    or None when there is nothing to gain: a local file, a copy on disk that is
+    already good enough, or a video served as one stream with no separate
+    audio.
+    """
+    if _resolve_local_path(video_url):
+        return None
+    out_dir = out_dir or LOCAL_OUTPUT_DIR
+    video_id = _extract_youtube_video_id(video_url)
+    cached = _existing_download(out_dir, video_id) if video_id else None
+    if cached and _cache_is_good_enough(cached, fmt):
+        return None
+
+    yt_dlp = _import_ytdlp()
+    opts = _ydl_opts(fmt, out_dir)
+
+    def plan(ydl):
+        info = ydl.extract_info(video_url, download=False)
+        return info, ydl.prepare_filename(info)
+
+    info, planned = yt_access.run(yt_dlp, dict(opts, progress_hooks=[]), plan)
+    picked = info.get("requested_formats") or []
+    audio = [f for f in picked
+             if (f.get("vcodec") in (None, "none")) and f.get("acodec") not in (None, "none")]
+    if len(picked) != 2 or len(audio) != 1 or not audio[0].get("format_id"):
+        return None
+
+    folder = os.path.join(out_dir, AUDIO_FIRST_DIR)
+    os.makedirs(folder, exist_ok=True)
+    audio_opts = dict(opts, format=audio[0]["format_id"],
+                      outtmpl=os.path.join(folder, "%(id)s.%(format_id)s.%(ext)s"))
+    audio_opts.pop("merge_output_format", None)
+    print(f"[download/local] fetching the sound first "
+          f"({_size(audio[0].get('filesize') or audio[0].get('filesize_approx'))}) "
+          f"so transcription can start while the video downloads", flush=True)
+
+    def fetch(ydl):
+        got = ydl.extract_info(video_url, download=True)
+        return ydl.prepare_filename(got)
+
+    path = yt_access.run(yt_dlp, audio_opts, fetch)
+    if not os.path.exists(path):
+        return None
+    return {"audio": path, "planned": planned}
+
+
+def download_youtube_local(video_url: str, fmt: str = "720", out_dir: Optional[str] = None) -> str:
+    """Download a remote URL or return a local file path unchanged."""
+    local_path = _resolve_local_path(video_url)
+    if local_path:
+        print(f"[download/local] using local file: {local_path}", flush=True)
+        return local_path
+
+    yt_dlp = _import_ytdlp()
+    out_dir = out_dir or LOCAL_OUTPUT_DIR
+    os.makedirs(out_dir, exist_ok=True)
+
+    video_id = _extract_youtube_video_id(video_url)
+    cached = _existing_download(out_dir, video_id) if video_id else None
+    if cached:
+        if _cache_is_good_enough(cached, fmt):
+            print(f"[download/local] reusing cached download: {cached} "
+                  f"({_probe_height(cached)}p)", flush=True)
+            return cached
+        print(f"[download/local] cached copy is only {_probe_height(cached)}p — "
+              f"fetching a better one for '{fmt}'", flush=True)
+
+    print(f"[download/local] {video_url} @ {fmt} → {out_dir}/", flush=True)
+    ydl_opts = _ydl_opts(fmt, out_dir)
 
     def _run(opts):
         def once(ydl):

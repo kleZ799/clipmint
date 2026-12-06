@@ -7,7 +7,7 @@ build that ships as 1.4.0 while telling the updater it is 1.3.2 would offer
 every user an update to the version they are already running.
 """
 
-APP_VERSION = "1.31.6"
+APP_VERSION = "1.36.0"
 
 # Where updates come from. Hardcoded on purpose: the page must never be able
 # to point the updater at a different repository.
@@ -16,4 +16,4 @@ UPDATE_REPO = "kleZ799/clipmint"
 # The public site: home page and privacy policy. Google's consent screen links
 # here, and the link in the app must match it. site/build.py reads this too, so
 # moving the site to a new domain is this one line (plus the Cloud Console).
-SITE_URL = "https://klez799.github.io/clipmint/"
+SITE_URL = "https://clipmint.dev/"

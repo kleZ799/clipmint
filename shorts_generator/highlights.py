@@ -21,10 +21,13 @@ The model scores both, and `score` is the blend the rest of the app sorts on.
 import hashlib
 import json
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from . import boundaries, content_kinds, muapi, signals, visual
+from .config import rank_parallel
 from .signals import AudioTrack
 
 
@@ -1049,14 +1052,12 @@ def get_highlights(
             print(f"[highlights] resuming — {len(done)}/{len(chunks)} chunk(s) "
                   f"already ranked earlier", flush=True)
 
-        all_highlights: List[Dict] = []
-        for i, chunk in enumerate(chunks):
-            offset = chunk.get("_offset", 0)
-            key = str(i)
-            if key in done:
-                all_highlights.extend(done[key])
-                continue
+        todo = [i for i in range(len(chunks)) if str(i) not in done]
+        saving = threading.Lock()
 
+        def rank_chunk(i: int) -> None:
+            chunk = chunks[i]
+            offset = chunk.get("_offset", 0)
             text = build_transcript_text(chunk, chat=chat, offset=offset)
             print(f"[highlights] chunk {i + 1}/{len(chunks)} (offset {offset:.0f}s)", flush=True)
             result = call_highlight_api(text, content_info, chunk["duration"], num_clips=num_clips, is_chunk=True, llm_fn=llm_fn, clip_seconds=clip_seconds, brief=brief, chat_note=chat_note, asks=asks)
@@ -1065,14 +1066,36 @@ def get_highlights(
                 h["start_time"] = float(h["start_time"]) + offset
                 h["end_time"] = float(h["end_time"]) + offset
                 ranked.append(h)
-            all_highlights.extend(ranked)
-
             # Written per chunk, not at the end: the whole point is to survive
             # the failure that happens on the *next* one.
-            done[key] = ranked
-            _save_checkpoint(checkpoint_path, fingerprint, done,
-                             content=content_info, duration=duration)
+            with saving:
+                done[str(i)] = ranked
+                _save_checkpoint(checkpoint_path, fingerprint, done,
+                                 content=content_info, duration=duration)
+                print(f"[highlights] {len(done)}/{len(chunks)} chunk(s) ranked", flush=True)
 
+        # Chunks are independent requests, and on a long video they were the
+        # one stage that sat waiting on the network one at a time: a 4-hour
+        # VOD is a dozen chunks, each 20-60s of somebody else's server. A few
+        # at once cuts that to a third without going near a free tier's
+        # per-minute cap. See config.rank_parallel for how many.
+        workers = min(len(todo), rank_parallel())
+        if workers > 1:
+            print(f"[highlights] ranking {len(todo)} chunk(s), {workers} at a time", flush=True)
+        if workers <= 1:
+            for i in todo:
+                rank_chunk(i)
+        else:
+            with ThreadPoolExecutor(max_workers=workers,
+                                    thread_name_prefix="rank-chunk") as ex:
+                # list() re-raises the first chunk that failed. Every chunk
+                # that finished before it is already checkpointed, so Try
+                # again only re-asks for what is missing.
+                list(ex.map(rank_chunk, todo))
+
+        # In chunk order, whichever finished first, so the same answers always
+        # make the same candidates.
+        all_highlights = [h for i in range(len(chunks)) for h in done.get(str(i), [])]
         candidates = dedupe_highlights(all_highlights)
     else:
         text = build_transcript_text(transcript, chat=chat)

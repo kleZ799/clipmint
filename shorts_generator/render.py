@@ -160,7 +160,8 @@ def render_highlights(
     print(f"[render] {spec.layout} · {spec.describe()} · {out_w}x{out_h}", flush=True)
 
     opts = options_from_spec(spec, kind)
-    will_edit = opts.anything
+    will_edit = opts.anything or any(r.get("overlay_text") or r.get("reaction")
+                                     for r in highlights)
     results = _render_by_layout(source_path, highlights, spec, out_dir,
                                 out_w, out_h, name_prefix, is_intermediate=will_edit)
     if will_edit:
@@ -174,7 +175,7 @@ def render_highlights(
 def _edit(results: List[Dict], opts, language: Optional[str],
           llm_fn, initial_prompt: Optional[str] = None,
           from_intermediate: bool = False) -> None:
-    """Captions, jump cuts, punch-ins, emoji, B-roll and merged cold open."""
+    """Captions, jump cuts, punch-ins, emoji, B-roll, reactions and merged cold open."""
     from .autoedit import polish
     polish(results, opts, language=language, llm_fn=llm_fn,
            initial_prompt=initial_prompt, from_intermediate=from_intermediate)
@@ -212,6 +213,7 @@ def _render_by_layout(source_path: str, highlights: List[Dict], spec: LayoutSpec
             face_context_multiple=spec.face_zoom,
             name_prefix=name_prefix,
             is_intermediate=is_intermediate,
+            cam_mark=spec.cam_mark,
         )
 
     if spec.layout == "facetrack":

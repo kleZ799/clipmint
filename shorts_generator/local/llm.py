@@ -69,7 +69,17 @@ _META_TIMEOUT_SEC = 15.0
 _model_cache: Tuple[float, List[str]] = (0.0, [])
 _MODEL_CACHE_SECONDS = 600
 
-
+# google-genai waits forever unless told otherwise. A connection that stalls
+# then raises nothing, so the retries in _call_gemini_with never start and the
+# run sits on one chunk for good -- a tester's one-hour video was still
+# "ranking" a day later. On expiry the call fails as a timeout and is retried
+# like any other blip, so the limit is how long a stall costs. It was ten
+# minutes, the OpenAI and Anthropic SDKs' default, and that is what a stall
+# then cost: measured on a 105-minute video, a 20-minute ranking chunk took
+# 20s on gemini-3.5-flash with full reasoning and 5s on flash-lite, while one
+# identical call sat 12.5 minutes before answering. Two minutes is six times
+# the slowest real answer and a fifth of what a stall used to cost. The probes
+# a settings page makes are tiny, so they get much less.
 def _gemini_client(api_key: str, timeout_sec: float = _TEXT_TIMEOUT_SEC):
     """Build a Gemini client with finite timeout and SDK retries disabled."""
     try:
@@ -301,6 +311,13 @@ def _ollama(path: str, payload: Optional[dict] = None,
             r = requests.get(url, timeout=timeout)
         else:
             r = requests.post(url, json=payload, timeout=timeout)
+    except requests.Timeout as e:
+        if timeout < 60:  # a probe, not a ranking call
+            raise OllamaError(f"Ollama isn't answering at {ollama_host()}.") from e
+        raise OllamaError(
+            f"Ollama took longer than {int(timeout // 60)} min on one request. "
+            f"A smaller model, or a GPU it fits on, answers faster."
+        ) from e
     except requests.RequestException as e:
         raise OllamaError(
             f"Ollama isn't answering at {ollama_host()}. Start it (the Ollama app, "
@@ -750,7 +767,6 @@ _key_cooldown_until: Dict[str, float] = {}     # monotonic timestamp
 _key_fail_count: Dict[str, int] = {}
 _key_dead_today: Set[str] = set()              # f"{quota_day()}|{slot_id}"
 _key_in_flight: Set[str] = set()               # slot_ids currently running a request
-
 
 def _dead_key(slot_id: str) -> str:
     return f"{usage.quota_day()}|{slot_id}"

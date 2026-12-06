@@ -15,7 +15,8 @@ the places where another tool does more than ClipMint are listed too.
   or Vizard run in the browser.
 - **You need dubbing or posting to TikTok and Instagram from the app:** Clips
   Kitty or OpenShorts do that today, and OpenClipper posts to TikTok; ClipMint
-  doesn't yet.
+  gets you to the upload page in one click with the caption copied, and
+  reminds you when to post, but the last click is yours.
 
 ## Hosted clippers
 
@@ -67,8 +68,9 @@ nothing.
 ## What ClipMint doesn't do yet
 
 - No dubbing or translated voice.
-- Posts to YouTube only; Reels and TikTok captions are written for you, but you
-  upload those yourself.
+- Posts to YouTube only. For Reels and TikTok it copies the caption, shows the
+  file and opens the upload page, and can remind you at a planned time, but
+  you press post yourself.
 - No split view for two people side by side; it follows whoever is talking
   instead.
 - The Mac build has never been run on a real Mac, and the Linux build hasn't
@@ -106,7 +108,7 @@ built is written up in the [engineering case study](case-study.md).
 
 [Download ClipMint](https://github.com/kleZ799/clipmint/releases/latest) ·
 [README](https://github.com/kleZ799/clipmint#readme) ·
-[Website](https://klez799.github.io/clipmint/)
+[Website](https://clipmint.dev/)
 
 Something here out of date, or unfair to another tool?
 [Open an issue](https://github.com/kleZ799/clipmint/issues/new) and I'll fix it.

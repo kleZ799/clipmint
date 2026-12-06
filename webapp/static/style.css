@@ -668,11 +668,11 @@ select { appearance: none; cursor: pointer; padding-right: 34px;
   background-repeat: no-repeat;
 }
 
-label.fld { display: block; margin-bottom: 14px; }
+label.fld, div.fld { display: block; margin-bottom: 14px; }
 /* display:block outranks the browser's own [hidden] rule, so a field the
    script hides stays on screen without this. */
 label.fld[hidden] { display: none; }
-label.fld > span {
+label.fld > span, div.fld > span {
   display: block;
   font-size: 12.5px;
   color: var(--text-2);
@@ -1440,6 +1440,52 @@ label.fld > span a:hover { text-decoration: underline; }
 .yu-prog { margin-top: 12px; }
 .yu-prog p { color: var(--text-3); font-size: 12px; margin-top: 7px; font-variant-numeric: tabular-nums; }
 .ytu-own { margin-top: 14px; }
+
+/* A channel's picture, or its initial on a hue of its own. */
+.yt-av {
+  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  object-fit: cover; background: var(--bg);
+}
+.yt-av.blank {
+  display: inline-grid; place-items: center;
+  font: 600 13px/1 var(--font); color: #fff;
+  background: hsl(var(--h, 0) 55% 42%);
+}
+.yt-av.sm { width: 20px; height: 20px; font-size: 10.5px; }
+
+/* Picking the channel an upload goes to. */
+.yt-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.yt-chan {
+  position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%;
+  padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 999px;
+  cursor: pointer; transition: border-color .15s, background .15s;
+}
+.yt-chan:hover { border-color: rgba(var(--fg-rgb), .25); }
+.yt-chan input { position: absolute; opacity: 0; pointer-events: none; }
+.yt-chan:has(input:checked) { border-color: var(--red); background: rgba(255, 0, 51, .08); }
+.yt-chan:has(input:focus-visible) { outline: 2px solid var(--red); outline-offset: 2px; }
+.yt-chan:has(input:disabled) { cursor: default; opacity: .6; }
+.yt-chan-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.yt-chan-txt b { font-weight: 500; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-chan-txt small { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yu-box .fld .yt-pick { margin-top: 2px; }
+.yu-done-chan { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.yu-done-chan b { font-weight: 500; color: var(--text); }
+
+/* The connected channels, in Settings. */
+.ytu-accts { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.ytu-acct {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0;
+  border-bottom: 1px solid rgba(var(--fg-rgb), .05);
+}
+.ytu-acct .yt-av { width: 34px; height: 34px; }
+.ytu-acct-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.ytu-acct-txt b { font-weight: 500; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ytu-acct-txt small { font-size: 11.5px; color: var(--text-3); }
+
+/* The channel row at the top of Upload all. */
+.bk-chan { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 22px 0; }
+.bk-chan-label { font-size: 12.5px; color: var(--text-2); }
 
 /* ============================ settings drawer ============================ */
 .scrim {
@@ -2393,6 +2439,7 @@ body.player-on .player-body { transform: none; }
 .w-ico.gh { color: var(--text); }
 .w-ico.li { color: #3a95d8; }
 .w-ico.rp { color: var(--warn); }
+.w-ico.ws { color: var(--ok); }
 .w-ico.ml { color: var(--blue); }
 .w-ico.dc { color: #7d8cf6; }
 .w-ico.fb { color: var(--ok); }
@@ -2435,6 +2482,9 @@ body.player-on .player-body { transform: none; }
 .fb-strip-txt i { font-style: normal; font-size: 12px; color: var(--text-3); }
 .fb-strip .btn { flex: 0 0 auto; }
 @media (max-width: 640px) { .fb-strip-txt i { display: none; } }
+.follow-ico { color: var(--red); }
+.w-ask { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.follow-strip .ibtn { flex: 0 0 auto; }
 
 /* Its own row under the four profiles. The address has to stay readable --
    truncating a contact address to "parthbhadana57@gm..." makes it useless --
@@ -2681,6 +2731,36 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 .ed-head .p-hint { color: var(--text-3); font-size: 12px; margin-left: auto; }
 .edit-box .ar-row { margin-top: 0; }
 .edit-box .check { margin: 12px 0; }
+.keyfix { flex-direction: column; align-items: stretch; gap: 6px; }
+.keyfix-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.keyfix-row { align-items: center; }
+.keyfix-row input { flex: 1 1 240px; min-width: 0; height: 34px; padding: 0 10px; box-sizing: border-box; }
+.postkit { margin: 14px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.postkit-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.postkit-row .sf-hint { flex: 1 1 200px; margin: 0; }
+.postkit input[type=datetime-local] { flex: 0 1 220px; }
+.plan-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); }
+.plan-list li { margin: 3px 0; }
+.plan-list li.past { color: var(--text-3); }
+.look-box { margin: 4px 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.look-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.look-row input[type=text] { flex: 1 1 220px; min-width: 0; }
+.look-result { margin-top: 10px; }
+.look-summary { margin: 0 0 6px; color: var(--text); }
+.look-list { margin: 0 0 10px; padding-left: 18px; color: var(--text-2); font-size: 13px; }
+.look-list li { margin: 2px 0; }
+.look-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.look-actions input { flex: 1 1 140px; min-width: 0; }
+.look-saved { margin-top: 10px; }
+.prompt-saved { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 6px; }
+.prompt-saved .look-saved { margin-top: 0; }
+.prompt-saved #promptSave:disabled { opacity: .45; cursor: default; text-decoration: none; }
+.look-saved .chip .x { margin-left: 6px; opacity: .6; }
+.look-saved .chip .x:hover { opacity: 1; }
+.sound-more { margin: -4px 0 12px 27px; }
+.sound-more .ar-row { margin-bottom: 6px; }
+.sound-more .hint { margin: 0; }
+.sound-count { white-space: nowrap; color: var(--text-3); }
 
 /* "set by your words": the prompt decided this one, not the control. */
 .said {
@@ -3125,3 +3205,51 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
   border-color: var(--edge);
 }
 .pool-arrows button:disabled { opacity: .32; cursor: default; }
+
+/* The clip count's own number, sat in the chip row and shaped like a chip. */
+.chipbar .count-num {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--pill);
+  text-align: center;
+}
+.chipbar .count-num.on { background: var(--text); color: var(--bg); }
+.chipbar .count-num.on::placeholder { color: var(--bg); }
+
+/* ======================= words on screen ======================= */
+.player.text-on .textfix { display: block; }
+.player.react-on .reactfix { display: block; }
+.reactfix .rx-now { margin: 0 0 10px; color: var(--text-2); font-size: 13px; overflow-wrap: anywhere; }
+.reactfix .rx-preview { display: flex; justify-content: center; margin-bottom: 10px; }
+.reactfix .rx-preview:empty { display: none; }
+.reactfix .rx-preview img { max-width: 100%; max-height: 140px; border-radius: 10px; }
+.reactfix .rx-preview audio { width: 100%; }
+.reactfix .rx-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.reactfix .rx-tag > span { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 4px; text-transform: capitalize; }
+.reactfix .rx-list > .chip { align-self: flex-start; }
+.reactfix .t-actions { margin-top: 12px; }
+.textfix .chipbar { margin-bottom: 12px; flex-wrap: wrap; }
+.textfix textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.textfix textarea:focus { outline: none; border-color: var(--blue); }
+.textfix textarea:disabled { opacity: .45; }
+.textfix .t-actions { margin-top: 12px; }
+
+/* Marking the webcam: the box is drawn, not dragged. */
+.fr-modes { margin-bottom: 10px; }
+.fr-modes.hidden, .fr-all.hidden { display: none; }
+.fr-all { margin-top: 10px; }
+.fr-stage.marking { cursor: crosshair; }
+.fr-stage.marking .fr-win { opacity: .35; }
+.fr-stage.marking .fr-cam { border: 2px solid var(--blue); background: rgba(62, 166, 255, .18); }

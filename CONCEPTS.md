@@ -62,19 +62,22 @@ engineering is.
 > into 9:16: the webcam stacked over the gameplay for a stream, a crop that
 > follows the face for a vlog, or whoever is talking on a two-person podcast. Then each clip is edited the way a
 > person would: captions burned in word by word, quiet pauses cut, a zoom on
-> the line that matters. Each clip says why it ranked where it did.
+> the line that matters, music ducked under the voice and a whoosh on the cut
+> if you want them, or the whole look copied from a Short you point it at.
+> Each clip says why it ranked where it did.
 >
 > Everything runs locally except the LLM calls. It ships as a desktop app for
 > Windows, macOS and Linux — a FastAPI server behind a native webview window,
 > or behind the browser on Linux, where that window cannot be bundled and
 > carried. Packaged with PyInstaller, and it raises a desktop notification
-> when a run finishes and nobody is watching it.
+> when a run finishes and nobody is watching it, or shuts the PC down if asked.
 >
 > The interesting parts aren't the models, they're everything around them:
 > a 3h47m VOD does not fit in a context window, so ranking is chunked and
 > checkpointed; the LLM is unreliable, so there's a retry budget and a
 > degradation path; transcription is the expensive step, so there are eight
-> layers of caching that make every re-rank free. And when the automatic
+> layers of caching that make every re-rank free, and it starts on the sound
+> while the video is still downloading. And when the automatic
 > framing is wrong, the fix is a stored parameter and a re-render from the
 > source, never an edit of the rendered file. Once clips are posted, their
 > view counts come back and are tested against chance before anything in the
@@ -575,6 +578,35 @@ was trusted, and one failed that check. Had the algorithm been tuned against
 it, it would have been tuned towards a worse answer: the voice labels scored
 it at 65% on that episode, the hand labels at 96%.
 
+### Abstaining: when "no answer" beats a guess
+
+A classifier that must always answer will answer badly on inputs that fit no
+class. The reaction library (`reactions.py`) matches a clip's words against
+each mood folder and, when nothing scores, puts **nothing** in, instead of the
+"least bad" file. That is a **reject option**: the cost of a wrong meme (a
+joke on a sad moment reads as a glitch, or as mockery) is higher than the cost
+of a clip without one, so the decision rule includes "decline". The same idea
+runs through the app: the views loop refuses to tune the ranking until a
+pattern clears chance, and a webcam search that finds no stable face falls
+back to a plain crop. Abstaining is cheap here because a person can always add
+one by hand afterwards, and that is the general condition for it: abstain when
+a human downstream can fill the gap more cheaply than they can undo a wrong
+answer.
+
+### Turning "make it look like that" into parameters
+
+"Copy this example" could have been built as a new kind of edit. It is instead
+an **inverse problem** solved into the parameter space the app already has
+(`style_match.py`): measure what can be measured without a model (length, cut
+rate from ffmpeg's scene-change score, speaking rate and silence from word
+timestamps), and ask a vision model only for what needs eyes (caption style,
+font, colour, position, size), with the prompt listing **every legal value**
+so the answer is a choice, not a description. Anything outside the list is
+dropped (`read_look`). The output is a handful of switch positions shown on the
+same controls a person would use, so it is inspectable and correctable, and
+when no model can see, the measured half still works. Constraining a model to
+an enumerated output space is the same move as structured output for ranking.
+
 ### Vision-language models, and why confidence is not evidence
 
 `vision.py` sends frames to a multimodal LLM — a model whose input can be
@@ -834,6 +866,26 @@ rest.**
 **Files:** `shorts_generator/words.py`, `captions.py`, `autoedit.py`,
 `hinglish.py`
 
+### Beam search, and when it is worth paying for
+
+Whisper decodes text one token at a time. **Greedy** decoding (beam 1) keeps
+the single likeliest token at each step; **beam search** (beam 5) keeps the
+five likeliest partial transcripts and picks the best complete one, which
+recovers when the locally likeliest word leads somewhere worse. It costs
+roughly beam-width times the decoder work. On a GPU that work is parallel and
+nearly free, so it stays at 5; on a CPU it doubled the time and, on a measured
+three-minute clip, changed no word, so it is 1 (`config.whisper_beam`). The
+general point: an accuracy knob's price depends on the hardware, so its
+default should too.
+
+The same reasoning picks the **model** per job: `small` by default (on a GPU
+it is faster than `base`, which spends its time re-decoding where it is
+unsure), and for captions in a language other than English a much larger one
+on a GPU, because small multilingual models are weakest exactly there. And the
+caption pass is told the language the whole video was heard in, instead of
+re-detecting from a few seconds of one clip: a prior from more evidence beats
+a fresh guess from less.
+
 ### Word-level timestamps, and choosing what to run them over
 
 Whisper decodes text in 30-second windows; **word timestamps** come from a
@@ -935,6 +987,28 @@ which matters both for speed and for generation loss. The zoom is a fixed-size
 than a scale that changes size mid-stream, because a graph whose frame size
 changes mid-stream has to reconfigure every filter downstream of it.
 
+### Ducking: one signal controlling another's gain
+
+Music under speech is the oldest trick in broadcast: the music drops while
+someone talks and comes back in the gaps. That is **sidechain compression**.
+A compressor normally turns a signal down when *it* gets loud; a sidechain
+compressor turns it down when a *different* signal (the key) gets loud. In
+`sound.py` the music is the signal and the clip's own audio is the key.
+
+Two parameters carry the design. **Attack and release** are asymmetric (20 ms
+down, 500 ms back up), so the duck is instant but the return is slow and does
+not "pump" between words. **Threshold and ratio** decide how hard it ducks, and
+the first setting was tuned for a podcast: it measured 8 to 19 dB of extra
+cut on a game stream, because the game is never quiet, so the key never
+releases and the music sat inaudible under the whole clip. The fix was a gentler
+ratio, which is the general lesson: a control loop tuned on one kind of input
+can sit permanently saturated on another.
+
+Before any of that, every track goes through **loudness normalisation**
+(`loudnorm`, EBU R128) to -16 LUFS. LUFS measures *perceived* loudness, weighted
+the way hearing is, rather than peak amplitude. Without it "medium" would mean
+a different thing for a quiet acoustic track and a brickwalled one.
+
 ### Sequence alignment for corrected text
 
 Fixing a misheard name is a **diff** problem. The heard words and the typed
@@ -990,11 +1064,77 @@ the CPU. Two concurrent jobs would contend for the same resource and both finish
 later — no throughput gain, worse latency, and much harder progress reporting.
 Serial execution is the right call for this workload.
 
+### Fan-out with ordered reassembly
+
+Ranking a long video is a dozen independent LLM requests. Sending them three at
+a time (`highlights.py`, a `ThreadPoolExecutor`) cuts the wall time by about
+three without changing the answer, because the results are written into a
+slot per chunk index and stitched back **in order** once all are in, so the
+output is identical to the sequential version. The number is a deliberate
+cap, not "as many as possible": three stays inside every free tier's
+per-minute allowance, and on Ollama, where the "server" is this machine's own
+GPU, it is one, because concurrent requests to one GPU just share it.
+
+Since v1.36.0 the judge and the vision pass fan out the same way
+(`parallel.in_parallel`): their batches of frames are just as independent.
+The title writer does not, on purpose. It writes every title in one request
+so that no two open alike, and splitting it would change the answer, which is
+the one thing a speed-up here is not allowed to do.
+
+Parallelism changes the failure code too. Two threads that hit the same spent
+quota at the same moment must switch provider **once**. So the switch is
+idempotent on its input: `_next_provider(why, failed)` names the provider that
+failed, and under a lock does nothing if the current provider has already
+moved past it. That is a compare-and-swap in spirit: act only if the state is
+still what you saw.
+
+### Pipelining, and proving the shortcut is exact
+
+Fan-out runs copies of one stage side by side. Pipelining overlaps
+*different* stages: the next one starts on what it needs before the previous
+one has finished. Download and transcription used to queue, but
+transcription needs only the sound, which is about 4% of the bytes. So since
+v1.36.0 the sound is fetched first and transcribed while the video downloads.
+On a 105-minute video that hides 11.5 minutes of download behind 9 of
+transcription.
+
+The catch is that the transcript is now made from a different file than the
+one the clips are cut from. "Probably the same audio" is not good enough when
+the promise is that the clips do not change, so the substitution is
+*checked*, not assumed. When the video arrives, `same_sound()` hashes every
+sample transcription would read from each file, read exactly the way it
+reads them, and compares the hashes. Spot-checking a few windows was tried
+first and was wrong both ways: it passed files whose seeks differ and failed
+ones that, read the way transcription reads them, are identical. A match means Whisper was given exactly the input it
+would have read from the video. A mismatch falls back to the slow,
+known-correct path. It is the same idea as a cache with validation: use the
+cheap result only when its input can be shown to equal the expensive one's.
+
+What that does *not* buy is a byte-identical transcript, and testing it
+showed why. On a GPU, faster-whisper does not repeat itself: the same 30
+minutes of the same file, transcribed twice, came back as 373 segments and
+then 369, with most of the wording slightly different (floating-point sums
+on a GPU run in no fixed order, and beam search amplifies the last digit
+into a different word). So "identical output" was never a promise the old
+path kept either. The right claim, and the one tested, is identical
+*input*: every sample Whisper reads from the sound alone equals what it
+would have read from the video.
+
 ### Daemon threads
 
 `daemon=True` means the thread does not keep the process alive at exit. Correct
 for a desktop app: closing the window should close the app, not block on a
 half-finished render.
+
+It is not the whole story, though. A daemon thread can start threads that are
+*not* daemons, and Python waits for those. yt-dlp downloads a stream's
+fragments on a `ThreadPoolExecutor`, whose workers are joined at shutdown and
+finish every fragment they were handed first. Until v1.35.2, closing the
+window mid-download left a process with no window downloading the rest of the
+stream, still holding the single-instance lock, so every relaunch said
+"already running" and showed nothing. Now the window closing calls `_quit()`
+in `desktop.py`: kill the child processes (`proc.cancel()`), flush the log,
+then `os._exit()`, which ends the process without waiting on anyone.
 
 ### The GIL, and why it does not bite
 
@@ -1040,7 +1180,10 @@ when it changes. A **monotonic version counter** is a cheap, correct way to say
 The UI is HTML/CSS/JS in a native webview (`pywebview`), talking to `127.0.0.1`.
 You get browser rendering and devtools without shipping Electron. The tradeoffs
 — a bound port, a same-origin story, needing single-instance locking — are the
-cost.
+cost. The same-origin story bit in v1.32.0: `localStorage` is keyed by origin,
+port included, so a random port per launch (and pywebview's default private mode)
+silently wiped every saved setting. The fix is a steady port and a persistent
+webview profile.
 
 ### Server-Sent Events (SSE)
 
@@ -1252,7 +1395,9 @@ of something already known at the start, say so at the start.
 ### Provider fallback, and the ceiling on retrying
 
 Gemini (each spare key in turn) → Groq → OpenRouter → Ollama → OpenAI → Claude. A **fallback
-chain**, with usage accounting to know when to switch.
+chain**, with usage accounting to know when to switch. One exception: a run that
+*starts* on Ollama never falls over to the cloud, because the person chose Ollama
+to keep the transcript local, and a fallback must not break the reason for the choice.
 
 The idea worth carrying away: **retrying has a ceiling.** Exponential backoff
 handles a *blip*. It does nothing for a provider that is genuinely saturated —
@@ -1472,8 +1617,8 @@ correct. `os.path.basename` strips directory components as a second layer.
 ### Secrets
 
 API keys live in `%APPDATA%\ClipMint\settings.json`, outside the repo,
-never in source. The YouTube sign-in token sits beside them in
-`youtube_token.json`. Precedence is environment first, then that file — so CI or a
+never in source. The YouTube sign-in tokens, one per connected channel, sit
+beside them in `youtube_accounts.json`. Precedence is environment first, then that file — so CI or a
 power user can override without editing anything.
 
 **Known weakness, and say it before they find it:** the file is plaintext.

@@ -97,7 +97,21 @@ OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "16384") or 16384)
 # a second key is a second day's worth of runs.
 GEMINI_EXTRA_KEYS = os.getenv("GEMINI_EXTRA_KEYS", "")
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
-LOCAL_WHISPER_MODEL = os.getenv("LOCAL_WHISPER_MODEL", "base")
+# small, not base: on a GPU it is faster than base (base spends its time
+# re-decoding where it is unsure), and on a CPU with beam 1 it costs what base
+# with beam 5 used to, with fewer misheard words.
+LOCAL_WHISPER_MODEL = os.getenv("LOCAL_WHISPER_MODEL", "").strip() or "small"
+# How many guesses Whisper weighs per word. 5 on a GPU, where it is nearly
+# free; 1 on a CPU, where 5 doubles the time and changed no word in testing.
+LOCAL_WHISPER_BEAM = os.getenv("LOCAL_WHISPER_BEAM", "").strip()
+
+
+def whisper_beam(device: str) -> int:
+    """The beam size to transcribe with on this device."""
+    try:
+        return max(1, min(10, int(LOCAL_WHISPER_BEAM)))
+    except ValueError:
+        return 5 if device == "cuda" else 1
 LOCAL_WHISPER_DEVICE = os.getenv("LOCAL_WHISPER_DEVICE", "auto")  # auto / cpu / cuda
 LOCAL_OUTPUT_DIR = os.getenv("LOCAL_OUTPUT_DIR", "output")
 
@@ -374,3 +388,20 @@ def gemini_keys() -> list:
         if k and k not in keys:
             keys.append(k)
     return keys
+
+
+# How many ranking chunks of a long video go to the model at once. They are
+# independent requests, so a few at a time turns a dozen sequential waits
+# into four. Three stays well inside every free tier's per-minute allowance
+# (Gemini's smallest is 10 a minute, and one chunk takes 20-60s to answer).
+# Ollama is one at a time: it is this computer's own GPU, and asking it for
+# three answers at once only makes each of them three times slower.
+RANK_PARALLEL_DEFAULT = 3
+RANK_PARALLEL_RANGE = (1, 6)
+
+
+def rank_parallel() -> int:
+    if current_provider() == "ollama":
+        return 1
+    lo, hi = RANK_PARALLEL_RANGE
+    return _int_setting("RANK_PARALLEL", RANK_PARALLEL_DEFAULT, lo, hi)

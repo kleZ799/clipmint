@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClipMint — free AI clip generator: long videos into Shorts, on your own PC</title>
-<meta name="description" content="ClipMint is a free, open-source desktop app that turns long videos into captioned YouTube Shorts, Reels and TikToks on your own PC, and can upload them to your YouTube channel.">
+<meta name="description" content="ClipMint is a free, open-source desktop app that turns long videos and GTA 6 streams into captioned YouTube Shorts, Reels and TikToks on your own PC, and can upload them to your YouTube channel.">
+<meta name="theme-color" content="#050506">
 <link rel="canonical" href="{base}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ClipMint">
@@ -38,11 +39,13 @@
     "@type": "Person",
     "name": "Parth Bhadana",
     "url": "https://github.com/kleZ799",
+    "image": "{base}avatar.jpg",
     "email": "mailto:parthbhadana57@gmail.com",
     "sameAs": [
       "https://github.com/kleZ799",
       "https://www.linkedin.com/in/parth-bhadana-530014202/",
-      "https://www.youtube.com/@ParthBhadana799"
+      "https://www.youtube.com/@ParthBhadana799",
+      "https://www.instagram.com/carvibesverse/"
     ]
   }
 }
@@ -51,272 +54,696 @@
      OAuth branding review asks for. Removing it un-verifies the site. -->
 <meta name="google-site-verification" content="Lge57H8QSGDn8R-JYkWi4zFzk-WNQsPT2nCxVKq3afo" />
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="home.js" defer></script>
 </head>
 <body>
 
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="./"><img src="icon.png" alt="">ClipMint</a>
-    <nav class="links">
-      <a href="#download">Download</a>
-      <a href="#captions">Captions</a>
-      <a href="#fix">Fixing a clip</a>
-      <a href="#youtube">YouTube uploads</a>
-      <a href="#feedback">Feedback</a>
-      <a href="gaming-clips.html">Game streams</a>
-      <a href="compare.html">Compare</a>
-      <a href="case-study.html">How it's built</a>
-      <a href="privacy.html">Privacy policy</a>
-      <a href="https://github.com/kleZ799/clipmint">Source code</a>
+<!-- Small line icons used across the page. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" fill="currentColor"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rank" viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 10.5a2 2 0 1 0 0 3m6-3a2 2 0 1 0 0 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="7" width="6" height="10" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4m8-4v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+  <symbol id="i-steps" viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14v10h-6l-4 4v-4H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 10h.01M12 10h.01M15 10h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7S10 3 7.5 4 9 7 12 7zm0 0s2-4 4.5-3S15 7 12 7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 11l5-3v9l-5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3A2.5 2.5 0 0 1 16 17l-2-2h-4l-2 2a2.5 2.5 0 0 1-4.4-1.5l-.6-3A4 4 0 0 1 7 8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 11v3m-1.5-1.5h3M15.5 12h.01M17 13.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14M19 19a10 10 0 0 0 0-14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M14 20a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3c3 3 3 15 0 18M3 12h18M5.5 6c4 2 9 2 13 0M5.5 18c4-2 9-2 13 0" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-yt" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 9v6l5-3z" fill="#050506"/></symbol>
+</svg>
+
+<a class="announce" href="https://github.com/kleZ799/clipmint/releases/latest">ClipMint 1.34 is out: saved prompts, and reaction memes from your own library. <span>See what's new →</span></a>
+
+<header class="nav">
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">ClipMint</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#workflow">How it works</a>
+      <a href="#games">GTA 6</a>
+      <a href="#compare">Compare</a>
+      <a href="#faq">FAQ</a>
+      <a href="case-study.html">Case study</a>
     </nav>
-    <!-- The same author block as the app's top bar. -->
-    <div class="by">
-      <span class="by-who"><span class="by-label">Built by</span><span class="by-name">Parth Bhadana</span></span>
-      <span class="by-links">
-        <a class="bl yt" href="https://www.youtube.com/@ParthBhadana799" title="YouTube — @ParthBhadana799" aria-label="YouTube"><svg aria-hidden="true"><use href="icons.svg#yt"/></svg></a>
-        <a class="bl gh" href="https://github.com/kleZ799" title="GitHub — kleZ799" aria-label="GitHub"><svg aria-hidden="true"><use href="icons.svg#github"/></svg></a>
-        <a class="bl li" href="https://www.linkedin.com/in/parth-bhadana-530014202/" title="LinkedIn — Parth Bhadana" aria-label="LinkedIn"><svg aria-hidden="true"><use href="icons.svg#linkedin"/></svg></a>
-        <a class="bl dc" href="https://discord.gg/jnMrGbBz3m" title="Discord — join the server" aria-label="Discord"><svg aria-hidden="true"><use href="icons.svg#discord"/></svg></a>
-        <a class="bl donate" href="https://buymeacoffee.com/parthbhadana" title="Support ClipMint — buy me a coffee" aria-label="Buy me a coffee"><svg aria-hidden="true"><use href="icons.svg#heart"/></svg></a>
-      </span>
+    <div class="bar-end">
+      <a class="maker-chip" href="#maker" title="Built by Parth Bhadana"><img src="avatar.jpg" alt="" width="28" height="28"><span>Parth Bhadana</span></a>
+      <a class="icon-btn" href="https://github.com/kleZ799/clipmint" aria-label="ClipMint on GitHub"><svg aria-hidden="true"><use href="icons.svg#github"/></svg></a>
+      <a class="btn white sm" href="#download">Download free</a>
     </div>
   </div>
 </header>
 
-<main class="wrap">
+<main>
 
-  <div class="hero">
-    <h1>Turn long videos into Shorts, on your own PC</h1>
-    <p class="lead">ClipMint is a free, open-source desktop app for Windows, macOS and Linux.
-      Give it a stream VOD, podcast, vlog or tutorial. It finds the best moments, cuts them
-      into vertical Shorts with captions burned in and the dead air taken out, writes the
-      titles and tags, and can upload them to your YouTube channel.</p>
-    <div class="btns">
-      <a class="btn primary" href="#download">Download ClipMint</a>
-      <a class="btn" href="https://github.com/kleZ799/clipmint">View the source</a>
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap hero-copy">
+      <p class="eyebrow rv"><span class="dot"></span>Free AI clip generator · runs on your PC</p>
+      <h1 class="rv" style="--d:.06s">
+        <span class="line">Turn any long video into</span>
+        <span class="line pill-wrap">
+          <span class="pill" aria-live="off">
+            <span class="on">viral Shorts</span>
+            <span>podcast clips</span>
+            <span>Instagram Reels</span>
+            <span>TikToks</span>
+            <span>stream highlights</span>
+          </span>
+          <span>for free</span>
+        </span>
+      </h1>
+      <p class="lead rv" style="--d:.12s">ClipMint finds the best moments in your podcast, interview, vlog, tutorial or stream, cuts them
+        vertical with captions burned in and the dead air gone, writes the titles, and posts them to
+        your channel. On your own PC. No subscription, no credits, no watermark.</p>
+      <div class="cta-row rv" style="--d:.18s">
+        <div class="cta-bar">
+          <span class="file"><svg aria-hidden="true"><use href="#i-file"/></svg><span>ClipMint.exe · Windows · 224 MB · no account</span></span>
+          <a class="btn primary" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download free</a>
+        </div>
+        <span class="or">or</span>
+        <a class="btn ghost" href="#download">Mac and Linux</a>
+      </div>
+      <ul class="trust rv" style="--d:.24s">
+        <li><b>$0</b> forever</li>
+        <li><b>0 MB</b> of video uploaded</li>
+        <li><b>MIT</b> licensed</li>
+        <li><b>8,000+</b> downloads</li>
+      </ul>
+      <a class="byline rv" style="--d:.28s" href="#maker"><img src="avatar.jpg" alt="" width="30" height="30">Built by <b>Parth Bhadana</b></a>
     </div>
-    <img class="shot" src="screenshot.png" width="1440" height="900"
-         alt="ClipMint's create screen: a layout prompt, the shape and kind-of-video pickers, and a live 9:16 preview">
-  </div>
 
-  <section id="showcase">
-    <h2>See it work</h2>
-    <p>A minute with the app: a podcast, vlog, tutorial, interview or stream goes in, and
-      ranked Shorts come out, titled, packaged for three apps and scheduled to YouTube.</p>
-    <video class="shot" controls playsinline preload="metadata" width="1920" height="1080"
-           poster="showcase.jpg" src="showcase.mp4"
-           aria-label="A 58-second tour of ClipMint: any kind of long video, describing the layout, the four stages of a run, ranked clips, titles for Shorts, Reels and TikTok, trimming, and scheduling uploads to YouTube"></video>
-  </section>
-
-  <section>
-    <h2>What it does</h2>
-    <div class="grid">
-      <div class="card"><h3>Finds the moments</h3>
-        <p>Transcribes the video on your computer and ranks every moment on one question:
-          would a stranger scrolling past stay for it? It looks at the best ones before
-          cutting them, and tells you why each ranked where it did. Ask for it like a
-          message, "2 funny ones and 2 where I ask chat a question", and it fills both.</p></div>
-      <div class="card"><h3>Reads the chat</h3>
-        <p>On a YouTube stream, it reads the chat replay to find what your live audience
-          reacted to, including the moments nobody said anything about. Floods you asked
-          for, like "everybody type W", don't count.</p></div>
-      <div class="card"><h3>Cuts them vertical</h3>
-        <p>Renders 9:16 clips with faces and gameplay framed the way Shorts need them. Your
-          webcam is found in whichever corner it's in. With two people in the shot, it frames
-          whoever is talking and cuts between them. Streams, vlogs, podcasts, tutorials and
-          sports each get their own idea of a good moment.</p></div>
-      <div class="card"><h3>Captions them</h3>
-        <p>Burns in captions a few words at a time, with the word being said lit up, and puts
-          each clip's hook line across the top for its first seconds, or its title for the
-          whole clip. Four styles, ten fonts, any colour, top to bottom.</p></div>
-      <div class="card"><h3>Edits out the dead air</h3>
-        <p>Cuts quiet pauses and "um"s, zooms in on the lines that land, and can add emoji,
-          stock B-roll and your logo.</p></div>
-      <div class="card"><h3>Writes the packaging</h3>
-        <p>Drafts titles, descriptions and tags for YouTube, plus captions for Reels and TikTok. You can edit every word.</p></div>
-      <div class="card"><h3>Posts to your channel</h3>
-        <p>Optionally uploads a clip to YouTube, now or on a schedule, when you press Upload.
-          More than one channel? Give each a profile with its own sign-in and logo.</p></div>
-      <div class="card"><h3>Learns from your views</h3>
-        <p>Reads how each Short you posted did, tells you what's working on your channel, and
-          tunes the ranking when the evidence is strong, never on a hunch.</p></div>
-      <div class="card"><h3>Lets you fix it</h3>
-        <p>Trim any clip, correct a misheard word, drag the frame to where it should be, or
-          move the captions. Each one renders again from the original video.</p></div>
-    </div>
-  </section>
-
-  <section id="games">
-    <h2>Clipping a game stream</h2>
-    <p>Streaming GTA VI, Fortnite, Minecraft or anything else? On a game stream it ranks
-      your reactions rather than the game, puts your webcam over the gameplay, keeps the
-      explosions and cuts the silences. Clip a four-hour stream the same day, while
-      people are still searching for the game.
-      <a href="gaming-clips.html">How to turn GTA 6 streams into Shorts</a>.</p>
-  </section>
-
-  <section id="download">
-    <h2>Download</h2>
-    <p>Free, with nothing else to install. On first run it asks for a
-      <a href="https://aistudio.google.com/apikey">free Gemini API key</a>, which stays on your computer,
-      or uses a model on your own computer through <a href="https://ollama.com">Ollama</a>, with no key at all.</p>
-    <!-- Each link fetches the newest release's file, so it never needs a version bump. -->
-    <div class="grid">
-      <div class="card dl"><h3>Windows</h3>
-        <p class="meta">ClipMint.exe · 224 MB</p>
-        <p>The tested build. Double-click it and go. After this it updates itself.</p>
-        <a class="btn primary" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe">Download for Windows</a></div>
-      <div class="card dl"><h3>macOS <span class="tag">Beta</span></h3>
-        <p class="meta">Apple Silicon (M1 or later) · 167 MB zip</p>
-        <p>Built and checked by GitHub's Mac runners, but no one has run it on a real Mac yet.
-          macOS blocks it the first time you open it:
-          <a href="https://github.com/kleZ799/clipmint#download">here's how to open it</a>.</p>
-        <a class="btn" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-macOS-arm64.zip">Download for Mac</a></div>
-      <div class="card dl"><h3>Linux <span class="tag">Untested</span></h3>
-        <p class="meta">x86-64 · 280 MB</p>
-        <p>Runs under WSL but hasn't been tried on a real desktop yet. Make the file executable,
-          run it, and it opens in your browser.</p>
-        <a class="btn" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64">Download for Linux</a></div>
-    </div>
-    <p>The Windows build is not code-signed yet. The
-      <a href="https://github.com/kleZ799/clipmint/blob/main/docs/code-signing-policy.md">code signing policy</a>
-      says how it is built and what a signature will cover.</p>
-    <p>Something not working? <a href="https://github.com/kleZ799/clipmint/issues/new/choose">Tell me what happened</a>.
-      Older versions and release notes are on the
-      <a href="https://github.com/kleZ799/clipmint/releases">releases page</a>.</p>
-  </section>
-
-  <section id="feedback">
-    <h2>Tell me how it went</h2>
-    <p>Good or bad, I read every answer, and it decides what gets built next. The first four
-      answers became version 1.29: the webcam found in any corner, a cold open that no longer
-      looks like a glitch, channel profiles, OpenRouter, sports, titles on screen and up to 30
-      clips a run. Version 1.30 came from the next one: Claude as an AI provider, and layout
-      words understood in Spanish and five more languages. Version 1.31 came from a GitHub
-      request: Ollama, so it can run with no key and nothing uploaded.
-      The form takes two minutes and needs no account. Leave an email only if you want a reply.</p>
-    <div class="btns">
-      <a class="btn primary" href="https://docs.google.com/forms/d/e/1FAIpQLSeKlnIdlDfNkQfgL9-qewYUmEx48OT7G8rERA9k3Sa9QHqp_g/viewform">Send feedback</a>
-      <a class="btn" href="https://github.com/kleZ799/clipmint/issues/new/choose">Review, bug or idea on GitHub</a>
+    <!-- Sliding tour of the app: each chip below jumps to its screen. -->
+    <div class="stage rv" style="--d:.3s" aria-roledescription="carousel" aria-label="A tour of ClipMint" tabindex="0">
+      <div class="track-clip">
+        <div class="track">
+          <figure class="slide">
+            <video muted playsinline preload="metadata" poster="showcase.jpg" src="showcase.mp4" width="1920" height="1080"
+                   aria-label="A 58-second tour of ClipMint: any kind of long video, describing the layout, the four stages of a run, ranked clips, titles for Shorts, Reels and TikTok, trimming, and scheduling uploads to YouTube"></video>
+            <figcaption class="cap-tag"><i></i>One minute, start to finish</figcaption>
+          </figure>
+          <figure class="slide">
+            <video muted playsinline preload="none" poster="feat-prompt.jpg" src="feat-prompt.mp4" width="1600" height="1000"
+                   aria-label="A request typed in plain words, "give me 2 funny ones and 2 where I ask chat a question, around 30 sec", and ClipMint showing what it understood beside a live 9:16 preview"></video>
+            <figcaption class="cap-tag"><i></i>Ask for clips like you'd text a friend</figcaption>
+          </figure>
+          <figure class="slide">
+            <video muted playsinline preload="none" poster="feat-run.jpg" src="feat-run.mp4" width="1600" height="1000"
+                   aria-label="A run on this PC: fetching, transcribing, ranking and rendering light up in turn while the log fills and six clips appear"></video>
+            <figcaption class="cap-tag"><i></i>Watch every stage run on your machine</figcaption>
+          </figure>
+          <figure class="slide">
+            <video muted playsinline preload="none" poster="feat-rank.jpg" src="feat-rank.mp4" width="1600" height="1000"
+                   aria-label="Six clips get scored and shuffle into rank order; the top one, 89, opens with its Hook, Moment, Energy and Pace bars and the reason it won"></video>
+            <figcaption class="cap-tag"><i></i>Ranked best first, with the reasons</figcaption>
+          </figure>
+          <figure class="slide">
+            <video muted playsinline preload="none" poster="feat-captions.jpg" src="feat-captions.mp4" width="1600" height="1000"
+                   aria-label="Captions playing word by word on a real Short while the style switches between Bold, Punch, Clean and Comic"></video>
+            <figcaption class="cap-tag"><i></i>Captions in four styles and ten fonts</figcaption>
+          </figure>
+          <figure class="slide">
+            <video muted playsinline preload="none" poster="feat-reframe.jpg" src="feat-reframe.mp4" width="1600" height="1000"
+                   aria-label="A 16:9 stream with the webcam found in the corner; dragging the gameplay box moves the 9:16 Short beside it"></video>
+            <figcaption class="cap-tag"><i></i>Reframe anything to 9:16</figcaption>
+          </figure>
+          <figure class="slide">
+            <video muted playsinline preload="none" poster="feat-schedule.jpg" src="feat-schedule.mp4" width="1600" height="1000"
+                   aria-label="Upload all to YouTube: five clips get dates one a day at 8 PM, upload, and drop into the week on the calendar"></video>
+            <figcaption class="cap-tag"><i></i>A week of Shorts, scheduled in one click</figcaption>
+          </figure>
+        </div>
+      </div>
+      <button class="arrow prev" type="button" aria-label="Previous screen"><svg aria-hidden="true"><use href="#i-left"/></svg></button>
+      <button class="arrow next" type="button" aria-label="Next screen"><svg aria-hidden="true"><use href="#i-right"/></svg></button>
+      <div class="wrap chips" role="tablist" aria-label="Screens">
+        <button class="chip" type="button" role="tab"><svg aria-hidden="true"><use href="#i-play"/></svg>Tour<span class="bar-fill"></span></button>
+        <button class="chip" type="button" role="tab"><svg aria-hidden="true"><use href="#i-msg"/></svg>Plain-words prompts<span class="bar-fill"></span></button>
+        <button class="chip" type="button" role="tab"><svg aria-hidden="true"><use href="#i-steps"/></svg>Live run<span class="bar-fill"></span></button>
+        <button class="chip" type="button" role="tab"><svg aria-hidden="true"><use href="#i-rank"/></svg>AI ranking<span class="bar-fill"></span></button>
+        <button class="chip" type="button" role="tab"><svg aria-hidden="true"><use href="#i-cc"/></svg>AI captions<span class="bar-fill"></span></button>
+        <button class="chip" type="button" role="tab"><svg aria-hidden="true"><use href="#i-frame"/></svg>Reframe<span class="bar-fill"></span></button>
+        <button class="chip" type="button" role="tab"><svg aria-hidden="true"><use href="#i-cal"/></svg>Scheduling<span class="bar-fill"></span></button>
+      </div>
     </div>
   </section>
 
+  <!-- ============ WORKS ON ANY VIDEO ============ -->
+  <section class="marquee-sec" aria-label="Kinds of video it works on">
+    <p class="label rv">Made for every kind of long video, not just one</p>
+    <div class="marquee rv" style="--speed:50s">
+      <ul>
+        <li class="kind"><span class="ico"><svg width="20" height="20" aria-hidden="true"><use href="#i-mic"/></svg></span><span>Podcasts<small>two voices, one frame</small></span></li>
+        <li class="kind"><span class="ico"><svg width="20" height="20" aria-hidden="true"><use href="#i-live"/></svg></span><span>Stream VODs<small>webcam over gameplay</small></span></li>
+        <li class="kind"><span class="ico"><svg width="20" height="20" aria-hidden="true"><use href="#i-cam"/></svg></span><span>Vlogs<small>the story beats</small></span></li>
+        <li class="kind"><span class="ico"><svg width="20" height="20" aria-hidden="true"><use href="#i-book"/></svg></span><span>Tutorials<small>the useful bit</small></span></li>
+        <li class="kind"><span class="ico"><svg width="20" height="20" aria-hidden="true"><use href="#i-people"/></svg></span><span>Interviews<small>the quotable line</small></span></li>
+        <li class="kind"><span class="ico"><svg width="20" height="20" aria-hidden="true"><use href="#i-pad"/></svg></span><span>Gaming videos<small>your reaction, not the game</small></span></li>
+        <li class="kind"><span class="ico"><svg width="20" height="20" aria-hidden="true"><use href="#i-ball"/></svg></span><span>Sports<small>the play everyone replays</small></span></li>
+        <li class="kind"><span class="ico"><svg width="20" height="20" aria-hidden="true"><use href="#i-yt"/></svg></span><span>Any YouTube link<small>or a file on your PC</small></span></li>
+      </ul>
+    </div>
+    <div class="wrap">
+      <div class="stats-row rv">
+        <div><b data-count>8,000+</b><span>downloads</span></div>
+        <div><b data-count>65</b><span>releases since April</span></div>
+        <div><b>$0</b><span>no plan, no credits</span></div>
+        <div><b>0 MB</b><span>of your video uploaded</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section id="features">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-spark"/></svg>The AI that picks the moments</p>
+        <h2 class="rv">It knows <span class="accent">why</span> a moment works</h2>
+        <p class="sub rv">Most AI clippers are a black box on someone else's server. ClipMint shows its
+          work, learns from your channel, and lets you fix anything without starting over.</p>
+      </div>
+
+      <div class="duo" data-stagger>
+        <article class="card">
+          <div class="media"><img class="at-clips" src="shot-clips.webp" width="1600" height="1000" loading="lazy" alt="Ranked clips with bars for hook, moment, look, energy and pace"></div>
+          <div class="body">
+            <h3>Ranked, with the reasons</h3>
+            <p>Every clip comes back with a score split into Hook, Moment, Look, Energy and Pace,
+              and a line on why it beat the rest. No mystery "virality score".</p>
+          </div>
+        </article>
+        <article class="card">
+          <div class="media">
+            <img class="at-frame" src="shot-frame.webp" width="1600" height="1000" loading="lazy" alt="The Frame panel with the part the Short shows boxed in red">
+            <div class="float-stat"><b data-count>96%</b><span>speaker in frame</span></div>
+          </div>
+          <div class="body">
+            <h3>Frames whoever is talking</h3>
+            <p>With two people in one shot, the crop follows the speaker: in frame 86% and 96% of
+              the time in testing, against 73% and 10% for the usual "biggest face".</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="trio" data-stagger>
+        <article class="card">
+          <div class="thumb"><img class="at-create" src="shot-create.webp" width="1600" height="1000" loading="lazy" alt=""></div>
+          <h3>Ask for it like a message</h3>
+          <p><i>"2 funny ones and 2 where I ask chat a question, around 30 sec."</i> It fills
+            both, and shows you what it understood before it runs.</p>
+        </article>
+        <article class="card">
+          <span class="ico-big"><svg aria-hidden="true"><use href="#i-chat"/></svg></span>
+          <p class="big">Chat</p>
+          <h3>Reads the chat replay</h3>
+          <p>On a YouTube stream it finds what your live audience reacted to, and ignores the
+            floods you asked for, like "everybody type W".</p>
+        </article>
+        <article class="card">
+          <div class="thumb"><img class="at-perf" src="shot-performance.webp" width="1600" height="430" loading="lazy"
+               alt="How your Shorts did: 73 clips on YouTube, findings marked Looks real and Worth watching"></div>
+          <h3>Learns from your real views</h3>
+          <p>Reads how each Short you posted did and tunes the ranking, but only when a
+            permutation test says the pattern is real. Never on two lucky clips.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WORKFLOW ============ -->
+  <section id="workflow">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-steps"/></svg>How it works</p>
+        <h2 class="rv">From one long video to a week of Shorts</h2>
+        <p class="sub rv">Four stages, all on your machine. Only the transcript text goes to the AI provider
+          you pick, on your own key. Or point it at <a href="https://ollama.com">Ollama</a> and nothing leaves at all.</p>
+      </div>
+      <div class="flow rv">
+        <ol class="steps" data-stagger>
+          <li class="step">
+            <div class="shot"><img class="at-progress" src="shot-progress.webp" width="1600" height="1000" loading="lazy" alt=""></div>
+            <h3>Transcribe</h3>
+            <p>faster-whisper runs locally, on your NVIDIA GPU if you have one, and starts on the sound while the video is still downloading. Word-level timing for every caption.</p>
+          </li>
+          <li class="step">
+            <div class="shot"><img class="at-clips2" src="shot-clips.webp" width="1600" height="1000" loading="lazy" alt=""></div>
+            <h3>Rank</h3>
+            <p>An LLM scores every moment by rules for the kind of video, chat replay adds a signal, and a vision model checks the best ones.</p>
+          </li>
+          <li class="step">
+            <div class="shot phone-shot"><img src="hero-short.jpg" width="540" height="960" loading="lazy" alt=""></div>
+            <h3>Render</h3>
+            <p>ffmpeg cuts 9:16 clips with a crop that follows the speaker, your webcam over gameplay, captions burned in and pauses removed.</p>
+          </li>
+          <li class="step">
+            <div class="shot"><img class="at-upall" src="shot-upload-all.webp" width="1600" height="1000" loading="lazy" alt=""></div>
+            <h3>Post and learn</h3>
+            <p>Titles and tags for YouTube, Reels and TikTok. Scheduled uploads, then the views feed back into ranking.</p>
+          </li>
+        </ol>
+        <p class="fine">A four-hour stream takes about half an hour for ten clips on an NVIDIA GPU.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EDITOR ============ -->
+  <section id="editor">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-frame"/></svg>The editor</p>
+        <h2 class="rv">Fix anything without running it again</h2>
+        <p class="sub rv">Take full control of a clip, or leave it to the AI. Each fix renders again from the source.</p>
+      </div>
+      <div class="editor rv">
+        <div class="tabs" role="tablist" aria-label="Editor tools">
+          <button class="tab on" type="button" role="tab" aria-selected="true"><span class="t">Trim to the exact moment</span><span class="d">Drag the edges, or trim past where the AI cut. The clip re-cuts from the original, so it can grow as well as shrink.</span></button>
+          <button class="tab" type="button" role="tab" aria-selected="false"><span class="t">Fix a misheard word</span><span class="d">Retype the transcript and burn the captions in again. Nothing else changes.</span></button>
+          <button class="tab" type="button" role="tab" aria-selected="false"><span class="t">Move the frame</span><span class="d">Drag the box over the whole source picture, or mark where your webcam is.</span></button>
+          <button class="tab" type="button" role="tab" aria-selected="false"><span class="t">Titles for three apps</span><span class="d">Title options ranked best first, plus a description and tags for YouTube Shorts, Instagram Reels and TikTok.</span></button>
+          <button class="tab" type="button" role="tab" aria-selected="false"><span class="t">Reels and TikTok in one click</span><span class="d">The caption is copied, the file is shown and the upload page opens. Set a reminder for when to post.</span></button>
+          <button class="tab" type="button" role="tab" aria-selected="false"><span class="t">Your logo and B-roll</span><span class="d">Put your logo in a corner and drop in stock B-roll over the lines that name something you can film.</span></button>
+        </div>
+        <div class="screen">
+          <div class="winbar"><i></i><i></i><i></i><span>ClipMint</span></div>
+          <div class="panes">
+            <img class="on" src="shot-trim.webp" width="1600" height="1000" loading="lazy" alt="Trimming a clip to the exact moment with start and end handles">
+            <img src="shot-fixcap.webp" width="1600" height="1000" loading="lazy" alt="Fixing the captions: the transcript in a text box and a Burn in again button">
+            <img src="shot-frame.webp" width="1600" height="1000" loading="lazy" alt="The Frame panel with the part the Short shows boxed in red">
+            <img src="shot-boost.webp" width="1600" height="1000" loading="lazy" alt="The upload panel with why the clip ranked, and title options for YouTube Shorts, Instagram Reels and TikTok">
+            <img src="shot-reels.webp" width="1600" height="1000" loading="lazy" alt="Posting to Instagram: the caption, hashtags and a reminder time">
+            <img src="shot-broll.webp" width="1600" height="1000" loading="lazy" alt="Settings for your logo, its corner, and the stock B-roll key">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CAPTIONS ============ -->
   <section id="captions">
-    <h2>Captions and the edit</h2>
-    <p>Most Shorts are watched on mute, so every clip comes back with captions on the video
-      itself, in one of four styles. The fonts ship with the app, so they look the same on
-      every PC. Any style can be swapped to one of ten fonts, with the spoken word in any
-      colour, at the top, in the middle or at the bottom:</p>
-    <!-- Drawn with the app's own caption fonts, not screenshots, so they stay true to it. -->
-    <div class="capstrip" aria-label="The four caption styles: Bold, Punch, Clean and Comic">
-      <figure><div class="phone"><p class="cap cap-bold">THIS IS <b>INSANE</b></p></div><figcaption>Bold</figcaption></figure>
-      <figure><div class="phone"><p class="cap cap-punch">IS <b>INSANE</b></p></div><figcaption>Punch</figcaption></figure>
-      <figure><div class="phone"><p class="cap cap-clean">this is <b>insane</b></p></div><figcaption>Clean</figcaption></figure>
-      <figure><div class="phone"><p class="cap cap-comic">THIS IS <b>INSANE</b></p></div><figcaption>Comic</figcaption></figure>
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-cc"/></svg>Captions and the edit</p>
+          <h2 class="h2 rv">Made for the mute button</h2>
+          <p class="sub rv">Most Shorts are watched without sound, so every clip comes back with
+            captions on the video, the word being said lit up. Four styles, ten bundled fonts,
+            any colour, top to bottom, in the video's own language.</p>
+          <ul class="checks" data-stagger>
+            <li><b>Dead air goes.</b> Pauses and "um"s are cut; a laugh or the game going off stays.</li>
+            <li><b>Punch-ins</b> zoom on the lines said with emphasis.</li>
+            <li><b>The hook line</b> sits across the top for the first seconds.</li>
+            <li><b>Extras when you want them:</b> emoji, stock B-roll, music from your folder ducked under the voice, sound effects, reaction memes and your logo.</li>
+            <li><b>Copy a look:</b> show it a Short you like and it matches the style.</li>
+            <li><b>Hindi comes out in Hinglish,</b> the way Hindi Shorts are actually read.</li>
+          </ul>
+        </div>
+        <!-- Drawn with the app's own caption fonts, not screenshots, so they stay true to it. -->
+        <div class="capstrip" aria-label="The four caption styles: Bold, Punch, Clean and Comic" data-stagger>
+          <figure><div class="phone"><p class="cap cap-bold">THIS IS <b>INSANE</b></p></div><figcaption>Bold</figcaption></figure>
+          <figure><div class="phone"><p class="cap cap-punch">IS <b>INSANE</b></p></div><figcaption>Punch</figcaption></figure>
+          <figure><div class="phone"><p class="cap cap-clean">this is <b>insane</b></p></div><figcaption>Clean</figcaption></figure>
+          <figure><div class="phone"><p class="cap cap-comic">THIS IS <b>INSANE</b></p></div><figcaption>Comic</figcaption></figure>
+        </div>
+      </div>
     </div>
-    <ul>
-      <li><b>Dead air goes.</b> Quiet pauses and "um"s are cut. A pause with sound in it
-        stays: a laugh, the game going off, the quiet beat right before the payoff.</li>
-      <li><b>Punch-ins</b> zoom in on the lines said with emphasis.</li>
-      <li><b>Emoji, stock B-roll and your logo</b> are there when you want them. B-roll uses a
-        free Pexels key and never goes over gameplay.</li>
-      <li><b>Say it instead of clicking:</b> <i>"comic captions, keep the pauses"</i>.</li>
-      <li><b>The hook line</b> goes across the top for the clip's first seconds, so a stranger
-        knows what they're about to see.</li>
-      <li><b>Captions in the wrong place on one clip?</b> Move them up or down, with a line on
-        the clip showing where they'll land.</li>
-      <li><b>Hindi comes out in Hinglish:</b> <i>"bhai ye game kya hai"</i>, the way Hindi
-        Shorts are read, not Devanagari.</li>
-      <li><b>Every clip says why it ranked,</b> with bars for its hook, the moment, how its
-        frames look to a stranger, its energy and its pace, and on a stream, how hard chat
-        reacted.</li>
-    </ul>
-    <p>The full guide, including how to fix a misheard word, is
-      <a href="https://github.com/kleZ799/clipmint/blob/main/docs/captions-and-editing.md">on GitHub</a>.</p>
   </section>
 
-  <section id="fix">
-    <h2>When it gets it wrong</h2>
-    <p>Automatic is right most of the time. For the rest, every clip opens in a player where
-      you can fix it without running anything again:</p>
-    <img class="shot" src="frame.png" width="1440" height="900" loading="lazy"
-         alt="The clip player with the Frame panel open: the whole source picture with the part the Short shows boxed in red, a slider for which moment to look at, and a Captions slider for where they land">
-    <ul>
-      <li><b>Framed wrong?</b> Press <b>Frame</b> and the whole source picture opens with the
-        part the Short shows marked on it. Drag the box to where it should be. On a
-        webcam-over-gameplay clip your webcam stays found for you, and the box moves the game
-        underneath it.</li>
-      <li><b>Cut in the wrong place?</b> Trim it. The span can grow as well as shrink, because
-        it's cut again from the original video.</li>
-      <li><b>A name misheard?</b> Type the line as it should read, and it's burned in again.</li>
-    </ul>
-    <p>Each fix stays with the clip, so a trim after a reframe keeps the frame.
-      <b>Back to automatic</b> undoes it.</p>
+  <!-- ============ GTA VI ============ -->
+  <section id="games">
+    <div class="wrap">
+      <div class="games-card">
+        <div>
+          <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-pad"/></svg>Streaming GTA VI?</p>
+          <h2 class="h2 rv">Clip your GTA 6 stream the same night</h2>
+          <p class="sub rv">GTA VI came out on 19 November and about 3.3 million people watched it on
+            Twitch at once, a record for any game. Searches for it peak while it's new, so the
+            clips you post tonight reach far more people than the ones you post next month.</p>
+          <ul class="checks" data-stagger>
+            <li><b>Your reaction, not the game.</b> It ranks the chase that goes wrong and the argument with chat, and skips long stretches with you silent.</li>
+            <li><b>Webcam over gameplay at 9:16,</b> with your overlay found in whichever corner you keep it.</li>
+            <li><b>Explosions stay in.</b> Silent pauses are cut; gunfire and the beat before the payoff aren't.</li>
+            <li><b>A four-hour stream, about half an hour</b> for ten clips on an NVIDIA GPU.</li>
+            <li><b>Start it and go to bed.</b> Tick one box and the PC shuts itself down once the clips are saved.</li>
+          </ul>
+          <div class="btns rv" style="margin-top:30px">
+            <a class="btn primary" href="gaming-clips.html">GTA 6 streams into Shorts</a>
+          </div>
+        </div>
+        <div class="games-visual rv">
+          <figure class="short">
+            <img src="hero-short.jpg" width="540" height="960" loading="lazy"
+                 alt="A finished GTA VI Short made with ClipMint: Jason in a bar, the hook line across the top and word-by-word captions">
+            <figcaption><b>GTA VI</b> · my top Short</figcaption>
+          </figure>
+          <div class="game-board">
+            <article class="game hot">
+              <span class="badge">#1 on Twitch</span>
+              <h3>Grand Theft Auto VI</h3>
+              <p>Out 19 November. Missions, chases and online chaos, with your face on top.</p>
+            </article>
+            <p class="board-label">New this month</p>
+            <ul class="game-list">
+              <li><b>Path of Exile 2</b><span>full release</span></li>
+              <li><b>Monster Hunter Wilds</b><span>on Switch 2</span></li>
+              <li><b>Dawn of War IV</b><span>Warhammer 40,000</span></li>
+            </ul>
+            <p class="board-label">Always on the charts</p>
+            <ul class="game-chips">
+              <li>Fortnite</li><li>Minecraft</li><li>GTA V RP</li><li>Valorant</li>
+              <li>Counter-Strike 2</li><li>League of Legends</li><li>World of Warcraft</li><li>Roblox</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p class="fine games-fine">Any game works: it listens to you, not the game. Viewer figures from Streams Charts
+        and TwitchMetrics, December 2026. Game names are their owners' trademarks; ClipMint isn't affiliated with them.</p>
+    </div>
   </section>
 
+  <!-- ============ YOURS ============ -->
+  <section id="yours">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-lock"/></svg>Your PC, your keys, your channel</p>
+        <h2 class="rv">Everything a clipper should be, minus the subscription</h2>
+      </div>
+      <div class="trio plain" data-stagger>
+        <article class="card">
+          <span class="ico-big"><svg aria-hidden="true"><use href="#i-lock"/></svg></span>
+          <h3>Private by default</h3>
+          <p>Your video never leaves your computer unless you press Upload. ClipMint has no
+            servers and no accounts.</p>
+        </article>
+        <article class="card">
+          <span class="ico-big"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span>
+          <h3>Any AI, or none</h3>
+          <p>Gemini, Claude, Groq, OpenRouter or OpenAI on your own key, or a local model through
+            Ollama with no key at all.</p>
+        </article>
+        <article class="card">
+          <span class="ico-big"><svg aria-hidden="true"><use href="#i-gift"/></svg></span>
+          <h3>Free, with no catch</h3>
+          <p>No credits, no watermark, no 720p cap, no files deleted after three days. MIT licensed,
+            and it updates itself.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ COMPARE ============ -->
+  <section id="compare">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-rank"/></svg>Compare</p>
+        <h2 class="rv">ClipMint vs the subscription clippers</h2>
+        <p class="sub rv">Opus Clip, Klap and Vizard are good tools that run in the browser. Here is
+          where they differ, from each tool's own pricing page on 2 October 2026.</p>
+      </div>
+      <div class="table-scroll rv">
+        <table class="cmp">
+          <thead>
+            <tr><th></th><th class="us">ClipMint</th><th>Opus Clip</th><th>Klap</th><th>Vizard</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>Price</th><td class="us"><b>Free</b></td><td>Free plan; $15–29/mo</td><td>From $14/mo</td><td>Free plan; paid billed yearly</td></tr>
+            <tr><th>Free plan limits</th><td class="us"><b>None</b>. No credits, no watermark</td><td>Media deleted after 3 days</td><td>No free plan</td><td>60 min a month, 720p, watermark</td></tr>
+            <tr><th>Your video is uploaded</th><td class="us"><span class="yes">No</span>, it stays on your PC</td><td><span class="no">Yes</span></td><td><span class="no">Yes</span></td><td><span class="no">Yes</span></td></tr>
+            <tr><th>Open source</th><td class="us"><span class="yes">Yes</span>, MIT</td><td>No</td><td>No</td><td>No</td></tr>
+            <tr><th>Account needed</th><td class="us"><span class="yes">No</span></td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fine">Where they win: nothing to install, and their servers do the work, so a slow
+        laptop doesn't matter. They also do dubbing, which ClipMint doesn't yet.
+        <a href="compare.html">The full comparison</a>, open-source tools included, says where each one is the better pick.</p>
+    </div>
+  </section>
+
+  <!-- ============ FEEDBACK ============ -->
+  <section id="feedback">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-msg"/></svg>Built with its users</p>
+        <h2 class="rv">Your feedback ships</h2>
+        <p class="sub rv">I read every answer, and it decides what gets built next. The form takes
+          two minutes and needs no account. Leave an email only if you want a reply.</p>
+      </div>
+    </div>
+    <div class="marquee slow rv">
+      <ul>
+        <li class="rel"><span class="v">v1.35.1</span><p>A proper page when you connect a channel: its picture, its name and a green tick.</p></li>
+        <li class="rel"><span class="v">v1.35</span><p>More than one YouTube channel, picked on each upload by its picture and name.</p></li>
+        <li class="rel"><span class="v">v1.34</span><p>Saved prompts, and reaction memes from your own library.</p><p class="from">From two GitHub requests</p></li>
+        <li class="rel"><span class="v">v1.33</span><p>Up to 100 clips, caption sizes, music and sound effects, copying a look, TikTok and Instagram in one click.</p><p class="from">From one tester's list</p></li>
+        <li class="rel"><span class="v">v1.31</span><p>Ollama, so it runs with no key and nothing uploaded.</p><p class="from">From a GitHub request</p></li>
+        <li class="rel"><span class="v">v1.30</span><p>Claude as an AI provider, and layout words in six languages.</p></li>
+        <li class="rel"><span class="v">v1.29</span><p>Webcam found in any corner, channel profiles, sports, titles on screen.</p><p class="from">From the first four answers</p></li>
+      </ul>
+    </div>
+    <div class="wrap feedback-cta">
+      <div class="btns rv">
+        <a class="btn primary" href="https://docs.google.com/forms/d/e/1FAIpQLSeKlnIdlDfNkQfgL9-qewYUmEx48OT7G8rERA9k3Sa9QHqp_g/viewform">Send feedback</a>
+        <a class="btn" href="https://github.com/kleZ799/clipmint/issues/new/choose">Idea or bug on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ YOUTUBE (Google's API review reads this section) ============ -->
   <section id="youtube">
-    <h2>Uploading to YouTube</h2>
-    <p>ClipMint uses <b>YouTube API Services</b> to upload clips to your channel. It's optional,
-      and it only happens when you press <b>Upload to YouTube</b> on a clip.</p>
-    <img class="shot" src="upload.png" width="1440" height="900" loading="lazy"
-         alt="ClipMint's upload box on a clip: the channel it goes to, who can see it, the category, the made-for-kids question and the Upload to YouTube button">
-    <ul>
-      <li>You sign in on <b>Google's own page</b>. ClipMint never sees your password.</li>
-      <li>It asks for two permissions: <b>upload videos</b>, and <b>view your YouTube account</b>
-        so it can show which channel is connected, check an upload's privacy status, and read
-        the views on your ClipMint clips. It can't delete or change anything on your channel.</li>
-      <li><b>How your Shorts did:</b> it reads the view, like and comment counts of your clips
-        that are on your channel, shows them in the app, and learns which kinds of clip do well
-        for you. The numbers stay on your computer, are refreshed on each check, and are deleted
-        after 30 days without one.</li>
-      <li>Each upload is one clip, with the title, description, tags and schedule you
-        see and can edit first. Nothing is uploaded automatically.</li>
-      <li>Your sign-in and upload records stay <b>only on your computer</b>. ClipMint has no
-        servers and no accounts. With several channel profiles, each keeps its own sign-in.</li>
-      <li><b>Disconnect</b> in Settings gives the permission back and deletes what ClipMint
-        stored. You can also remove access at
-        <a href="https://security.google.com/settings/security/permissions">Google's permissions page</a>.</li>
-    </ul>
-    <p>By connecting, you agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of
-      Service</a>, and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>
-      applies. How ClipMint handles your data is in the
-      <a href="privacy.html">ClipMint privacy policy</a>.</p>
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-yt"/></svg>Uploading to YouTube</p>
+          <h2 class="h2 rv">Your channel, your call</h2>
+          <p class="sub rv">ClipMint uses <b>YouTube API Services</b> to upload clips to your channel.
+            It's optional, and it only happens when you press <b>Upload</b>.</p>
+          <ul class="checks">
+            <li>You sign in on <b>Google's own page</b>. ClipMint never sees your password.</li>
+            <li>It asks for two permissions: <b>upload videos</b>, and <b>view your YouTube account</b>
+              so it can show which channels are connected, by name and picture, check an upload's privacy status, and read
+              the views on your ClipMint clips. It can't delete or change anything on your channel.</li>
+            <li><b>How your Shorts did:</b> it reads the view, like and comment counts of your ClipMint
+              clips, shows them in the app and learns which kinds of clip do well for you. The numbers
+              stay on your computer, are refreshed on each check, and are deleted after 30 days without one.</li>
+            <li>Each upload is one clip, with the title, description, tags and schedule you see and can
+              edit first. Nothing is uploaded automatically.</li>
+            <li>Connect <b>more than one channel</b> and pick one on each upload: each is shown with its
+              picture and name, and the button names where the clip is going.</li>
+            <li>After Google's sign-in, your browser shows <b>which channel just connected</b>, with its
+              picture, so you know it's the right one.</li>
+            <li>Your sign-ins and upload records stay <b>only on your computer</b>. ClipMint has no servers
+              and no accounts.</li>
+            <li><b>Disconnect</b>, beside each channel in Settings, gives that channel's permission back and deletes what ClipMint stored for it.
+              You can also remove access at
+              <a href="https://security.google.com/settings/security/permissions">Google's permissions page</a>.</li>
+          </ul>
+          <p class="fine">By connecting, you agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of
+            Service</a>, and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>
+            applies. How ClipMint handles your data is in the <a href="privacy.html">ClipMint privacy policy</a>.</p>
+        </div>
+        <div class="yt-shot rv">
+          <img src="shot-upload.webp" width="1600" height="1000" loading="lazy"
+               alt="ClipMint's upload box on a clip: the channel it goes to, who can see it, the category, the made-for-kids question and the Upload to YouTube button">
+          <img src="shot-connected.webp" width="1600" height="1000" loading="lazy"
+               alt="The page your browser shows after connecting: the channel's picture and name with a green tick, and links to follow ClipMint">
+        </div>
+      </div>
+    </div>
   </section>
 
-  <section id="author">
-    <h2>Who makes it</h2>
-    <p>ClipMint is built and maintained by <b>Parth Bhadana</b>, an independent developer, and
-      released under the MIT licence. Contact:
-      <a href="mailto:parthbhadana57@gmail.com">parthbhadana57@gmail.com</a>, or
-      <a href="https://github.com/kleZ799/clipmint/issues">open an issue on GitHub</a>.</p>
-    <p>Hiring, or curious how it works? The <a href="case-study.html">engineering case study</a>
-      covers the architecture, the hard problems and the measured results in five minutes.
-      Weighing it against Opus Clip or Klap? Here's <a href="compare.html">an honest comparison</a>.</p>
-    <div class="socials">
-      <a class="social yt" href="https://www.youtube.com/@ParthBhadana799"><svg aria-hidden="true"><use href="icons.svg#yt"/></svg><span><b>YouTube</b><i>@ParthBhadana799</i></span></a>
-      <a class="social gh" href="https://github.com/kleZ799"><svg aria-hidden="true"><use href="icons.svg#github"/></svg><span><b>GitHub</b><i>kleZ799</i></span></a>
-      <a class="social li" href="https://www.linkedin.com/in/parth-bhadana-530014202/"><svg aria-hidden="true"><use href="icons.svg#linkedin"/></svg><span><b>LinkedIn</b><i>Parth Bhadana</i></span></a>
-      <a class="social dc" href="https://discord.gg/jnMrGbBz3m"><svg aria-hidden="true"><use href="icons.svg#discord"/></svg><span><b>Discord</b><i>Join the server</i></span></a>
+  <!-- ============ FAQ ============ -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="head">
+        <h2 class="rv">Got questions?</h2>
+      </div>
+      <div class="faq" data-stagger>
+        <details>
+          <summary>How does ClipMint work?</summary>
+          <div class="ans"><p>Give it a long video, from a file on your PC or a YouTube link, and say what you
+            want in plain words. It transcribes the video on your computer, an AI ranks every moment by
+            rules for that kind of video, and ffmpeg cuts the best ones into vertical clips with captions
+            burned in and the pauses removed. Then it writes titles and can schedule the uploads.</p></div>
+        </details>
+        <details>
+          <summary>Is it really free?</summary>
+          <div class="ans"><p>Yes. It's open source under the MIT licence, with no plan, no credits, no
+            watermark and no account. The ranking uses an AI provider on your own key: a free Gemini key
+            works, or a local model through Ollama with no key at all.</p></div>
+        </details>
+        <details>
+          <summary>Does my video get uploaded anywhere?</summary>
+          <div class="ans"><p>No. The video stays on your PC. Only the transcript text goes to the AI provider
+            you choose, and with Ollama not even that leaves. Nothing goes to YouTube until you press
+            Upload.</p></div>
+        </details>
+        <details>
+          <summary>What kinds of videos can I use?</summary>
+          <div class="ans"><p>Podcasts, interviews, vlogs, tutorials, gaming videos, stream VODs and sports. You
+            pick the kind of video, and it changes what counts as a good moment: a reaction in a stream,
+            the useful step in a tutorial, the quotable line in an interview.</p></div>
+        </details>
+        <details>
+          <summary>Do I need a powerful PC or a GPU?</summary>
+          <div class="ans"><p>No. It runs on the processor of any recent PC. An NVIDIA GPU makes transcribing
+            several times faster: a four-hour stream takes about half an hour for ten clips.</p></div>
+        </details>
+        <details>
+          <summary>Which languages does it support?</summary>
+          <div class="ans"><p>Captions come out in the video's own language, and Hindi comes out in Hinglish, the
+            way Hindi Shorts are read. Layout words in your request are understood in six languages.</p></div>
+        </details>
+        <details>
+          <summary>Does it work on Mac and Linux?</summary>
+          <div class="ans"><p>There are builds for both. The Mac one (Apple Silicon) is a beta that GitHub's Mac
+            runners check but no one has run on a real Mac yet; the Linux one runs under WSL but hasn't
+            been tried on a real desktop. Windows is the tested build.</p></div>
+        </details>
+        <details>
+          <summary>I have more questions</summary>
+          <div class="ans"><p><a href="https://github.com/kleZ799/clipmint/issues/new/choose">Open an issue</a>,
+            ask on <a href="https://discord.gg/jnMrGbBz3m">Discord</a> or email
+            <a href="mailto:parthbhadana57@gmail.com">parthbhadana57@gmail.com</a>.</p></div>
+        </details>
+      </div>
     </div>
-    <div class="give">
-      <a class="btn primary" href="https://buymeacoffee.com/parthbhadana"><svg aria-hidden="true"><use href="icons.svg#heart"/></svg>Buy me a coffee</a>
-      <p>ClipMint is free, and stays free. A coffee pays for the hours that keep it working.</p>
+  </section>
+
+  <!-- ============ DOWNLOAD ============ -->
+  <section id="download">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download</p>
+        <h2 class="rv">Free. One file. Nothing else to install.</h2>
+        <p class="sub rv">On first run it asks for a <a href="https://aistudio.google.com/apikey">free Gemini API key</a>,
+          which stays on your computer, or uses a local model through <a href="https://ollama.com">Ollama</a> with no key at all.</p>
+      </div>
+      <!-- Each link fetches the newest release's file, so it never needs a version bump. -->
+      <div class="dl-grid" data-stagger>
+        <div class="card dl featured"><h3>Windows</h3>
+          <p class="meta">ClipMint.exe · 224 MB</p>
+          <p>The tested build. Double-click it and go. After this it updates itself.</p>
+          <a class="btn primary" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a></div>
+        <div class="card dl"><h3>macOS <span class="tag">Beta</span></h3>
+          <p class="meta">Apple Silicon (M1 or later) · 167 MB zip</p>
+          <p>Built and checked by GitHub's Mac runners, but no one has run it on a real Mac yet.
+            macOS blocks it the first time: <a href="https://github.com/kleZ799/clipmint#download">here's how to open it</a>.</p>
+          <a class="btn" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-macOS-arm64.zip">Download for Mac</a></div>
+        <div class="card dl"><h3>Linux <span class="tag">Untested</span></h3>
+          <p class="meta">x86-64 · 280 MB</p>
+          <p>Runs under WSL but hasn't been tried on a real desktop yet. Make it executable, run
+            it, and it opens in your browser.</p>
+          <a class="btn" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64">Download for Linux</a></div>
+      </div>
+      <p class="fine center">The Windows build is not code-signed yet; the
+        <a href="https://github.com/kleZ799/clipmint/blob/main/docs/code-signing-policy.md">code signing policy</a>
+        says how it is built. Something broken? <a href="https://github.com/kleZ799/clipmint/issues/new/choose">Tell me what happened</a>.
+        Older versions are on the <a href="https://github.com/kleZ799/clipmint/releases">releases page</a>.</p>
+    </div>
+  </section>
+
+  <!-- ============ MAKER ============ -->
+  <section id="maker">
+    <div class="wrap">
+      <div class="maker">
+        <img class="avatar rv" src="avatar.jpg" width="400" height="400" loading="lazy" alt="Parth Bhadana">
+        <div class="rv">
+          <p class="eyebrow">Who makes it</p>
+          <h2 class="h2">Built by Parth Bhadana</h2>
+          <p class="sub">I design, build and ship ClipMint end to end: the Python pipeline, the
+            desktop app, the CI that builds and releases it for three platforms, and this site.
+            Released under the MIT licence. Contact
+            <a href="mailto:parthbhadana57@gmail.com">parthbhadana57@gmail.com</a> or
+            <a href="https://github.com/kleZ799/clipmint/issues">open an issue</a>.</p>
+          <ul class="stats">
+            <li><b data-count>690+</b><span>commits</span></li>
+            <li><b data-count>65</b><span>releases</span></li>
+            <li><b>33k</b><span>lines of code</span></li>
+            <li><b>Apr 2026</b><span>first commit</span></li>
+          </ul>
+          <ul class="tech" aria-label="Built with">
+            <li>Python</li><li>FastAPI</li><li>faster-whisper</li><li>OpenCV</li><li>ONNX Runtime</li>
+            <li>ffmpeg</li><li>Gemini · Claude · Ollama</li><li>YouTube Data API</li><li>PyInstaller</li><li>GitHub Actions</li>
+          </ul>
+          <p class="car">Off the keyboard I'm a car guy. That side lives on
+            <a href="https://www.instagram.com/carvibesverse/">@carvibesverse</a>.</p>
+          <ul class="socials" aria-label="Find me">
+            <li><a class="s-gh" href="https://github.com/kleZ799"><svg aria-hidden="true"><use href="icons.svg#github"/></svg><b>GitHub</b><span>@kleZ799</span></a></li>
+            <li><a class="s-in" href="https://www.linkedin.com/in/parth-bhadana-530014202/"><svg aria-hidden="true"><use href="icons.svg#linkedin"/></svg><b>LinkedIn</b><span>Parth Bhadana</span></a></li>
+            <li><a class="s-yt" href="https://www.youtube.com/@ParthBhadana799?sub_confirmation=1"><svg aria-hidden="true"><use href="icons.svg#yt"/></svg><b>YouTube</b><span>@ParthBhadana799</span></a></li>
+            <li><a class="s-dc" href="https://discord.gg/jnMrGbBz3m"><svg aria-hidden="true"><use href="icons.svg#discord"/></svg><b>Discord</b><span>join the server</span></a></li>
+            <li><a class="s-ig" href="https://www.instagram.com/carvibesverse/"><svg aria-hidden="true"><use href="icons.svg#instagram"/></svg><b>Instagram</b><span>@carvibesverse</span></a></li>
+          </ul>
+          <div class="btns">
+            <a class="btn primary" href="case-study.html">Read the case study</a>
+          </div>
+          <p class="fine">ClipMint is free and stays free;
+            <a class="love" href="https://buymeacoffee.com/parthbhadana"><svg aria-hidden="true"><use href="icons.svg#heart"/></svg>a coffee</a>
+            pays for the hours that keep it working.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA ============ -->
+  <section class="final-sec">
+    <div class="wrap">
+      <div class="final rv">
+        <h2>Get started with ClipMint</h2>
+        <p class="sub">Your next long video is already ten Shorts. Free, on your own PC.</p>
+        <div class="btns">
+          <a class="btn primary lg" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
+          <a class="btn lg" href="#download">Mac and Linux</a>
+        </div>
+      </div>
     </div>
   </section>
 
 </main>
 
 <footer>
-  <div class="wrap">
-    <span>© Parth Bhadana · MIT licence</span>
-    <a href="privacy.html">Privacy policy</a>
-    <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>
-    <a href="https://github.com/kleZ799/clipmint">GitHub</a>
-    <a href="https://docs.google.com/forms/d/e/1FAIpQLSeKlnIdlDfNkQfgL9-qewYUmEx48OT7G8rERA9k3Sa9QHqp_g/viewform">Feedback</a>
-    <a href="https://buymeacoffee.com/parthbhadana">Buy me a coffee</a>
+  <div class="wrap foot">
+    <span class="brand small"><img src="icon.png" alt="" width="22" height="22">ClipMint</span>
+    <nav aria-label="Footer">
+      <a href="privacy.html">Privacy policy</a>
+      <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>
+      <a href="compare.html">Compare</a>
+      <a href="gaming-clips.html">Game streams</a>
+      <a href="case-study.html">Case study</a>
+      <a href="https://github.com/kleZ799/clipmint">GitHub</a>
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSeKlnIdlDfNkQfgL9-qewYUmEx48OT7G8rERA9k3Sa9QHqp_g/viewform">Feedback</a>
+      <a href="https://buymeacoffee.com/parthbhadana">Buy me a coffee</a>
+      <a href="https://www.linkedin.com/in/parth-bhadana-530014202/">LinkedIn</a>
+      <a href="https://www.youtube.com/@ParthBhadana799">YouTube</a>
+      <a href="https://discord.gg/jnMrGbBz3m">Discord</a>
+      <a href="https://www.instagram.com/carvibesverse/">Instagram</a>
+    </nav>
+    <span class="copy">© Parth Bhadana · MIT licence</span>
   </div>
 </footer>
+
+<!-- Follows you down the page, like a dock. -->
+<div class="dock" aria-hidden="true">
+  <img src="icon.png" alt="" width="24" height="24">
+  <span>Long videos in, Shorts out. Free.</span>
+  <a class="btn primary sm" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe" tabindex="-1">Download</a>
+</div>
 
 </body>
 </html>

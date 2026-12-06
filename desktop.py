@@ -217,6 +217,37 @@ def _free_port() -> int:
         return int(s.getsockname()[1])
 
 
+# The page keeps its settings (theme, language, the edit boxes, the channel
+# profile) in localStorage, and localStorage belongs to an origin, port
+# included. A new random port each launch was a new origin each launch, so a
+# tester found "all settings reset every time". These sit below the range
+# Windows hands out and reserves for Hyper-V, WSL2 and Docker; a random port
+# is only the last resort.
+_STEADY_PORTS = (37211, 37212, 41711, 41712)
+
+
+def _steady_port() -> int:
+    for port in _STEADY_PORTS:
+        with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as s:
+            try:
+                s.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+        return port
+    return _free_port()
+
+
+def _webview_storage() -> Optional[str]:
+    """Where the window keeps localStorage between launches."""
+    try:
+        from shorts_generator.user_config import config_dir
+        path = config_dir() / "webview"
+        path.mkdir(parents=True, exist_ok=True)
+        return str(path)
+    except Exception:
+        return None
+
+
 # On Windows the lock is a named mutex, which belongs to the login session and
 # depends on nothing else on the machine. It used to be a port, and Windows
 # reserves blocks of ports for Hyper-V, WSL2 and Docker -- on a machine where
@@ -344,6 +375,30 @@ def _serve(port: int) -> None:
         traceback.print_exc()
 
 
+def _quit(code: int = 0) -> None:
+    """End the process now, whatever is still running in it.
+
+    Returning from main() is not enough. Python waits for its worker threads
+    before it exits, and yt-dlp downloads a stream's fragments on a thread
+    pool that does not give up when asked -- it finishes every fragment it
+    was handed first. Closing the window mid-download left a process with no
+    window downloading the whole stream, holding the single-instance lock,
+    so every click on the icon said "already running" and showed nothing.
+    Closing the window is quitting: the children go, then the process does.
+    """
+    try:
+        from shorts_generator import proc
+        proc.cancel()       # ffmpeg and friends, which os._exit would orphan
+    except Exception:
+        pass
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    os._exit(code)
+
+
 def main() -> int:
     _prepare_environment()
     _attach_streams()   # after the chdir, so the log lands in the app's folder
@@ -375,7 +430,7 @@ def main() -> int:
     except Exception:
         pass        # a leftover file is not a reason to fail to start
 
-    port = _free_port()
+    port = _steady_port()
     url = f"http://127.0.0.1:{port}"
 
     print(f"[{APP_NAME}] starting engine on {url}", flush=True)
@@ -402,9 +457,11 @@ def main() -> int:
         try:
             webview.create_window(APP_NAME, url, width=1280, height=900,
                                   min_size=(900, 640))
-            # http_server=False: we already run our own server.
-            webview.start()
-            return 0
+            # http_server=False: we already run our own server. pywebview's
+            # default private mode throws localStorage away on exit.
+            storage = _webview_storage()
+            webview.start(private_mode=storage is None, storage_path=storage)
+            _quit(0)
         except Exception as e:
             print(f"Native window unavailable ({e}); opening your browser instead.",
                   flush=True)

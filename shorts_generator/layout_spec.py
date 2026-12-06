@@ -86,15 +86,29 @@ def pick_output_size(src_w: int, src_h: int, aspect_ratio: str,
 LAYOUTS = ("stacked", "facetrack", "center")
 # The LayoutSpec fields that describe the edit rather than the framing.
 EDIT_FIELDS = ("captions", "caption_font", "caption_color", "caption_text_color",
-               "caption_position", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
-               "title_on_screen")
+               "caption_position", "caption_size", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
+               "title_on_screen", "hook_line", "music", "music_level", "sfx", "reactions")
 
 
 QUALITIES = ("best", "1080", "720")
 # Ten is the default (see LayoutSpec.num_clips); this is how many one run
-# may be asked for. It was ten as well, and a tester asked why it could not
-# go higher: someone posting three a day wants more than a week's worth.
-MAX_CLIPS = 30
+# may be asked for. It was ten, then thirty, and a tester asked three times
+# for more: a four-hour stream holds far more than thirty Shorts, and someone
+# posting three a day runs through thirty in ten days.
+MAX_CLIPS = 100
+
+# "Auto" makes one clip per this many minutes of source, so the count grows
+# with the video instead of being the same ten for a 15-minute vlog and a
+# 6-hour stream. Four minutes is about how often a lively stream or podcast
+# has a moment worth posting; a quiet one simply comes back with fewer.
+AUTO_MINUTES_PER_CLIP = 4.0
+AUTO_MIN_CLIPS = 3
+
+
+def clips_for_length(seconds: float) -> int:
+    """How many clips "Auto" asks for, for a source this long."""
+    n = int(round(max(0.0, float(seconds or 0)) / 60.0 / AUTO_MINUTES_PER_CLIP))
+    return max(AUTO_MIN_CLIPS, min(MAX_CLIPS, n))
 
 
 def _clean_asks(asks) -> List[Dict]:
@@ -142,9 +156,18 @@ class LayoutSpec:
     webcam_corner: str = AUTO_CORNER
     cam_panel_fraction: float = 0.42
     face_zoom: float = 5.0
+    # The webcam's rectangle in the source, marked by hand for the whole run
+    # (framing.normalise_cam), or None to find it automatically per clip.
+    cam_mark: Optional[Dict] = None
     # Ten by default: one run should hand back a full week's posting slate,
     # ranked, rather than three clips and another wait. Up to MAX_CLIPS on request.
     num_clips: int = 10
+    # Let the count follow the video's length (clips_for_length), worked out
+    # once the source's duration is known. Off whenever the words name a count.
+    auto_clips: bool = False
+    # Whether the prompt's own words named the count, so a control set to
+    # "Auto" or a number does not quietly override "give me 15".
+    count_from_words: bool = False
     # Render at the best size the source actually supports rather than the
     # platform-minimum preset. Off means always use ASPECT_PRESETS.
     match_source_quality: bool = True
@@ -184,6 +207,8 @@ class LayoutSpec:
     caption_color: str = ""
     caption_text_color: str = ""
     caption_position: str = "auto"
+    # How big the words are over the style's own size (captions.SIZES).
+    caption_size: str = "m"
     # Take out quiet pauses and "um"s. A pause with sound in it is kept.
     cut_pauses: bool = True
     # Zoom in on the lines said with emphasis.
@@ -199,6 +224,19 @@ class LayoutSpec:
     # The clip's title across the top for the whole clip, instead of the hook
     # line for its first seconds. Shown even with captions off.
     title_on_screen: bool = False
+    # The short hook line over the first seconds, which rides with the
+    # captions. A tester wanted captions without it and found no way to say so.
+    hook_line: bool = True
+    # A track from the channel's music folder under each clip, ducked under
+    # speech, and how loud: "low", "medium" or "high" (sound.py).
+    music: bool = False
+    music_level: str = "medium"
+    # Whoosh on punch-ins, pop on emoji, boom on the peak, and the channel's
+    # own sounds when their names are said.
+    sfx: bool = False
+    # One image or sound from the channel's reaction library on each clip's
+    # big moment, picked by mood (reactions.py).
+    reactions: bool = False
     # Which of the edit settings above the prompt's own words decided, so the
     # interface can show the words won rather than silently ignoring them.
     edit_from_words: List[str] = field(default_factory=list)
@@ -238,16 +276,24 @@ class LayoutSpec:
         self.cam_panel_fraction = max(0.15, min(0.75, float(self.cam_panel_fraction)))
         # Below 2x the crop is inside the face; above 12x the webcam is a speck.
         self.face_zoom = max(2.0, min(12.0, float(self.face_zoom)))
+        from . import framing
+        self.cam_mark = framing.normalise_cam(self.cam_mark)
         self.num_clips = max(1, min(MAX_CLIPS, int(self.num_clips)))
         self.content_kind = content_kinds.normalise(self.content_kind)
         self.layout_set = bool(self.layout_set)
+        self.count_from_words = bool(self.count_from_words)
+        self.auto_clips = bool(self.auto_clips) and not self.count_from_words
         self.captions = caption_styles.normalise(self.captions)
         self.caption_font = caption_styles.normalise_font(self.caption_font)
         self.caption_color = caption_styles.normalise_colour(self.caption_color)
         self.caption_text_color = caption_styles.normalise_colour(self.caption_text_color)
         self.caption_position = caption_styles.normalise_position(self.caption_position)
-        for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen"):
+        self.caption_size = caption_styles.normalise_size(self.caption_size)
+        for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen",
+                     "hook_line", "music", "sfx", "reactions"):
             setattr(self, name, bool(getattr(self, name)))
+        from . import sound
+        self.music_level = sound.normalise_level(self.music_level)
         self.edit_from_words = [f for f in (self.edit_from_words or [])
                                 if f in EDIT_FIELDS]
         self.asks = _clean_asks(self.asks)
@@ -334,7 +380,9 @@ class LayoutSpec:
         else:
             # Say the count up front: it is the number of Shorts the run hands
             # back, and the one setting people most often want to change.
-            prefix = f"{self.num_clips} clip{'s' if self.num_clips > 1 else ''} · "
+            prefix = (f"{self.num_clips} clip{'s' if self.num_clips > 1 else ''} · "
+                      if not self.auto_clips else
+                      f"clips to suit the length (1 per {AUTO_MINUTES_PER_CLIP:.0f} min) · ")
             if self.asks:
                 prefix += " + ".join(f"{a['count']} {a['want']}" for a in self.asks) + " · "
         if self.clip_seconds:
@@ -356,7 +404,9 @@ class LayoutSpec:
             face = caption_styles.FONTS.get(self.caption_font)
             bits.append(f"{self.captions} captions"
                         + (f" in {face['label']}" if face else "")
-                        + (f", {self.caption_position}" if self.caption_position != "auto" else ""))
+                        + (f", {self.caption_position}" if self.caption_position != "auto" else "")
+                        + (f", {caption_styles.SIZE_LABELS[self.caption_size].lower()}"
+                           if self.caption_size != "m" else ""))
         if self.cut_pauses:
             bits.append("pauses cut")
         if self.punch_ins:
@@ -367,8 +417,16 @@ class LayoutSpec:
             bits.append("B-roll")
         if self.logo and _has_logo():
             bits.append("your logo")
+        if self.music:
+            bits.append("music" + (f" ({self.music_level})" if self.music_level != "medium" else ""))
+        if self.sfx:
+            bits.append("sound effects")
+        if self.reactions:
+            bits.append("reactions from your library")
         if self.title_on_screen:
             bits.append("title on top")
+        elif not self.hook_line:
+            bits.append("no hook line")
         return ", ".join(bits)
 
     def _describe_layout(self) -> str:
@@ -730,6 +788,9 @@ _EDIT_PHRASES = [
     (rf"\b{_STYLE_WORD}\s+{_CAPTION_WORD}\b", "captions", None),
     (rf"\b{_CAPTION_WORD}\s+(?:in\s+)?{_STYLE_WORD}\b", "captions", None),
     (rf"\b(?:add|with|burn in|burned in|show)\s+{_CAPTION_WORD}\b", "captions", "on"),
+    (rf"\b(small|smaller|tiny|big|bigger|large|larger|huge|giant|massive)\s+{_CAPTION_WORD}\b"
+     rf"|\b{_CAPTION_WORD}\s+(?:a bit |a lot |much )?(small|smaller|tiny|big|bigger|large|larger|huge|giant|massive)\b",
+     "caption_size", None),
     (r"\bkeep (?:the |my )?(?:pauses|silences?|ums?)\b|\bno jump ?cuts\b"
      r"|\bdon'?t cut (?:the |my )?(?:pauses|silences?)\b", "cut_pauses", False),
     (r"\b(?:cut|remove|trim|take out) (?:the |all the )?(?:pauses|silences?|dead air"
@@ -738,10 +799,27 @@ _EDIT_PHRASES = [
     (r"\bpunch[\s-]?ins?\b|\bzoom(?:s|ing)? on (?:the )?emphasis\b", "punch_ins", True),
     (r"\b(?:no|without) emojis?\b", "emoji", False),
     (r"\bemojis?\b", "emoji", True),
+    (r"\b(?:quiet|soft|low|subtle|light)\s+(?:background\s+)?music\b"
+     r"|\bmusic\s+(?:quiet|soft|low|down)\b", "music_level", "low"),
+    (r"\b(?:loud|louder|strong|big)\s+(?:background\s+)?music\b"
+     r"|\bmusic\s+(?:loud|louder|up)\b", "music_level", "high"),
+    (r"\b(?:no|without) (?:background )?(?:music|songs?|soundtrack)\b", "music", False),
+    (r"\b(?:add|with|put|play|some)\s+(?:some\s+)?(?:background\s+)?(?:music|songs?|beats?|soundtrack)\b"
+     r"|\bbackground music\b|\bmusic (?:under|behind|in the background)\b", "music", True),
+    (r"\b(?:no|without) (?:reactions?|reaction (?:images?|memes?|gifs?)|memes? from my (?:library|folder))\b",
+     "reactions", False),
+    (r"\breaction (?:images?|memes?|gifs?|pics?)\b|\bmemes? from my (?:library|folder)\b"
+     r"|\b(?:add|with|put|use) (?:some |my )?reactions?\b|\bmy reactions? (?:library|folder)\b",
+     "reactions", True),
+    (r"\b(?:no|without) (?:sound effects|sfx|meme sounds|sounds)\b", "sfx", False),
+    (r"\bsound effects?\b|\bsfx\b|\bmeme sounds?\b|\bwhoosh(?:es)?\b"
+     r"|\bvine booms?\b", "sfx", True),
     (r"\b(?:no|without) (?:b[\s-]?roll|stock footage)\b", "broll", False),
     (r"\bb[\s-]?roll\b|\bstock footage\b", "broll", True),
     (r"\b(?:no|without|hide) (?:my |the )?(?:logo|watermark)\b", "logo", False),
     (r"\b(?:add|with|put|show) (?:my |the )?(?:logo|watermark)\b", "logo", True),
+    (r"\b(?:no|without|hide|remove|drop) (?:the |a )?hook (?:line|text|title)s?\b"
+     r"|\bno hooks? on screen\b", "hook_line", False),
     (r"\b(?:no|without|hide) (?:a |the )?titles? (?:on screen|on top|at the top)\b"
      r"|\bno title card\b", "title_on_screen", False),
     (r"\btitles? (?:at|on|across|in) (?:the )?(?:top|front|start|beginning)\b"
@@ -760,6 +838,22 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
         m = re.search(pattern, p)
         if not m:
             continue
+        if name == "caption_size":
+            said = (m.group(1) or m.group(2) or "").lower()
+            value = ("s" if said in ("small", "smaller", "tiny") else
+                     "xl" if said in ("huge", "giant", "massive") else "l")
+            spec.caption_size = value
+            spec.notes.append(f"caption size → {caption_styles.SIZE_LABELS[value].lower()}")
+            found.add(name)
+            p = p[:m.start()] + " " + p[m.end():]
+            continue
+        if name == "music_level":
+            # A loudness for the music is a request for music.
+            spec.music_level, spec.music = value, True
+            spec.notes.append(f"music → {value}")
+            found |= {"music_level", "music"}
+            p = p[:m.start()] + " " + p[m.end():]
+            continue
         if name == "captions":
             if value is None:
                 value = m.group(1)
@@ -773,7 +867,10 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
             setattr(spec, name, value)
             label = {"cut_pauses": "cut pauses and fillers", "punch_ins": "punch-ins",
                      "emoji": "emoji", "broll": "B-roll", "logo": "your logo",
-                     "title_on_screen": "title across the top"}[name]
+                     "title_on_screen": "title across the top",
+                     "music": "background music", "sfx": "sound effects",
+                     "reactions": "reactions from your library",
+                     "hook_line": "hook line"}[name]
             spec.notes.append(f"{label} → {'on' if value else 'off'}")
         found.add(name)
         p = p[:m.start()] + " " + p[m.end():]
@@ -804,9 +901,10 @@ def _parse_keywords(prompt: str, spec: LayoutSpec) -> set:
 
     # Clip count first, and strip the phrase so "5 shorts" can't also be read
     # as a request for 9:16.
-    m = re.search(r"\b(\d{1,2})\s*(clips?|shorts?|videos?)\b", p)
-    if m:
+    m = re.search(r"\b(\d{1,3})\s*(clips?|shorts?|videos?)\b", p)
+    if m and int(m.group(1)) > 0:
         spec.num_clips = min(MAX_CLIPS, int(m.group(1)))
+        spec.count_from_words = True
         spec.notes.append(f"clip count → {spec.num_clips}"
                           + (f" (the most one run makes)" if int(m.group(1)) > MAX_CLIPS else ""))
         resolved.add("num_clips")
@@ -936,7 +1034,7 @@ a choice they made somewhere else in the app.
   e.g. "2 funny shorts and 2 that ask a question" ->
   [{{"count": 2, "want": "funny moments"}}, {{"count": 2, "want": "moments that ask the viewer a question"}}].
   "want" is a short plain-English description of that kind of moment.
-- "num_clips": how many clips in total, 1-30 (the sum of "asks" when there are groups)
+- "num_clips": how many clips in total, 1-100 (the sum of "asks" when there are groups)
 - "clip_seconds": [min, max] length of each clip in seconds, between 5 and 240.
   "30 sec" is about [25, 35]; "short ones" is about [15, 30]; "about a minute" is [50, 70];
   "more than a minute" is [60, 90] -- never below what they set as the minimum;
@@ -957,10 +1055,17 @@ a choice they made somewhere else in the app.
 - "caption_color": colour of the word being spoken, as RRGGBB
 - "caption_text_color": colour of the other caption words, as RRGGBB
 - "caption_position": "top" | "middle" | "bottom"
+- "caption_size": "s" | "m" | "l" | "xl" (small / normal / big / huge captions)
 - "cut_pauses", "punch_ins", "emoji", "broll": true | false
   (cut silences / zoom on emphasis / pop emoji / stock footage)
+- "music": true | false (background music from their music folder)
+- "music_level": "low" | "medium" | "high" (how loud the music is)
+- "sfx": true | false (sound effects, meme sounds, whooshes)
+- "reactions": true | false (a reaction image or meme from their own library on
+  each clip's big moment)
 - "title_on_screen": true when they want the clip's title shown on the video
   (a title at the top, a title card, a headline); false when they say no title
+- "hook_line": false when they want no hook line / hook text on the video
 - "reply": ALWAYS include this. One short, friendly sentence in the language
   they wrote in, saying what you are going to make, like a chat reply:
   "4 clips: 2 funny ones and 2 that ask a question, about 30 seconds each, in 720p."
@@ -1041,6 +1146,8 @@ def _parse_with_llm(prompt: str, spec: LayoutSpec, already: set) -> None:
         setattr(spec, key, value)
         if key == "layout":
             spec.layout_set = True
+        if key == "num_clips":
+            spec.count_from_words = True
 
     said = set(spec.edit_from_words or [])
     for key in EDIT_FIELDS:
@@ -1058,6 +1165,7 @@ def _parse_with_llm(prompt: str, spec: LayoutSpec, already: set) -> None:
     if asks:
         spec.asks = asks
         spec.num_clips = sum(a["count"] for a in asks)
+        spec.count_from_words = True
         spec.notes = [n for n in spec.notes
                       if not n.startswith(("clip count →", "num clips →"))]
         spec.notes.append(f"clip count → {spec.num_clips} (understood)")

@@ -8,10 +8,12 @@ change it, and what to do when it gets something wrong.
 1. [Captions](#1-captions)
 2. [Pause cuts and punch-ins](#2-pause-cuts-and-punch-ins)
 3. [Emoji, B-roll and your logo](#3-emoji-b-roll-and-your-logo)
-4. [Setting it all in words](#4-setting-it-all-in-words)
-5. [Fixing a misheard word](#5-fixing-a-misheard-word)
-6. [Why a clip ranked where it did](#6-why-a-clip-ranked-where-it-did)
-7. [What it costs, and when it doesn't run](#7-what-it-costs-and-when-it-doesnt-run)
+4. [Music, sound effects and reactions](#4-music-sound-effects-and-reactions)
+5. [Copying the look of a video you like](#5-copying-the-look-of-a-video-you-like)
+6. [Setting it all in words](#6-setting-it-all-in-words)
+7. [Fixing a misheard word, the title, or the webcam](#7-fixing-a-misheard-word-the-title-or-the-webcam)
+8. [Why a clip ranked where it did](#8-why-a-clip-ranked-where-it-did)
+9. [What it costs, and when it doesn't run](#9-what-it-costs-and-when-it-doesnt-run)
 
 For how the code does all this, see
 [HOW_IT_WORKS.md §7.7 and §7.8](../HOW_IT_WORKS.md#77-the-edit--autoeditpy-captionspy-wordspy-brollpy).
@@ -38,6 +40,8 @@ Pick a style under **Render → Edit → Captions**:
 
 Arabic and Hebrew captions read right to left, with the first word on the
 right. A name or number inside the line, like "GTA 6", keeps its own order.
+A caption line ends at Arabic and Urdu punctuation (`؟ ، ؛ ۔`) the same way it
+does at `? , ;`, so a question and its answer don't share a line (since v1.34.2).
 
 ### Font, colour and placement
 
@@ -58,6 +62,15 @@ time, the pop, the box.
 - **Placement.** *Auto* is the layout's own place (below). *Top* sits just
   under the hook line, *Middle* in the centre, and *Bottom* in the low spot
   above the apps' buttons, even on the webcam-over-gameplay layout.
+- **Size.** *Small*, *Medium* (the style's own), *Large* or *Huge*. The outline
+  and shadow grow with the words, and a bigger size fits fewer words on a line,
+  so Huge never runs off the side. Or say *"big captions"* or *"small
+  subtitles"*.
+
+Captions are written in the language the whole video was heard in, which the
+first transcription records, rather than guessed again from each clip's few
+seconds of audio. Non-English captions get a bigger speech model
+(large-v3-turbo on an NVIDIA GPU, small on a CPU).
 
 All of it is remembered on this PC, like the style. Clips you already made
 keep their look until you change them.
@@ -91,7 +104,7 @@ the captions come out as *"bhai ye game kya hai yaar"* rather than
 up, which is what turns गेम into *game* rather than *gem*. Without one, ClipMint
 spells it by rule, which gets common words right and English loanwords only
 roughly. Each word keeps its timing, and a word it got wrong can be fixed like
-any misheard one ([§5](#5-fixing-a-misheard-word)). A clip made before v1.24.1
+any misheard one ([§7](#7-fixing-a-misheard-word-the-title-or-the-webcam)). A clip made before v1.24.1
 switches over the next time it renders again: a trim, a reframe or a caption
 fix.
 
@@ -105,6 +118,10 @@ arrives, and it never repeats the title. When the clip opens on a replay of its
 loudest moment, the line goes over the replay too, so it is on screen from the
 first frame. Turning captions **Off** turns the hook line off with them.
 
+Since v1.32.0 you can turn off just the hook line and keep the captions: untick
+**Show the hook line over the first seconds** under the edit, or write *"no hook
+line"* or *"remove the hook text"* in the prompt.
+
 ### A title across the top instead
 
 Since v1.29.0, ticking **Keep the clip's title across the top the whole time**
@@ -114,7 +131,8 @@ clip. Hashtags are left off, and a long title is cut on a word to two lines.
 This one shows with captions off too: you asked for it by name.
 
 The title is burned in when the clip is made. Rename a clip in Boost and the
-picture keeps the old one until you burn it in again with **Captions**.
+picture keeps the old one until you change it with **Text** in the player
+([§7](#7-fixing-a-misheard-word-the-title-or-the-webcam)).
 
 ---
 
@@ -185,7 +203,87 @@ logo switches with it.
 
 ---
 
-## 4. Setting it all in words
+## 4. Music, sound effects and reactions
+
+Since v1.33.0 two more switches sit under Render, both off by default.
+
+**Music from my music folder.** ClipMint ships no music: nothing it could ship
+would be safe from a copyright claim on every platform. Press **Open the music
+folder** and drop in MP3, WAV, M4A, OGG or FLAC tracks you have the rights to;
+the count beside the button updates when you come back to the app. Each clip
+gets one track, chosen by where the clip starts, so neighbouring clips mostly
+get different ones and a clip keeps its track when it renders again. Every
+track is brought to the same loudness first, then set **Low**, **Medium** or
+**High** under the voice, and pushed down further while anyone talks. It
+fades in and out with the clip. Music on and the folder empty? The run log
+says so and the clip goes out without.
+
+**Sound effects.** Made by the app itself, nothing to download:
+
+| Sound | Plays |
+|---|---|
+| whoosh | just before each punch-in, so the zoom lands on it |
+| pop | on each emoji |
+| boom | on the clip's loudest moment |
+
+**Your own sounds** go in the sounds folder (**Open the sounds folder**). A
+file plays when its name is said, just after the word: `bruh.mp3` on "bruh",
+`no way.wav` on "no way", `lets go.mp3` on "let's go". A file named `whoosh`,
+`pop` or `boom` replaces that sound. Your own sounds come first, at most eight
+effects a clip, never closer than 1.2 seconds apart, and a sound longer than
+four seconds is cut off.
+
+**Reactions from your library** (since v1.34.0, off by default). Press **Open
+the reactions folder**: it holds one subfolder per mood, and the subfolder's
+name is the mood. `funny`, `scared`, `hype`, `fail` and `shock` are made for
+you, and any other name works too (`rage/` listens for "rage" and "raging").
+Put meme images (PNG, JPG, WebP or GIF) and sounds in them.
+
+Each clip then gets **at most one** file, on its loudest moment. The mood is
+picked from the clip's own words: its title, why it ranked and what is said in
+it. A clip whose words fit no mood gets nothing, rather than a meme on the
+wrong moment. Images pop up for under two seconds, over the gameplay on a
+webcam-over-gameplay clip and small in the top-left corner on a face clip,
+never over the face. A sound plays under the clip, and any effect too close to
+it gives way.
+
+Press **React** in the player (or **E**) to see what a clip got, preview any
+file in the library and **Put it in**, or choose **None** and **Take it off**.
+The clip renders again with everything else kept, and what you chose stays
+through later renders.
+
+All three folders belong to the channel profile, like the logo. Music alone
+does not encode the picture again, so it adds about a second a clip.
+
+---
+
+## 5. Copying the look of a video you like
+
+At the top of the Edit box, paste a link to a Short, a Reel or a TikTok you
+like (or **choose a file**) and press **Copy its look**. It takes a minute or
+two: the video downloads, then:
+
+- **measured:** its length, how often the picture cuts and how fast it talks.
+  A cut every three seconds or quicker turns punch-ins on; fast talk with
+  little silence turns pause cuts on.
+- **looked at:** five frames go to your AI provider, if it can see images
+  (Gemini, OpenAI, Claude, OpenRouter, Groq's vision model or an Ollama model
+  that sees). It reads the caption style, font, colours, place and size,
+  whether there are emoji, and whether a title stays on top.
+
+Everything it finds lands on the same switches you would flip by hand, listed
+under the result, so nothing is hidden and anything can be changed after.
+Switches your prompt's words set are left alone and marked *your words win*.
+**Make my clips about 24s too** adds the example's length to the prompt.
+**Save it** keeps the look by name for this channel profile; it shows as a chip
+under the box, one click to put back, **×** to remove.
+
+Without a provider that can see, the pace and length are still copied, and the
+result says why the captions were not.
+
+---
+
+## 6. Setting it all in words
 
 Everything above can be said in the prompt, and **the words win** over the
 switches. The switch the words decided shows a *set by your words* tag; to
@@ -203,6 +301,11 @@ change it, change the words.
 | `add b-roll` / `no b-roll` | B-roll on or off |
 | `add my logo` / `no logo` | your logo on or off |
 | `title at the top`, `title card` / `no title on screen` | the clip's title across the top, all the way through, or not |
+| `no hook line`, `remove the hook text` | no hook line over the first seconds; captions stay |
+| `big captions`, `small subtitles`, `huge captions` | caption size |
+| `add background music`, `quiet music`, `loud music` / `no music` | music from your folder, and how loud |
+| `sound effects`, `meme sounds`, `sfx` / `no sound effects` | sound effects on or off |
+| `reaction memes`, `memes from my library` / `no reactions` | a reaction from your library on each clip's big moment |
 
 These combine with everything else the prompt understands: *"30 second clips,
 follow my face, comic captions, keep the pauses"*.
@@ -212,7 +315,7 @@ your usual caption style is already picked next time.
 
 ---
 
-## 5. Fixing a misheard word
+## 7. Fixing a misheard word, the title, or the webcam
 
 Whisper gets names wrong. Open the clip, press **Captions** in the player's
 rail (or **C**), and the box holds the captions as one line of text. Type it as
@@ -235,9 +338,20 @@ hand is different: a trim keeps both.
 The Captions button only appears on clips made with captions on, in v1.19.0 or
 later.
 
+**The words across the top.** Press **Text** (or **W**). Choose **Hook line**
+(over the first seconds), **Title, whole clip**, or **None**, rewrite the words
+if you like, and press **Burn in again**. Captions, frame and trim are kept.
+
+**The webcam.** On a webcam-over-gameplay clip, press **Frame** (or **R**) and
+switch to **Mark the webcam**. Drag a box over your webcam in the source
+picture. The clip renders again with exactly that box as the face panel. Tick
+**Use this webcam for every clip in this run** and the run's other clips are
+made again in the background with it, so a webcam the automatic search keeps
+missing is found once, by you. **Back to automatic** goes back to searching.
+
 ---
 
-## 6. Why a clip ranked where it did
+## 8. Why a clip ranked where it did
 
 Every clip card shows up to six bars under its title, and the model's own sentence
 on why the moment works:
@@ -287,7 +401,7 @@ next time the library loads, from the numbers they already carried.
 
 ---
 
-## 7. What it costs, and when it doesn't run
+## 9. What it costs, and when it doesn't run
 
 Each clip is listened to again, for seconds rather than hours, and encoded
 once more. On a CPU that adds roughly the render time again; on an NVIDIA GPU,

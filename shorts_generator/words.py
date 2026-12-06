@@ -35,11 +35,45 @@ _NO_SPEECH = 0.6
 _LOW_LOGPROB = -1.0
 
 
-def _load(device: str):
+# Small models are fine at English and poor at almost everything else: a
+# Spanish or Hindi clip captioned by `base` comes back with every third word
+# wrong, and a caption is the one place a wrong word is burned into the
+# video. Captions only ever hear the clips -- a minute or so each, not the
+# whole source -- so a bigger model costs seconds per clip, not the run.
+# large-v3-turbo on a GPU (the accuracy of large at a fraction of the cost);
+# small on a CPU, where turbo would add a minute a clip.
+_NON_ENGLISH_GPU = "large-v3-turbo"
+_NON_ENGLISH_CPU = "small"
+_SMALLER_THAN_SMALL = ("tiny", "tiny.en", "base", "base.en")
+
+
+def caption_model(language: Optional[str], device: str) -> str:
+    """Which Whisper model hears a clip's words for its captions.
+
+    CAPTION_WHISPER_MODEL, when set, always wins. Otherwise English (and an
+    unknown language) uses the same model as the source transcript, as it
+    always has, and any other language gets a bigger one.
+    """
+    from . import user_config
+    from .config import LOCAL_WHISPER_MODEL
+
+    chosen = user_config.get("CAPTION_WHISPER_MODEL", "").strip()
+    if chosen:
+        return chosen
+    lang = (language or "").strip().lower()
+    if not lang or lang == "en":
+        return LOCAL_WHISPER_MODEL
+    if device == "cuda":
+        return _NON_ENGLISH_GPU
+    return _NON_ENGLISH_CPU if LOCAL_WHISPER_MODEL in _SMALLER_THAN_SMALL else LOCAL_WHISPER_MODEL
+
+
+def _load(device: str, name: Optional[str] = None):
     """The Whisper model on `device`, loaded once for the whole batch."""
     global _model, _model_key
     from .config import current_whisper_model
-    model_name = current_whisper_model(device)
+    fallback_name = current_whisper_model(device)
+    model_name = name or fallback_name
     key = (device, model_name)
     if _model is not None and _model_key == key:
         return _model
@@ -49,7 +83,18 @@ def _load(device: str):
     from faster_whisper import WhisperModel  # type: ignore
 
     compute_type = "int8_float16" if device == "cuda" else "int8"
-    _model = WhisperModel(model_name, device=device, compute_type=compute_type)
+    try:
+        _model = WhisperModel(model_name, device=device, compute_type=compute_type)
+    except Exception as e:
+        if model_name == fallback_name:
+            raise
+        # A bigger model is downloaded the first time it is used. Offline, or
+        # out of disk, the captions are still worth having from the default one.
+        print(f"[words] could not load the {model_name} model for captions "
+              f"({str(e).splitlines()[0][:120]}) - using {fallback_name}", flush=True)
+        model_name = fallback_name
+        key = (device, model_name)
+        _model = WhisperModel(model_name, device=device, compute_type=compute_type)
     _model_key = key
     return _model
 
@@ -69,12 +114,21 @@ def _device() -> str:
     return device
 
 
+_announced: set = set()
+
+
 def _listen(path: str, language: Optional[str], device: str,
             initial_prompt: Optional[str] = None) -> List[Dict]:
-    model = _load(device)
+    name = caption_model(language, device)
+    if (name, language) not in _announced:
+        _announced.add((name, language))
+        print(f"[words] captions heard by the {name} model"
+              + (f", in {language}" if language else ""), flush=True)
+    from .config import whisper_beam
+    model = _load(device, name)
     kw: Dict = {
         "language": language,
-        "beam_size": 5,
+        "beam_size": whisper_beam(device),
         "word_timestamps": True,
         "condition_on_previous_text": False,
     }

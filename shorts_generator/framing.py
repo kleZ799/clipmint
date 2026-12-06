@@ -128,3 +128,50 @@ def summary(layout_info) -> Optional[Dict]:
         out["cam"] = {k: int(cam[k]) for k in ("x", "y", "w", "h")
                       if isinstance(cam.get(k), (int, float))}
     return out
+
+
+def normalise_cam(cam) -> Optional[Dict[str, float]]:
+    """A webcam rectangle marked by hand, as fractions of the source, or None.
+
+    Fractions rather than pixels, like a frame position: the same mark means
+    the same place whatever size the source was downloaded at. Anything too
+    small to hold a face, or not a rectangle at all, is no mark.
+    """
+    if not isinstance(cam, dict):
+        return None
+    try:
+        x, y = _clamp01(float(cam["x"])), _clamp01(float(cam["y"]))
+        w, h = float(cam["w"]), float(cam["h"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    w, h = min(w, 1.0 - x), min(h, 1.0 - y)
+    if w < 0.03 or h < 0.03:
+        return None
+    return {"x": round(x, 4), "y": round(y, 4), "w": round(w, 4), "h": round(h, 4)}
+
+
+def cam_crop(cam: Dict[str, float], src_w: int, src_h: int,
+             panel_aspect: float) -> Dict:
+    """The crop of a marked webcam that fills the panel without stretching.
+
+    As much of the marked area as fits at the panel's aspect, centred across
+    and held a little high, where the face is in a webcam -- the same anchor
+    the automatic search frames on.
+    """
+    X, Y = cam["x"] * src_w, cam["y"] * src_h
+    W, H = cam["w"] * src_w, cam["h"] * src_h
+    if W / max(1.0, H) > panel_aspect:
+        cw, ch = H * panel_aspect, H
+    else:
+        cw, ch = W, W / panel_aspect
+    cx = X + (W - cw) / 2
+    cy = Y + (H - ch) * 0.42
+    cw, ch = int(cw) - int(cw) % 2, int(ch) - int(ch) % 2
+    cx, cy = int(cx) - int(cx) % 2, int(cy) - int(cy) % 2
+    cx, cy = max(0, min(src_w - cw, cx)), max(0, min(src_h - ch, cy))
+    mid_x, mid_y = X + W / 2, Y + H / 2
+    corner = ("top" if mid_y < src_h / 2 else "bottom") + "-" + (
+        "left" if mid_x < src_w / 2 else "right")
+    return {"x": cx, "y": cy, "w": max(2, cw), "h": max(2, ch),
+            "detections": 0, "samples": 0, "borders": [], "corner": corner,
+            "full_frame": False, "marked": True}
