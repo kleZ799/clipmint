@@ -263,8 +263,18 @@ def _source_seconds(media_path: str) -> float:
 def _read_slice(media_path: str, start: float, length: float):
     """One slice of the first audio track, as Whisper's float32 16 kHz mono."""
     import numpy as np
-    r = proc.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{start:.3f}",
-                  "-i", media_path, "-t", f"{length:.3f}", "-map", "0:a:0", "-vn",
+    # Decoding starts a few seconds early and the lead is cut off after the
+    # decoder. Seeking straight to `start` hands the decoder a cold start
+    # wherever the container's index lands it, and that differs between
+    # containers holding the very same track: measured, the Opus track of a
+    # 105-minute video read 120 samples short at 30:00 from its .mkv and not
+    # from the .webm, and AAC differed by a few hundred samples after any seek.
+    # With five seconds to settle, both read the same samples -- which is what
+    # lets the audio-first download stand in for the video (same_sound).
+    lead = min(start, 5.0)
+    r = proc.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{start - lead:.3f}",
+                  "-i", media_path, "-ss", f"{lead:.3f}", "-t", f"{length:.3f}",
+                  "-map", "0:a:0", "-vn",
                   "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
                  capture_output=True)
     if r.returncode != 0:
@@ -272,6 +282,85 @@ def _read_slice(media_path: str, start: float, length: float):
         raise RuntimeError(f"ffmpeg could not read the audio at {_mmss(start)}: "
                            f"{said[-1] if said else f'exit status {r.returncode}'}")
     return np.frombuffer(r.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+
+
+def _sound_digest(media_path: str, total: float) -> Optional[str]:
+    """A digest of exactly the samples transcription would read from this file.
+
+    Not a sample of it: the reads themselves. A long source is read a slice at
+    a time with ffmpeg seeking to each slice (_read_slice), a short one is
+    decoded whole by faster-whisper (decode_audio), and the two can disagree
+    where a plain decode would not -- a seek into AAC lands a few hundred
+    samples differently in an .m4a than in the same track inside an .mp4,
+    though decoded from the start the two are identical.
+    """
+    import hashlib
+    import numpy as np
+    h = hashlib.sha256()
+    try:
+        if total > SLICE_SECONDS * 1.5:
+            for i in range(math.ceil(total / SLICE_SECONDS)):
+                start = i * SLICE_SECONDS
+                proc.raise_if_cancelled()
+                h.update(_read_slice(media_path, start,
+                                     min(SLICE_SECONDS, total - start)).tobytes())
+        else:
+            from faster_whisper.audio import decode_audio  # type: ignore
+            h.update(np.ascontiguousarray(decode_audio(media_path)).tobytes())
+    except proc.Cancelled:
+        raise
+    except Exception:
+        return None
+    return h.hexdigest()
+
+
+def same_sound(audio_path: str, video_path: str) -> bool:
+    """Would transcribing the video have read exactly the sound transcribed?
+
+    The audio-first download transcribes a separately fetched copy of the
+    stream the video merges in. That transcript stands for the video only if
+    Whisper was given the very same input: both files must be the same length,
+    and every sample transcription reads from one, read the same way, must
+    equal the other's. Anything less and the caller transcribes the video
+    itself, as it always did.
+    """
+    a_len, v_len = _source_seconds(audio_path), _source_seconds(video_path)
+    if a_len <= 0 or v_len <= 0 or abs(a_len - v_len) > 0.05:
+        return False
+    if (a_len > SLICE_SECONDS * 1.5) != (v_len > SLICE_SECONDS * 1.5):
+        return False
+    a = _sound_digest(audio_path, a_len)
+    return a is not None and a == _sound_digest(video_path, v_len)
+
+
+def adopt_transcript(audio_path: str, video_path: str, transcript: Dict) -> Dict:
+    """Make a transcript of the audio-first download the video's own.
+
+    Only after same_sound() said yes. The one figure that came from the file
+    rather than from the samples is the length a sliced transcript reports,
+    which a run over the video reads from the video; it is set to that. Then
+    the transcript is cached beside the video, as a run over it would have
+    left it, and the audio download and its own transcript files go.
+    """
+    out = dict(transcript)
+    total = _source_seconds(video_path)
+    if total > SLICE_SECONDS * 1.5:
+        out["duration"] = total
+    cache_path = _write_srt_cache(video_path, out)
+    print(f"[transcribe/local] the video's sound matches what was transcribed - "
+          f"wrote cache: {cache_path}", flush=True)
+    drop_audio_first(audio_path)
+    return out
+
+
+def drop_audio_first(audio_path: str) -> None:
+    """Delete an audio-first download and the transcript files kept beside it."""
+    stem = os.path.splitext(audio_path)[0]
+    for leftover in (audio_path, stem + ".srt", stem + ".lang", stem + ".partial.json"):
+        try:
+            os.remove(leftover)
+        except OSError:
+            pass
 
 
 def _partial_path(media_path: str) -> Path:
