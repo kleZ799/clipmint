@@ -70,13 +70,14 @@ engineering is.
 > Windows, macOS and Linux — a FastAPI server behind a native webview window,
 > or behind the browser on Linux, where that window cannot be bundled and
 > carried. Packaged with PyInstaller, and it raises a desktop notification
-> when a run finishes and nobody is watching it.
+> when a run finishes and nobody is watching it, or shuts the PC down if asked.
 >
 > The interesting parts aren't the models, they're everything around them:
 > a 3h47m VOD does not fit in a context window, so ranking is chunked and
 > checkpointed; the LLM is unreliable, so there's a retry budget and a
 > degradation path; transcription is the expensive step, so there are eight
-> layers of caching that make every re-rank free. And when the automatic
+> layers of caching that make every re-rank free, and it starts on the sound
+> while the video is still downloading. And when the automatic
 > framing is wrong, the fix is a stored parameter and a re-render from the
 > source, never an edit of the rendered file. Once clips are posted, their
 > view counts come back and are tested against chance before anything in the
@@ -1074,12 +1075,50 @@ cap, not "as many as possible": three stays inside every free tier's
 per-minute allowance, and on Ollama, where the "server" is this machine's own
 GPU, it is one, because concurrent requests to one GPU just share it.
 
+Since v1.36.0 the judge and the vision pass fan out the same way
+(`parallel.in_parallel`): their batches of frames are just as independent.
+The title writer does not, on purpose. It writes every title in one request
+so that no two open alike, and splitting it would change the answer, which is
+the one thing a speed-up here is not allowed to do.
+
 Parallelism changes the failure code too. Two threads that hit the same spent
 quota at the same moment must switch provider **once**. So the switch is
 idempotent on its input: `_next_provider(why, failed)` names the provider that
 failed, and under a lock does nothing if the current provider has already
 moved past it. That is a compare-and-swap in spirit: act only if the state is
 still what you saw.
+
+### Pipelining, and proving the shortcut is exact
+
+Fan-out runs copies of one stage side by side. Pipelining overlaps
+*different* stages: the next one starts on what it needs before the previous
+one has finished. Download and transcription used to queue, but
+transcription needs only the sound, which is about 4% of the bytes. So since
+v1.36.0 the sound is fetched first and transcribed while the video downloads.
+On a 105-minute video that hides 11.5 minutes of download behind 9 of
+transcription.
+
+The catch is that the transcript is now made from a different file than the
+one the clips are cut from. "Probably the same audio" is not good enough when
+the promise is that the clips do not change, so the substitution is
+*checked*, not assumed. When the video arrives, `same_sound()` hashes every
+sample transcription would read from each file, read exactly the way it
+reads them, and compares the hashes. Spot-checking a few windows was tried
+first and was wrong both ways: it passed files whose seeks differ and failed
+ones that, read the way transcription reads them, are identical. A match means Whisper was given exactly the input it
+would have read from the video. A mismatch falls back to the slow,
+known-correct path. It is the same idea as a cache with validation: use the
+cheap result only when its input can be shown to equal the expensive one's.
+
+What that does *not* buy is a byte-identical transcript, and testing it
+showed why. On a GPU, faster-whisper does not repeat itself: the same 30
+minutes of the same file, transcribed twice, came back as 373 segments and
+then 369, with most of the wording slightly different (floating-point sums
+on a GPU run in no fixed order, and beam search amplifies the last digit
+into a different word). So "identical output" was never a promise the old
+path kept either. The right claim, and the one tested, is identical
+*input*: every sample Whisper reads from the sound alone equals what it
+would have read from the video.
 
 ### Daemon threads
 

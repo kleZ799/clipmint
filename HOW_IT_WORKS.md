@@ -72,7 +72,8 @@ produces a set of ranked vertical clips ready to upload as YouTube Shorts,
 Reels or TikToks, each packaged for the app it is going to.**
 
 It downloads the source with **yt-dlp**, transcribes it locally with
-**faster-whisper**, sends the transcript to an **LLM (Gemini, Groq, OpenRouter, OpenAI, Claude, or a local model through Ollama)**
+**faster-whisper** (starting on the sound while the video is still
+downloading), sends the transcript to an **LLM (Gemini, Groq, OpenRouter, OpenAI, Claude, or a local model through Ollama)**
 with a prompt tuned to find moments that travel (on a YouTube stream, with the
 chat replay's bursts marked in it, so it sees what the live audience reacted
 to), dedupes and scores the results,
@@ -140,6 +141,14 @@ Ranking is not in the table because it is the one stage whose cost is not ours
 to measure — it is a network round trip to whichever provider is up, chunked
 over the transcript (§6.5), so it grows with length but the constant is
 somebody else's load that day.
+
+The stages are no longer strictly one after another. Since v1.36.0 the sound
+is fetched on its own and transcribed while the video downloads (§5, *Sound
+first*), so on a slow line the transcribe row mostly disappears into the
+download row. Measured from file times on two real runs before that change:
+a 105-minute video spent 11.5 minutes downloading, 9.3 transcribing, about 10
+waiting on the model (ranking, the judge, the vision pass and titles) and 1
+rendering ten clips.
 
 ---
 
@@ -334,13 +343,18 @@ plain dependency injection, and it's why the same prompts drive three backends.
 reset_fallback()                      ← undo any previous provider switch
       │
       ▼
+fetch_audio_first()                   ← the sound alone, when it can be had (§5)
 download_youtube_local()              ← stage: download   (bar 0.00 → 0.15)
+                                        on a second thread, behind transcription,
+                                        when the sound came first
 fetch_video_meta()                    ← title/channel/tags, best-effort
       │
       ├─── spec.time_ranges set? ────► render directly, skip everything below
       │
       ▼
 transcribe_local()                    ← stage: transcribe (bar 0.15 → 0.55)
+same_sound() → adopt_transcript()     ← the video's sound must match, or it is
+                                        transcribed again from the video
 _within_picture()                     ← cut the transcript back to where the picture stops
       │
       ▼
@@ -424,6 +438,54 @@ copy, the download stage failed, and with it a finished 10 GB download, its
 transcript and its ranked highlights, over three-quarters of a megapixel. Now
 the refusal is logged and the cached file is returned. Everything keyed to it
 stays valid, because it is the same file it always was.
+
+### Sound first — `fetch_audio_first()`
+
+Download and transcription used to queue: Whisper could not start until the
+last byte of the video had landed, and on a 105-minute video that was 11.5
+minutes of a 32-minute run spent with the GPU idle. Transcription never looks
+at the picture, and the sound is a few percent of the bytes, so since v1.36.0
+the job fetches the sound on its own first and transcribes it while the video
+downloads on a second thread (`_execute` in `webapp/jobs.py`).
+
+The point is that the clips do not change, so every step is built to fall
+back to the old order rather than to approximate:
+
+- **The same stream.** `fetch_audio_first()` asks yt-dlp, with the real
+  download's own options (`_ydl_opts()`), which two formats it will merge,
+  and fetches that audio `format_id` alone. A video served as one combined
+  stream, a local file, or a copy already on disk that is good enough returns
+  `None`, and the run downloads first as it always did. So does any error.
+- **The same samples.** When the video lands, `transcriber.same_sound()`
+  hashes every sample transcription would read from each file, read exactly
+  the way it reads them: a short source decoded whole by faster-whisper, a
+  long one slice by slice through `_read_slice()`. The two must be the same
+  length and the hashes equal. Spot checks were tried first and were not
+  enough: a seek into AAC lands a few hundred samples differently in an
+  `.m4a` than in the same track inside an `.mp4`, and an Opus seek at 30:00
+  read 120 samples short from the `.mkv` but not from the `.webm`. So
+  `_read_slice()` now starts decoding five seconds early and cuts the lead
+  off after the decoder, and with that every slice of both test videos (a
+  19-minute AAC one, a 105-minute Opus one) reads identically. The check
+  costs 2 seconds and 19 seconds on those. Whisper gets exactly the input
+  the video would have given it. That is as far as "the same" can go: on a
+  GPU, two runs over the very same file already differ (373 segments, then
+  369, on 30 minutes of it), so a transcript is never byte-for-byte
+  repeatable, sound first or not.
+- **The same transcript file.** `adopt_transcript()` writes the `.srt` beside
+  the video, as a run over the video would have, and takes the length a
+  sliced transcript reports from the video, the one figure that came from
+  the file rather than the samples. The audio and its own transcript files
+  are deleted. If the sound differs, they are deleted anyway and the video is
+  transcribed from scratch.
+
+The audio goes in a `.audio-first` subfolder of the source folder, because
+`_existing_download()` treats any `.webm` there carrying the video's id as a
+cached copy of the video. The chat replay, which is cached beside the video,
+is named after the file the download is about to write (`prepare_filename()`
+from the same planning call), and read again under the real name in the rare
+case the title changed in between. Stop and Pause reach the background
+download through `_progress_line`, the hook yt-dlp calls on every block.
 
 ### YouTube's bot gate — `local/yt_access.py`
 
@@ -789,7 +851,7 @@ provider once, not twice, so `_next_provider(why, failed)` takes the provider
 that failed and does nothing if another thread has already moved past it.
 
 The judge (§6.14) and the vision pass (§6.13) send the same way since the
-release after v1.35.2: their batches of frames are just as independent, and
+v1.36.0: their batches of frames are just as independent, and
 one after another they were minutes of a ten-clip run. `parallel.in_parallel`
 sends `rank_parallel()` batches at once and hands the answers back in batch
 order, so every request and every score is the one the loop produced. The
@@ -2405,6 +2467,13 @@ render reporting `3/5` moves the bar correctly without any coupling.
 Progress is monotonic (`max(job.progress, …)`), so a late-arriving line can never
 make the bar jump backwards.
 
+Since v1.36.0 two stages can be printing at once: the video downloads behind
+transcription (§5, *Sound first*). Each would take the bar for its own stage
+in turn, so while `job._download_behind` is set the download's lines go to the
+log only. Once transcription is done it reads `"waiting"`, and the download's
+percentage moves the message ("Transcribed - waiting on the video download
+62%"), not the stage.
+
 ### 11.4 Streaming it to the browser
 
 ```python
@@ -2593,6 +2662,26 @@ download with everything named after it (the `.srt`, the ranking checkpoint,
 no other run was made from it. A video picked from the user's disk is never the
 app's to delete. A clip open in the player is locked on Windows; then the
 delete says so instead of reporting success over a half-deleted folder.
+
+### 11.10 Shutting down when the clips are done
+
+Asked for by someone who starts a long video at night. A box under the
+progress bar sets `STORE.power_off_when_done` through `POST /api/power-off`.
+It lives in memory only and is used once, so an app opened tomorrow cannot
+power the PC off because of a box ticked tonight.
+
+`_power_off_if_asked()` runs after the queue's `task_done()`, so
+`unfinished_tasks` says whether another run is waiting. Nothing happens until
+the last one is over. A run that ended `done` or `error` counts; one that was
+stopped does not, because somebody pressed Stop, so somebody is at the PC.
+
+`webapp/power.py` never powers off immediately. On Windows it runs
+`shutdown /s /t 60` with a comment saying why, so Windows shows its own warning
+and `shutdown /a` (the app's **Keep it on**, `POST /api/power-off/cancel`)
+takes it back. On macOS (`osascript ... shut down`, which lets an app with
+unsaved work object) and Linux (`systemctl poweroff`) the app waits the minute
+itself on a timer that Keep it on cancels. The page asks `GET /api/power-off`
+when a run ends, to show the button while the countdown runs.
 
 ---
 
@@ -4575,6 +4664,9 @@ and CPU, and `webapp/__main__.py` prints a warning when you do.
 | `POST /api/jobs/{id}/resume` | Let them continue |
 
 | `POST /api/jobs/{id}/stop` | End a queued or running run now, keeping what it made. It is left `interrupted`: resumable or deletable |
+| `GET /api/power-off` | Whether the PC shuts down after the queued runs (`when_done`), and whether a shutdown is counting down now (`pending`) |
+| `POST /api/power-off` | `{"on": true}` ticks "shut down when done" for this session of the app; `false` unticks it |
+| `POST /api/power-off/cancel` | Keep it on: take back a shutdown that is counting down, and untick the box |
 | `DELETE /api/jobs/{id}` | Delete a run that is not going: its folder, and its download when the app made it and no other run uses it. Returns `freed_bytes` |
 
 The job snapshot carries `paused`, so a reloaded page agrees with the worker

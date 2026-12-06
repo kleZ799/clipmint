@@ -275,6 +275,16 @@ and on a CPU Whisper now weighs one guess per word instead of five: on a
 three-minute test the `small` model went from 68s to 21s on the CPU, with the
 same words. Neither table has been re-measured yet.
 
+Since v1.36.0 the first two stages overlap. ClipMint fetches the video's
+**sound first** (90 MB of a 2.3 GB, 105-minute video: 5 seconds against 11
+and a half minutes for the whole file) and transcribes it while the video
+downloads, so on a slow line the transcription is nearly free. The AI's look
+at each candidate's frames goes a few batches at a time too, and a request
+that stalls is retried after 2 minutes instead of 10. None of it changes how
+clips are picked: the AI gets the same questions, and the early transcript is
+only kept when the downloaded video's sound matches it sample for sample, so
+Whisper hears exactly what it would have heard from the video.
+
 Those totals were measured before clips were captioned and edited. That pass
 listens to each finished clip again and encodes it once more, so it adds about
 the render time again on a CPU and very little on an NVIDIA GPU. It hasn't
@@ -294,6 +304,12 @@ still be carried on. **Delete** (on the "didn't finish" bar, and on every run
 in Your clips) removes the run's clips, its folder and the video it
 downloaded, so nothing is left to find and delete by hand. A video you picked
 from your own files is never touched.
+
+Going to bed? Tick **Shut down the computer when the clips are done** under
+the progress bar (since v1.36.0). Once the last run in the queue is over, the
+PC shuts down after a one-minute warning, and **Keep it on** takes it back.
+A run you stop yourself never shuts it down, and the box only lasts until
+ClipMint is closed.
 
 ### Use the GPU — or don't
 

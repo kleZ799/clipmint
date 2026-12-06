@@ -65,7 +65,11 @@ out.
 A four-hour stream takes about half an hour on a PC with an NVIDIA GPU (about
 50 minutes on the CPU alone) for ten clips. Most of that time is downloading
 and transcribing the stream, and that work is saved, so asking again for
-different clips from the same stream starts at the ranking.
+different clips from the same stream starts at the ranking. Since v1.36.0
+the transcribing starts on the stream's sound while the video is still
+downloading, so on a slow connection most of it happens during the download.
+Starting one before bed? Tick **Shut down the computer when the clips are
+done** under the progress bar.
 
 A whole playthrough in one video works too, even one over 30 hours long. It's
 transcribed half an hour at a time and saved as it goes, so if the app closes
