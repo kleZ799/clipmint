@@ -26,8 +26,7 @@ from . import proc
 
 _lock = threading.Lock()
 _model = None
-_model_device: Optional[str] = None
-_model_name: Optional[str] = None
+_model_key: Optional[tuple] = None
 
 # Whisper's own line for "this segment was not speech". A clip of gameplay
 # with nobody talking still comes back with words if nothing filters them,
@@ -71,39 +70,41 @@ def caption_model(language: Optional[str], device: str) -> str:
 
 def _load(device: str, name: Optional[str] = None):
     """The Whisper model on `device`, loaded once for the whole batch."""
-    global _model, _model_device, _model_name
-    from .config import LOCAL_WHISPER_MODEL
-    name = name or LOCAL_WHISPER_MODEL
-    if _model is not None and _model_device == device and _model_name == name:
+    global _model, _model_key
+    from .config import current_whisper_model
+    fallback_name = current_whisper_model(device)
+    model_name = name or fallback_name
+    key = (device, model_name)
+    if _model is not None and _model_key == key:
         return _model
 
     from .local.transcriber import _register_cuda_dlls
     _register_cuda_dlls()
     from faster_whisper import WhisperModel  # type: ignore
 
-    compute_type = "float16" if device == "cuda" else "int8"
+    compute_type = "int8_float16" if device == "cuda" else "int8"
     try:
-        _model = WhisperModel(name, device=device, compute_type=compute_type)
+        _model = WhisperModel(model_name, device=device, compute_type=compute_type)
     except Exception as e:
-        if name == LOCAL_WHISPER_MODEL:
+        if model_name == fallback_name:
             raise
         # A bigger model is downloaded the first time it is used. Offline, or
-        # out of disk, the captions are still worth having from the small one.
-        print(f"[words] could not load the {name} model for captions "
-              f"({str(e).splitlines()[0][:120]}) - using {LOCAL_WHISPER_MODEL}", flush=True)
-        name = LOCAL_WHISPER_MODEL
-        _model = WhisperModel(name, device=device, compute_type=compute_type)
-    _model_device, _model_name = device, name
+        # out of disk, the captions are still worth having from the default one.
+        print(f"[words] could not load the {model_name} model for captions "
+              f"({str(e).splitlines()[0][:120]}) - using {fallback_name}", flush=True)
+        model_name = fallback_name
+        key = (device, model_name)
+        _model = WhisperModel(model_name, device=device, compute_type=compute_type)
+    _model_key = key
     return _model
 
 
 def release() -> None:
     """Let go of the model. The next clip loads it again."""
-    global _model, _model_device, _model_name
+    global _model, _model_key
     with _lock:
         _model = None
-        _model_device = None
-        _model_name = None
+        _model_key = None
 
 
 def _device() -> str:
@@ -116,7 +117,8 @@ def _device() -> str:
 _announced: set = set()
 
 
-def _listen(path: str, language: Optional[str], device: str) -> List[Dict]:
+def _listen(path: str, language: Optional[str], device: str,
+            initial_prompt: Optional[str] = None) -> List[Dict]:
     name = caption_model(language, device)
     if (name, language) not in _announced:
         _announced.add((name, language))
@@ -124,13 +126,16 @@ def _listen(path: str, language: Optional[str], device: str) -> List[Dict]:
               + (f", in {language}" if language else ""), flush=True)
     from .config import whisper_beam
     model = _load(device, name)
-    segments, _info = model.transcribe(
-        path,
-        language=language,
-        beam_size=whisper_beam(device),
-        word_timestamps=True,
-        condition_on_previous_text=False,
-    )
+    kw: Dict = {
+        "language": language,
+        "beam_size": whisper_beam(device),
+        "word_timestamps": True,
+        "condition_on_previous_text": False,
+    }
+    prompt_clean = (initial_prompt or "").strip()[:220]
+    if prompt_clean:
+        kw["initial_prompt"] = prompt_clean
+    segments, _info = model.transcribe(path, **kw)
     words: List[Dict] = []
     for seg in segments:
         # Held between segments, the same way the source transcription is:
@@ -152,7 +157,8 @@ def _listen(path: str, language: Optional[str], device: str) -> List[Dict]:
     return words
 
 
-def transcribe_words(path: str, language: Optional[str] = None) -> List[Dict]:
+def transcribe_words(path: str, language: Optional[str] = None,
+                     initial_prompt: Optional[str] = None) -> List[Dict]:
     """Every spoken word in `path`: [{start, end, word, p}], in clip seconds.
 
     Returns [] when faster-whisper is not installed, when the clip has no
@@ -171,7 +177,7 @@ def transcribe_words(path: str, language: Optional[str] = None) -> List[Dict]:
         except Exception:
             device = "cpu"
         try:
-            return _listen(path, lang, device)
+            return _listen(path, lang, device, initial_prompt=initial_prompt)
         except ImportError:
             print("[words] faster-whisper is not installed - no captions or cuts",
                   flush=True)
@@ -186,7 +192,7 @@ def transcribe_words(path: str, language: Optional[str] = None) -> List[Dict]:
             print(f"[words] the GPU stopped ({str(e).splitlines()[0][:120]}) - "
                   f"listening on the CPU instead", flush=True)
         try:
-            return _listen(path, lang, "cpu")
+            return _listen(path, lang, "cpu", initial_prompt=initial_prompt)
         except Exception as e:
             print(f"[words] could not listen to the clip ({str(e).splitlines()[0][:140]})",
                   flush=True)
