@@ -2036,6 +2036,7 @@ function fbSave(s) {
 
 function openFeedback(prompted) {
   closeWelcome();
+  closeSubscribe();
   $("fbTitle").textContent = I18N.t(prompted ? "How were your clips?" : "Send feedback");
   $("feedback").classList.remove("hidden");
   body.classList.add("confirm-on");
@@ -2169,6 +2170,44 @@ document.querySelectorAll('.w-links [data-open^="author-"]').forEach((b) => {
     showFollowStrip();
   });
 });
+// The strip above is easy to scroll past, so every run that makes clips also
+// asks with a card of its own. It stops for good once Subscribe is pressed (the
+// app cannot see whether they went through with it, and asking someone who
+// just did would only annoy them); "Not now" only waits for the next run. Like
+// the strip, it never touches the clips: everything works whatever they pick.
+
+const SUB_KEY = "clipmint.subscribe";
+
+function subState() {
+  try { return JSON.parse(localStorage.getItem(SUB_KEY) || "{}") || {}; }
+  catch (_) { return {}; }
+}
+function openSubscribe() {
+  if (subState().done) return;
+  // Never on top of another card: the feedback one has the moment, this waits.
+  if (!$("feedback").classList.contains("hidden") || body.classList.contains("welcome-on")) return;
+  $("subscribe").classList.remove("hidden");
+  body.classList.add("confirm-on");
+  $("subClose").focus();
+}
+function closeSubscribe() {
+  if ($("subscribe").classList.contains("hidden")) return;
+  $("subscribe").classList.add("hidden");
+  body.classList.remove("confirm-on");
+}
+$("subGo").onclick = () => {
+  openExternal("author-subscribe");
+  try { localStorage.setItem(SUB_KEY, JSON.stringify({ done: true })); } catch (_) { /* a nicety */ }
+  const f = followState();
+  f.done = true;
+  followSave(f);
+  showFollowStrip();
+  closeSubscribe();
+  toast(I18N.t("Opened in your browser. Thank you!"));
+};
+$("subClose").onclick = closeSubscribe;
+$("subscribe").addEventListener("click", (e) => { if (e.target === $("subscribe")) closeSubscribe(); });
+
 $("followStripX").onclick = () => {
   const s = followState();
   s.snoozed = Date.now();
@@ -3823,6 +3862,8 @@ async function finish(s) {
   const first = clips.findIndex((c) => c.job_id === s.id);
   setTimeout(() => openMini(first > -1 ? first : 0), 700);
   toast(`${made} clip${made > 1 ? "s" : ""} ready, ranked best first — open one for its title and tags.`);
+  // After the mini player is up, so the first thing they see is their clip.
+  setTimeout(openSubscribe, 1800);
 }
 
 // ---------------------------------------------------------------- results
@@ -4299,6 +4340,10 @@ document.addEventListener("keydown", (e) => {
   }
   if (!$("feedback").classList.contains("hidden")) {
     if (e.key === "Escape") closeFeedback();
+    return;
+  }
+  if (!$("subscribe").classList.contains("hidden")) {
+    if (e.key === "Escape") closeSubscribe();
     return;
   }
   if (body.classList.contains("welcome-on")) {

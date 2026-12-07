@@ -1233,6 +1233,22 @@ addEventListener("load", function () {
     </div>
   </div>
 </div>
+<!-- subscribe: after every run that made clips, until they press Subscribe -->
+<div class="confirm fbk hidden" id="subscribe" role="dialog" aria-modal="true" aria-labelledby="subTitle">
+  <div class="c-box">
+    <h3 id="subTitle">Your clips are ready</h3>
+    <p>ClipMint is free. If it saved you time, subscribing to my channel is what keeps it going.</p>
+    <div class="fb-opts">
+      <button class="w-link wide" id="subGo">
+        <span class="w-ico yt"><svg><use href="#i-yt"/></svg></span>
+        <span class="w-txt"><b>Subscribe on YouTube</b><i>Builds and streams</i></span>
+      </button>
+    </div>
+    <div class="c-actions">
+      <button class="btn ghost" id="subClose">Not now</button>
+    </div>
+  </div>
+</div>
 <!-- upload a whole run: every clip reviewed, then queued -->
 <div class="bulk hidden" id="bulk" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
   <div class="bk-box">
