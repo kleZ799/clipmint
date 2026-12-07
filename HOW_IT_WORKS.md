@@ -95,7 +95,8 @@ Windows .exe, a mac .app and a Linux binary that need nothing installed.
 
 The whole thing runs on the user's own machine. What leaves is the transcript
 text and a few still frames per clip, sent to the model the user chose, and,
-only when B-roll is switched on, a few search words sent to Pexels.
+only when B-roll is switched on, a few search words sent to Pexels (or
+Pixabay, its fallback).
 
 ### The four stages
 
@@ -279,7 +280,7 @@ shorts_generator/
 ├── captions.py             burned-in word-by-word captions: four presets, ASS for libass
 ├── words.py                word timings for a rendered clip (faster-whisper, per clip)
 ├── hinglish.py             Hindi caption words from Devanagari into Roman script
-├── broll.py                where stock footage fits (the LLM) and fetching it (Pexels)
+├── broll.py                where stock footage fits (the LLM) and fetching it (Pexels, then Pixabay)
 ├── scorecard.py            a clip's score split into Hook / Moment / Look / Energy / Pace + why
 ├── brand.py                the channel's logo: stored, validated, placed in a corner
 ├── profiles.py             several channels: each its own sign-in, logo and look
@@ -1623,10 +1624,13 @@ second pass over the finished clips, in three steps:
    - *Emoji* are a controlled word list (`EMOJI_WORDS`, English), a few per
      clip, never the same one twice. The art is Twemoji (CC-BY 4.0), rendered
      to PNG in `assets/emoji/`.
-   - *B-roll* is opt-in and needs the user's own Pexels key. One LLM request
-     for the whole batch reads each clip's timed lines and names up to two
-     concrete, filmable things, never in the first 3s or last 2s. Each is
-     searched on Pexels, downloaded once to `output/b-roll/`, and reused. It
+   - *B-roll* is opt-in and needs the user's own Pexels or Pixabay key. One
+     LLM request for the whole batch reads each clip's timed lines and names
+     up to two concrete, filmable things, never in the first 3s or last 2s.
+     Each is searched on Pexels first, and on Pixabay when there is no Pexels
+     key or Pexels has nothing long enough (Pixabay searches are cached for a
+     day, as its API asks), downloaded once to `output/b-roll/`, and reused.
+     The same footage is never used twice in one run. It
      never runs on a stream, where the gameplay is the picture.
 3. **Render** (`autoedit.render`). One ffmpeg filtergraph per clip:
    `trim`/`atrim` + `concat` for the cuts (with 12ms audio fades so they
@@ -2742,7 +2746,7 @@ main
                         (each card: rank, score, four score bars, the reason)
 player overlay   video + control rail + trim, captions, frame and SEO panels
 mini player      persists while you scroll
-drawer           settings: provider, model, budget meters, logo, Pexels key,
+drawer           settings: provider, model, budget meters, logo, B-roll keys,
                  save location, cleanup
 ```
 
@@ -3072,7 +3076,8 @@ Reads `/api/settings` and `/api/usage` to render:
 - **Post to your channel** — every connected YouTube channel with its picture,
   name and handle, **Make default** and **Disconnect** on each, and **Connect
   another channel** ([§16d](#16d-posting-a-clip-to-youtube))
-- **B-roll** — the Pexels key, with a button to the page that hands one out
+- **B-roll** — the Pexels key and the Pixabay key (the fallback), each with a
+  button to the page that hands one out
 - **Budget meters** — requests used today vs the daily cap, and time until reset
 - Save-location picker and the disk cleanup scanner
 
@@ -3496,7 +3501,8 @@ Each guards a different expense:
 | Job manifest | `shorts/<id>/job.json` | — | Clips becoming invisible after a restart |
 | Gemini model list | in-process, 600s | — | A network round trip on every settings load |
 | Words heard per clip | `heard_words` in `job.json` | the clip's span | Listening to a clip again to fix its captions |
-| B-roll footage | `output/b-roll/<query>-<id>.mp4` | Pexels video id | Downloading the same stock clip twice |
+| B-roll footage | `output/b-roll/<query>-<id>.mp4` (`pixabay-<query>-<id>.mp4` from Pixabay) | Pexels or Pixabay video id | Downloading the same stock clip twice |
+| Pixabay searches | `output/b-roll/pixabay-search/<hash>.json` | the search words, for 24 hours | Asking Pixabay the same search twice in a day |
 | Chat replay | `output/<stem>.chat.json` | the source file, and `CACHE_VERSION` | Fetching a big stream's chat again — minutes and hundreds of MB, kept as one number per second. A video with no chat is cached as such |
 
 ### The workflow this enables
@@ -4697,6 +4703,7 @@ rather than guessing from what the button last did.
 | `POST /api/style/match` | Watch an example (`source`: a link, or a path from `/api/upload`) and return the edit settings that copy it, the measurements, a summary and `clip_seconds` |
 | `GET`/`POST /api/profiles` · `POST /api/profiles/{id}/switch` · `PUT`/`DELETE /api/profiles/{id}` | Channel profiles: list and active, create (and switch to), switch, rename, remove. A switch waits for runs and uploads (409); removing one disconnects its YouTube first |
 | `POST /api/settings/pexels` | Store (or, empty, remove) the Pexels key B-roll is fetched with. Kept apart from the model keys: it chooses no provider |
+| `POST /api/settings/pixabay` | Store (or, empty, remove) the Pixabay key, B-roll's fallback library. Whether one is on file comes back from `GET /api/settings` as `keys.pixabay` |
 | `GET /api/settings` | Whether a key exists, which provider, where it came from, ffmpeg presence, available Gemini models with free-tier limits. **Never returns the key itself** |
 | `POST /api/settings` | Save a key / switch provider / pick a model / set a self-imposed daily cap. Gemini models are probe-tested before storing |
 | `GET /api/usage` | Today's spend per provider per model, seconds until reset, whether an OpenAI fallback is ready |

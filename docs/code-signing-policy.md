@@ -81,6 +81,7 @@ only for things you start or set up:
 - **GitHub**, to see whether a newer release exists and to download it when
   you accept the update.
 - **Pexels**, only if you add a Pexels key and switch on B-roll.
+- **Pixabay**, only if you add a Pixabay key and switch on B-roll.
 
 ## Removing it
 

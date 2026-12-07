@@ -139,8 +139,8 @@ on macOS, `~/.config/ClipMint` on Linux) or beside your clips:
   settings file beside your other API keys. They stay until you remove them.
 - **Which Ollama model to use, and where its server is**, if you choose
   Ollama, in the same settings file.
-- **Your Pexels key**, if you add one for B-roll, in the settings file. It
-  stays until you remove it in Settings.
+- **Your Pexels and Pixabay keys**, if you add them for B-roll, in the
+  settings file. Each stays until you remove it in Settings.
 - **The app window's own storage**, in a `webview` folder inside the settings
   folder: your interface choices (theme, language, the edit boxes, the channel
   profile) and the window's browser cache. It never leaves your computer.
@@ -213,6 +213,11 @@ YouTube.
   with your own key, and the stock video it finds downloaded to your
   computer. Nothing you said, no frame of your video and nothing from your
   Google account is sent.
+- **Pixabay**, only if you add a Pixabay key and tick **B-roll**, and only for
+  a cutaway Pexels could not fill (or every cutaway, if you have no Pexels
+  key): the same one-to-three-word search, sent with your own key, and the
+  stock video it finds downloaded to your computer. Each search is kept on
+  your computer for a day, so repeating it sends nothing.
 - **GitHub:** the app checks GitHub for updates and for a newer copy of its
   writing guide. These requests carry no personal data.
 

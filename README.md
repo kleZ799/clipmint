@@ -497,7 +497,8 @@ The same pass does the edit an editor would do next:
 - **Emoji pops** (off by default) on words like "insane", "money" or "no way".
 - **B-roll** (off by default) puts two or three seconds of stock footage over
   lines that name something you can film, like "I moved to Tokyo". It needs a
-  free [Pexels](https://www.pexels.com/api/) key in Settings, and it never
+  free [Pexels](https://www.pexels.com/api/) or [Pixabay](https://pixabay.com/api/docs/)
+  key in Settings (with both, Pexels goes first and Pixabay fills the gaps), and it never
   runs on a stream, where the gameplay is the picture.
 - **Music** (off by default) puts a track from your own **music folder** under
   each clip, brought to one loudness and pushed down while anyone talks.
@@ -1221,7 +1222,7 @@ an application, is mine:**
 - A **desktop app**: a FastAPI server on a steady local port, run from a background thread, behind a native WebView2 window that keeps its settings between launches. No browser, no address bar, no terminal.
 - A **job runner** — queued work, one CPU-bound job at a time, progress streamed to the browser over SSE.
 - A **clip editor** — re-cut, mute, save or delete a finished clip without re-running the pipeline, and fix a misheard word in its captions.
-- **The edit after the cut** — burned-in word-by-word captions in four styles, ten fonts and any colours, pause and filler cuts that listen before they cut, punch-ins on emphasis, emoji, Pexels B-roll and a channel logo, in one encode per clip.
+- **The edit after the cut** — burned-in word-by-word captions in four styles, ten fonts and any colours, pause and filler cuts that listen before they cut, punch-ins on emphasis, emoji, Pexels and Pixabay B-roll and a channel logo, in one encode per clip.
 - **A scorecard per clip** — the rank split into Hook, Moment, Look, Energy and Pace, with the model's reason, so "why is this #1" has an answer.
 - **Stages that retry themselves**, and a Try again that resumes a failed run from its caches.
 - The **interface**, built on YouTube's own layout so the audience already knows how to use it.
@@ -1640,7 +1641,7 @@ This is the fast path: no Whisper, no LLM, straight to ffmpeg. Seconds instead o
 
 Jobs run one at a time on a background worker, because Whisper and ffmpeg are both CPU-bound and racing them makes both slower. Progress streams live with the pipeline log.
 
-> Everything runs on your machine and binds to localhost only. Your VODs are never uploaded anywhere. What leaves is the transcript text and a few still frames from each clip, sent to the AI provider you chose, and, only if you turn on B-roll, a few search words sent to Pexels. See [PRIVACY.md](PRIVACY.md).
+> Everything runs on your machine and binds to localhost only. Your VODs are never uploaded anywhere. What leaves is the transcript text and a few still frames from each clip, sent to the AI provider you chose, and, only if you turn on B-roll, a few search words sent to Pexels or Pixabay. See [PRIVACY.md](PRIVACY.md).
 >
 > If you serve it to your network with `python -m webapp --host 0.0.0.0`, note there's no authentication and every job spends **your** API quota and **your** CPU.
 
@@ -1821,7 +1822,7 @@ shorts_generator/
 ├── sound.py               # music ducked under speech, effects on the edit's beats, meme sounds
 ├── reactions.py           # the creator's own reaction library, one file on a clip's big moment
 ├── style_match.py         # an example video's look, read into the edit settings
-├── broll.py               # where stock footage fits, and fetching it from Pexels
+├── broll.py               # where stock footage fits, and fetching it from Pexels or Pixabay
 ├── brand.py               # the channel's logo
 ├── profiles.py            # several channels: each its own sign-in, logo and look
 ├── scorecard.py           # a clip's score split into Hook / Moment / Energy / Pace

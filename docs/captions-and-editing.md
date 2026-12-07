@@ -179,7 +179,9 @@ lines that name something you can film, like *"I moved to Tokyo"* or *"I bought
 a new car"*. It needs:
 
 - a **free Pexels key**: *Settings → B-roll → Get a free key*, then paste it and
-  **Save key**;
+  **Save key**. A free **Pixabay key**, in the field below it, works too, on
+  its own or as a fallback: Pexels is searched first, and Pixabay when there
+  is no Pexels key or Pexels finds nothing long enough;
 - your AI provider, which reads each clip's lines and picks at most two
   moments, never in the first three seconds or the last two.
 

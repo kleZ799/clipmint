@@ -1309,7 +1309,7 @@ Seven layers, each with its own validity rule:
 | Layer | Key | Invalidated by |
 |---|---|---|
 | Words heard per clip | the clip's span, in `job.json` | trimming (a new span means new words) |
-| B-roll footage | Pexels video id | never; deleting it is safe, it is fetched again |
+| B-roll footage | Pexels or Pixabay video id | never; deleting it is safe, it is fetched again |
 | Source video | video id | never (reused across runs) |
 | Transcript `.srt` | path beside video | source mtime newer than cache |
 | Highlight chunks | fingerprint | any fingerprint input changing |
