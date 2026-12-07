@@ -4,7 +4,9 @@ A talking head saying "I moved to Tokyo" is a better Short with two seconds
 of Tokyo over it. The picking is done by the same model that ranks the
 moments, because telling "a city at night" (filmable) from "a bad week"
 (not) is a reading job; the footage comes from Pexels, whose videos are free
-to use without credit, through its API and the user's own free key.
+to use without credit, through its API and the user's own free key. Pixabay,
+also free, is the fallback: it is searched when there is no Pexels key, or
+when Pexels has nothing long enough for a line.
 
 Everything here is optional and fails quiet. No key, no network, a model
 that says nothing is concrete enough -- each of those is a clip without
@@ -60,7 +62,7 @@ def api_key() -> str:
 
 
 def available() -> bool:
-    return bool(api_key() or (user_config.get("PIXABAY_API_KEY") or "").strip())
+    return bool(api_key() or pixabay_key())
 
 
 def _lines(words: List[Dict], per_line: int = 10) -> List[str]:
@@ -180,7 +182,7 @@ def _best_file(video: Dict, want_h: int) -> Optional[Dict]:
 
 
 def _pexels_fetch(query: str, seconds: float, width: int, height: int,
-          avoid: Optional[set] = None) -> Optional[str]:
+                  avoid: Optional[set] = None) -> Optional[str]:
     """A local file of stock footage for `query`, downloaded once and cached."""
     key = api_key()
     if not key:
@@ -243,7 +245,7 @@ def _pexels_fetch(query: str, seconds: float, width: int, height: int,
     print(f"[broll] no footage long enough for {query!r}", flush=True)
     return None
 
-# PIXABAY INTEGRATION: managed by instalar_pixabay_clipmint.py
+
 PIXABAY_VIDEO_URL = "https://pixabay.com/api/videos/"
 PIXABAY_SEARCH_CACHE_HOURS = 24
 
@@ -348,10 +350,10 @@ def _pixabay_fetch(query: str, seconds: float, width: int, height: int,
 
 def fetch(query: str, seconds: float, width: int, height: int,
           avoid: Optional[set] = None) -> Optional[str]:
-    """Try Pixabay first, then original Pexels; return local file path."""
+    """A local file of stock footage for `query`: Pexels first, so nothing
+    changes for anyone already using it, then Pixabay when there is no Pexels
+    key or Pexels found nothing that fits."""
     if avoid is None:
         avoid = set()
-    path = _pixabay_fetch(query, seconds, width, height, avoid)
-    if path:
-        return path
-    return _pexels_fetch(query, seconds, width, height, avoid) if api_key() else None
+    return (_pexels_fetch(query, seconds, width, height, avoid)
+            or _pixabay_fetch(query, seconds, width, height, avoid))
