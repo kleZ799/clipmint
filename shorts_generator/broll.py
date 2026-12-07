@@ -192,7 +192,10 @@ def _pexels_fetch(query: str, seconds: float, width: int, height: int,
     except ImportError:
         return None
 
-    avoid = avoid or set()
+    # `is None`, not `or`: an empty set from the caller is the one it reads
+    # back, and swapping it for a new one lets the same footage repeat.
+    if avoid is None:
+        avoid = set()
     try:
         r = requests.get(SEARCH_URL, headers={"Authorization": key}, timeout=20, params={
             "query": query, "orientation": _orientation(width, height),
