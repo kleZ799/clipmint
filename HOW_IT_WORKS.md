@@ -3158,6 +3158,19 @@ it for 30 days. Discord does not count, since it is a server to join and not
 the author to follow. Nothing here touches the clips: no watermark, and no
 links put into the titles or descriptions people upload.
 
+8,000 downloads later the channel was still short of 1,000 subscribers, and
+the strip is easy to scroll past. Since v1.37.0 every run that makes clips
+also opens a card of its own (`#subscribe`), *Your clips are ready*, about two
+seconds after `finish()` has the best clip playing in the mini player. Its one
+button opens `author-subscribe`. *Not now* or Esc closes it until the next run;
+Subscribe sets `done` under `clipmint.subscribe` and ends it for good, and also
+ends the strip, since the app cannot tell whether the person went through with
+it and asking someone who just did would only lose them. It never opens over
+the feedback card or the welcome card, and the feedback card closes it if both
+fall due. It asks and offers nothing in return: every feature works whatever
+the person picks, which keeps it inside the promise in PRIVACY.md that the
+app never rewards subscribing.
+
 ---
 
 ## 13. Configuration and precedence

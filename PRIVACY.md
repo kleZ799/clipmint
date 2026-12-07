@@ -129,8 +129,9 @@ on macOS, `~/.config/ClipMint` on Linux) or beside your clips:
   window's local storage so the form remembers them.
 - **Your caption style and edit choices**, kept the same way.
 - **Whether to ask you to follow along**: whether you clicked one of the
-  follow buttons or hid the strip, kept the same way. It never leaves your
-  computer.
+  follow buttons or hid the strip, and whether you pressed Subscribe on the
+  card shown after a run, kept the same way. It never leaves your computer,
+  and the app never learns whether you actually subscribed.
 - **Whether to ask you for feedback**: how many runs have made clips, and
   whether you have already picked a way to give feedback, kept the same way,
   so the app knows when to ask and when to stop. It never leaves your

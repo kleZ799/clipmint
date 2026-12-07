@@ -1188,6 +1188,12 @@ when you close the player, and stops the first time you pick a way to answer.
 It sends nothing itself: everything opens in your browser. See
 [PRIVACY.md](PRIVACY.md).
 
+Since v1.37.0 every run that makes clips also ends with a card asking you to
+subscribe to [my channel](https://www.youtube.com/@ParthBhadana799?sub_confirmation=1).
+**Not now** waits for the next run; **Subscribe** opens the channel in your
+browser and the card stops for good. Everything works the same whichever you
+pick.
+
 ---
 
 ## What I built
