@@ -138,7 +138,7 @@ Transcription runs locally with faster-whisper; the video never leaves the compu
 user presses Upload. An LLM (Gemini, Groq, OpenRouter, OpenAI or Claude, on the user's own key) ranks moments by
 rules for each kind of video, a vision model checks the best ones, and ffmpeg renders 9:16 clips
 with word-by-word captions, dead air cut and a crop that follows whoever is talking. It writes
-titles and tags, uploads to YouTube on a schedule, and reads back each Short's views to tune its
+titles and tags, uploads to YouTube on a schedule, and reads how the user's own Shorts did to tune its
 ranking when a permutation test says the pattern is real.
 
 ## Pages

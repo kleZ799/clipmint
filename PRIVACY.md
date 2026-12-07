@@ -68,6 +68,11 @@ does not use it to develop, improve or train AI or machine-learning models.
 Google user data is never sent to an AI provider, to the developer or to
 anyone else.
 
+ClipMint never offers payment, rewards or any other incentive for watching,
+liking, sharing, subscribing to or commenting on YouTube videos, and never
+buys, sells or trades views or other engagement. The counts it reads are only
+shown to you, about your own clips.
+
 ClipMint's use and transfer of information received from Google APIs adheres
 to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
 including the Limited Use requirements.

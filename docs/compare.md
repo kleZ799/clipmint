@@ -51,7 +51,7 @@ nothing.
 
 - **Explains every rank.** Each clip comes with a score split into Hook, Moment,
   Look, Energy and Pace, and the reason it ranked where it did.
-- **Learns from your real views.** It reads how each Short you posted did on
+- **Learns from how your Shorts did.** It reads how each Short you posted did on
   YouTube and tunes its ranking, but only when a permutation test says the
   pattern is real, never on two or three lucky clips.
 - **Ranks by the kind of video.** A podcast, a vlog, a tutorial and a stream are
