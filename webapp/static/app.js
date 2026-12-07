@@ -268,6 +268,7 @@ async function checkSetup() {
     }
     keysOnFile = d.keys || {};
     pexelsReady = !!keysOnFile.pexels;
+    pixabayReady = !!keysOnFile.pixabay;
     drawPexels();
     providerPinned = !!d.provider_pinned;
     drawModels(d);
@@ -2802,6 +2803,7 @@ const EDIT_BOXES = { cut_pauses: "edPauses", punch_ins: "edPunch",
 let editChoice = loadEditChoice();   // what the controls were set to
 let editSaid = [];                   // the fields the prompt's words decided
 let pexelsReady = false;             // whether a Pexels key is on file
+let pixabayReady = false;            // whether a Pixabay key (the fallback) is
 
 function loadEditChoice() {
   try {
@@ -2864,7 +2866,7 @@ function drawEdit(shown) {
 }
 
 function drawBrollHint() {
-  $("brollHint").classList.toggle("hidden", !$("edBroll").checked || pexelsReady);
+  $("brollHint").classList.toggle("hidden", !$("edBroll").checked || pexelsReady || pixabayReady);
 }
 
 // A control the words have already decided can't be overruled by a click --
@@ -3297,32 +3299,42 @@ function drawCaptionSample(spec, w, h) {
 
 function drawPexels() {
   $("pexelsInfo").innerHTML =
-    `<div><span>Pexels key</span><b>${pexelsReady ? "saved" : "not set"}</b></div>`;
+    `<div><span>Pexels key</span><b>${pexelsReady ? "saved" : "not set"}</b></div>` +
+    `<div><span>Pixabay key</span><b>${pixabayReady ? "saved" : "not set"}</b></div>`;
   drawBrollHint();
 }
 
-$("pexelsSave").onclick = async () => {
-  const key = $("pexelsKey").value.trim();
-  const msg = $("pexelsMsg"), btn = $("pexelsSave");
-  if (!key && !pexelsReady) {
-    msg.innerHTML = `<div class="err">Paste a Pexels key first.</div>`;
-    return;
-  }
-  btn.disabled = true;
-  try {
-    const d = await api("/api/settings/pexels", json("POST", { api_key: key }));
-    pexelsReady = !!d.pexels;
-    $("pexelsKey").value = "";
-    msg.innerHTML = `<div class="ok-box">${pexelsReady
-      ? "Saved. Tick B-roll under Render to use it."
-      : "Removed. B-roll is off until a key is added again."}</div>`;
-    drawPexels();
-  } catch (e) {
-    msg.innerHTML = `<div class="err">${esc(e.message)}</div>`;
-  } finally {
-    btn.disabled = false;
-  }
-};
+// One handler per library: same save, same "empty removes it".
+function stockKeySaver(id, name) {
+  return async () => {
+    const key = $(id + "Key").value.trim();
+    const msg = $(id + "Msg"), btn = $(id + "Save");
+    const had = id === "pexels" ? pexelsReady : pixabayReady;
+    if (!key && !had) {
+      msg.innerHTML = `<div class="err">Paste a ${name} key first.</div>`;
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const d = await api(`/api/settings/${id}`, json("POST", { api_key: key }));
+      if (id === "pexels") pexelsReady = !!d.pexels; else pixabayReady = !!d.pixabay;
+      const now = id === "pexels" ? pexelsReady : pixabayReady;
+      $(id + "Key").value = "";
+      msg.innerHTML = `<div class="ok-box">${now
+        ? "Saved. Tick B-roll under Render to use it."
+        : (pexelsReady || pixabayReady)
+          ? "Removed. B-roll uses the other key."
+          : "Removed. B-roll is off until a key is added again."}</div>`;
+      drawPexels();
+    } catch (e) {
+      msg.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+$("pexelsSave").onclick = stockKeySaver("pexels", "Pexels");
+$("pixabaySave").onclick = stockKeySaver("pixabay", "Pixabay");
 
 drawEdit();
 loadBrand();

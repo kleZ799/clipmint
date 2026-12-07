@@ -335,6 +335,8 @@ async def get_settings() -> dict:
             "ollama": bool(user_config.get("OLLAMA_MODEL")),
             # Not a model: the stock-footage library B-roll is drawn from.
             "pexels": bool(user_config.get("PEXELS_API_KEY")),
+            # B-roll's fallback library, searched when Pexels can't help.
+            "pixabay": bool(user_config.get("PIXABAY_API_KEY")),
         },
         "daily_limits": {
             "gemini": user_config.get("GEMINI_DAILY_LIMIT"),
@@ -596,25 +598,23 @@ async def caption_font(name: str) -> FileResponse:
 
 
 class PixabayRequest(BaseModel):
+    # Empty removes the stored key.
     api_key: str = ""
 
-@app.get("/api/settings/pixabay/status")
-async def pixabay_status() -> dict:
-    """Expose only whether a Pixabay key is available, never the secret."""
-    from shorts_generator import user_config
-
-    return {"configured": bool(user_config.get("PIXABAY_API_KEY"))}
 
 @app.post("/api/settings/pixabay")
 async def set_pixabay(req: PixabayRequest) -> dict:
-    """Save a Pixabay key separately from Pexels and LLM provider keys."""
+    """Store the key for B-roll's fallback library, apart from Pexels and the
+    model keys. Whether one is on file comes back with the other keys."""
     from shorts_generator import user_config
 
     key = (req.api_key or "").strip()
-    if not re.fullmatch(r"[A-Za-z0-9-]{20,100}", key):
-        raise HTTPException(400, "That doesn't look like a Pixabay API key.")
+    if key and not re.fullmatch(r"[A-Za-z0-9-]{20,100}", key):
+        raise HTTPException(400, "That doesn't look like a Pixabay API key. It is a "
+                                 "string of numbers, a dash, then letters and numbers, "
+                                 "from pixabay.com/api/docs.")
     user_config.save({"PIXABAY_API_KEY": key})
-    return {"saved": True, "pixabay": True}
+    return {"saved": True, "pixabay": bool(key)}
 
 
 class PexelsRequest(BaseModel):
@@ -1452,6 +1452,8 @@ EXTERNAL_LINKS = {
     "google-permissions": "https://security.google.com/settings/security/permissions",
     # A free key for the stock footage B-roll is drawn from.
     "pexels-key": "https://www.pexels.com/api/",
+    # The fallback library's free key (shown once signed in).
+    "pixabay-key": "https://pixabay.com/api/docs/",
     # Where Instagram posts can be scheduled, since the app cannot post there.
     "meta-planner": "https://business.facebook.com/latest/content_calendar",
 }

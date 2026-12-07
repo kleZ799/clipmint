@@ -216,7 +216,7 @@ class LayoutSpec:
     # Pop an emoji over words that name a feeling or a thing.
     emoji: bool = False
     # Stock footage over lines that name something filmable. Needs a Pexels
-    # key, and never runs on a stream.
+    # or Pixabay key, and never runs on a stream.
     broll: bool = False
     # Put the channel's logo (Settings, brand.py) in a corner. Does nothing
     # until a logo has been uploaded.

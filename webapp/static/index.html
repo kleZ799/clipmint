@@ -423,7 +423,7 @@ addEventListener("load", function () {
             <div class="sound-more hidden" id="reactMore">
               <p class="hint"><span>One subfolder per mood: funny, scared, hype, fail, shock, or any name you like. Images pop up, sounds play. A clip that fits no mood gets nothing, and React in the player swaps or removes it.</span> <span class="sound-count"><span>Files in the folder:</span> <b id="reactCount">0</b></span> <button class="linkish" id="reactOpen">Open the reactions folder</button></p>
             </div>
-            <p class="hint hidden" id="brollHint">B-roll needs a free Pexels key. <button class="linkish" id="brollKey">Add one in Settings</button></p>
+            <p class="hint hidden" id="brollHint">B-roll needs a free Pexels or Pixabay key. <button class="linkish" id="brollKey">Add one in Settings</button></p>
           </div>
 
           <label class="check"><input type="checkbox" id="hookReplay" checked><span>Start
@@ -861,8 +861,17 @@ addEventListener("load", function () {
       <button class="btn ghost" id="pexelsSave">Save key</button>
       <button class="btn ghost" data-open="pexels-key">Get a free key</button>
     </div>
-    <p class="hint">Only used when B-roll is ticked. The footage is downloaded once into your output folder and reused.</p>
     <div id="pexelsMsg"></div>
+    <label class="fld after-btns">
+      <span>Pixabay key &mdash; free, used when there is no Pexels key or Pexels finds nothing</span>
+      <input type="password" id="pixabayKey" placeholder="Paste your Pixabay API key">
+    </label>
+    <div class="row-btns">
+      <button class="btn ghost" id="pixabaySave">Save key</button>
+      <button class="btn ghost" data-open="pixabay-key">Get a free key</button>
+    </div>
+    <div id="pixabayMsg"></div>
+    <p class="hint">Only used when B-roll is ticked. The footage is downloaded once into your output folder and reused.</p>
   </div>
 
   <div class="d-sec">

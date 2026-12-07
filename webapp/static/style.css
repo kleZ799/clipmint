@@ -672,6 +672,8 @@ label.fld, div.fld { display: block; margin-bottom: 14px; }
 /* display:block outranks the browser's own [hidden] rule, so a field the
    script hides stays on screen without this. */
 label.fld[hidden] { display: none; }
+/* A second field under a row of buttons: room, so it reads as its own. */
+label.fld.after-btns { margin-top: 18px; }
 label.fld > span, div.fld > span {
   display: block;
   font-size: 12.5px;

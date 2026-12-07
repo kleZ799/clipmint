@@ -179,8 +179,8 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
     if wants_broll and not broll_mod.available():
         # Said once, here, rather than after every clip has been listened to
         # for nothing.
-        print("[broll] skipped - add a free Pexels key in Settings to use B-roll",
-              flush=True)
+        print("[broll] skipped - add a free Pexels or Pixabay key in Settings "
+              "to use B-roll", flush=True)
         wants_broll = False
     wants_music = bool(getattr(spec, "music", False))
     if wants_music and not sound.tracks():
