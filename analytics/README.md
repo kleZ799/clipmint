@@ -10,9 +10,10 @@ Until the Worker is deployed and its address is put in `shorts_generator/config.
 ## What is stored
 
 Per request: a random 32-character ID made on the person's PC, the app version,
-the operating system name, and the day. The Worker does not read or keep the
-request's IP address and does not log requests. Records expire after about 13
-months.
+the operating system name, and the day. The Worker's code does not read, store
+or log the request's IP address. The hosting company, Cloudflare, sees every
+connection as part of running the service; that is outside this code. Records
+expire after about 13 months.
 
 ## Deploy it (once)
 

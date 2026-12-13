@@ -2,8 +2,9 @@
 //
 // It keeps one record per random install ID per day, so a count of records for
 // a day is a count of installs that started that day. It stores the ID, the
-// app version and the operating system, and nothing else. It does not read or
-// keep the request's IP address, and it does not log requests.
+// app version and the operating system, and nothing else. This code does not
+// read, store or log the request's IP address. The hosting provider sees
+// connections as part of running the service.
 //
 // Binding: a KV namespace called PINGS (see analytics/README.md).
 

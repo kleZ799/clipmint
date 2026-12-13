@@ -182,8 +182,9 @@ app sends one count each time it starts. It carries a random ID made once on
 your computer, the app version, your operating system's name and the time. It
 does not carry your name, email, address, YouTube or Google details, videos,
 clips, API keys, file names, or anything you type. The ID is not tied to
-anything you have entered. The receiving server does not keep your IP address
-and does not log requests. The app asks once, the answer is off by default, and
+anything you have entered. The receiving code does not store your IP address or log
+requests. Like any website, the hosting service sees the connection, and
+that is outside this code. The app asks once, the answer is off by default, and
 you can change it in Settings at any time. A count is not sent at all until
 the author has set up the receiving end; until then the question is not shown.
 
