@@ -237,6 +237,10 @@ class LayoutSpec:
     # One image or sound from the channel's reaction library on each clip's
     # big moment, picked by mood (reactions.py).
     reactions: bool = False
+    # "Captions only": the whole video with captions burned in, nothing cut,
+    # no clip picking. validate() turns every other edit off while it is set,
+    # so it cannot quietly cut anything the way a full run would.
+    captions_only: bool = False
     # Which of the edit settings above the prompt's own words decided, so the
     # interface can show the words won rather than silently ignoring them.
     edit_from_words: List[str] = field(default_factory=list)
@@ -290,8 +294,17 @@ class LayoutSpec:
         self.caption_position = caption_styles.normalise_position(self.caption_position)
         self.caption_size = caption_styles.normalise_size(self.caption_size)
         for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen",
-                     "hook_line", "music", "sfx", "reactions"):
+                     "hook_line", "music", "sfx", "reactions", "captions_only"):
             setattr(self, name, bool(getattr(self, name)))
+        if self.captions_only:
+            # The whole video, captioned and nothing else. Captions cannot be
+            # switched off in this mode, because then there would be nothing
+            # left to do.
+            if self.captions == caption_styles.OFF:
+                self.captions = caption_styles.DEFAULT
+            self.cut_pauses = self.punch_ins = self.emoji = self.broll = False
+            self.title_on_screen = self.hook_line = self.music = self.sfx = False
+            self.reactions = self.hook_replay = False
         from . import sound
         self.music_level = sound.normalise_level(self.music_level)
         self.edit_from_words = [f for f in (self.edit_from_words or [])

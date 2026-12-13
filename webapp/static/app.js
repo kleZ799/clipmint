@@ -3567,6 +3567,7 @@ async function run() {
       aspect_ratio: aspectChoice || null,
       content_kind: kindChoice || null,
       hook_replay: $("hookReplay").checked,
+      captions_only: $("capOnly").checked,
       ...editChoice,
       ...countBody(),
     }));

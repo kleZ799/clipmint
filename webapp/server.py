@@ -139,6 +139,9 @@ class JobRequest(EditChoice, CountChoice):
     # The "Kind of video" picker. None or "auto" leaves it to the prompt's own
     # words, and then to the ranker.
     content_kind: Optional[str] = None
+    # "Captions only": the whole video, captioned, nothing cut and nothing
+    # ranked. The clip count and length do not apply to it.
+    captions_only: bool = False
 
 
 # --- routes ---------------------------------------------------------------
@@ -2010,8 +2013,11 @@ async def create_job(req: JobRequest) -> dict:
     spec, _ = await _read_prompt(req.prompt, req.use_llm, JOB_READ_SECONDS)
     _override_aspect(spec, req.aspect_ratio)
     _override_kind(spec, req.content_kind)
+    # Set before the edit controls: validate() inside _override_edit is what
+    # switches the other edits off for a captions-only run.
+    spec.captions_only = bool(req.captions_only)
     _override_edit(spec, req)
-    if req.hook_replay is not None:
+    if req.hook_replay is not None and not spec.captions_only:
         spec.hook_replay = bool(req.hook_replay)
     _override_count(spec, req)
 

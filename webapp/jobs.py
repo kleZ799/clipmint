@@ -1309,7 +1309,9 @@ class JobStore:
             # video: 87 MB of sound in 5 seconds against 11.5 minutes for the
             # 2.3 GB video. If it cannot be done, the run downloads as before.
             early = None
-            if not job.spec.time_ranges:
+            # Neither an exact cut nor captions-only transcribes the audio
+            # ahead of the video, so there is nothing for it to save.
+            if not job.spec.time_ranges and not job.spec.captions_only:
                 try:
                     early = fetch_audio_first(job.source, fmt=job.download_format,
                                               out_dir=str(user_config.source_dir()))
@@ -1361,19 +1363,36 @@ class JobStore:
 
             # Explicit spans: the user already told us what to cut, so there is
             # nothing to transcribe and nothing to rank. Straight to rendering.
-            if job.spec.time_ranges:
-                print(f"[render] {len(job.spec.time_ranges)} exact cut(s) requested — "
-                      "skipping transcription and ranking", flush=True)
+            # Captions only is the same path with the whole video as the one
+            # span: the render reads the words itself, and nothing is cut.
+            spans = list(job.spec.time_ranges or [])
+            if not spans and job.spec.captions_only:
+                from shorts_generator.autoedit import _probe
+                length = _probe(source_path)[0]
+                if length <= 0:
+                    raise RuntimeError("Could not read how long this video is, so the "
+                                       "captions cannot be laid out.")
+                spans = [(0.0, length)]
+            if spans:
+                if job.spec.captions_only:
+                    print("[render] captions only — the whole video, nothing cut, "
+                          "no ranking", flush=True)
+                else:
+                    print(f"[render] {len(spans)} exact cut(s) requested — "
+                          "skipping transcription and ranking", flush=True)
                 top = [
                     {
-                        "title": f"Clip {i} · {_fmt_clock(a)}–{_fmt_clock(b)}",
+                        "title": ("Captioned video" if job.spec.captions_only
+                                  else f"Clip {i} · {_fmt_clock(a)}–{_fmt_clock(b)}"),
                         "start_time": a,
                         "end_time": b,
                         "score": None,
                         "hook_sentence": "",
-                        "virality_reason": "Exact span you asked for",
+                        "virality_reason": ("Whole video, captions only"
+                                            if job.spec.captions_only
+                                            else "Exact span you asked for"),
                     }
-                    for i, (a, b) in enumerate(job.spec.time_ranges, 1)
+                    for i, (a, b) in enumerate(spans, 1)
                 ]
                 all_highlights = list(top)
                 subject = detect_subject(job.video_meta, None, job.source, call_local_llm)
