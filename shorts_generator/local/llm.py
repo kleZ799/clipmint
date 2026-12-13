@@ -13,13 +13,15 @@ from ..config import (
     gemini_keys,
     misplaced_key,
     require_anthropic_key,
+    require_custom_base_url,
+    require_custom_key,
     require_gemini_key,
     require_groq_key,
     require_openai_key,
     require_openrouter_key,
 )
 
-PROVIDERS = ("gemini", "groq", "openrouter", "openai", "anthropic", "ollama")
+PROVIDERS = ("gemini", "groq", "openrouter", "openai", "anthropic", "ollama", "custom")
 
 # Models whose name says they are not for ranking text.
 _NON_TEXT = ("image", "tts", "embed", "robotics", "computer-use", "transcribe",
@@ -215,6 +217,39 @@ def call_openrouter_llm(prompt: str) -> str:
     text = response.choices[0].message.content or ""
     if not text.strip():
         raise RuntimeError(f"OpenRouter ({model}) returned no text")
+    return text
+
+
+def _custom_client():
+    from openai import OpenAI  # type: ignore
+    return OpenAI(api_key=require_custom_key(), base_url=require_custom_base_url())
+
+
+def call_custom_llm(prompt: str) -> str:
+    """Any OpenAI-compatible service the person has set up: DeepSeek, a self-hosted server.
+
+    Same client as OpenAI, pointed at the address they gave. No response_format:
+    not every compatible service accepts JSON mode, and every caller already pulls
+    the JSON object out of plain text.
+    """
+    try:
+        import openai  # noqa: F401  # type: ignore
+    except ImportError as e:
+        raise RuntimeError(
+            "openai is required to talk to a custom provider (it speaks the same API). "
+            "Install it with:\n    pip install -r requirements-local.txt"
+        ) from e
+
+    model = current_model("custom")
+    response = _custom_client().chat.completions.create(
+        model=model,
+        temperature=0.2,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    usage.record("custom", model)
+    text = response.choices[0].message.content or ""
+    if not text.strip():
+        raise RuntimeError(f"The custom provider ({model}) returned no text")
     return text
 
 
@@ -644,7 +679,7 @@ _warned_misplaced: Set[str] = set()
 
 _KEY_FOR = {"gemini": require_gemini_key, "groq": require_groq_key,
             "openrouter": require_openrouter_key, "openai": require_openai_key,
-            "anthropic": require_anthropic_key}
+            "anthropic": require_anthropic_key, "custom": require_custom_key}
 
 
 def _key_usable(provider: str) -> bool:
@@ -678,6 +713,17 @@ def _anthropic_is_configured() -> bool:
 
 def _openrouter_is_configured() -> bool:
     return _key_usable("openrouter")
+
+
+def _custom_is_configured() -> bool:
+    """An address, a model name and a key are all saved for it."""
+    if not current_model("custom"):
+        return False
+    try:
+        require_custom_base_url()
+    except RuntimeError:
+        return False
+    return _key_usable("custom")
 
 
 def _ollama_is_configured() -> bool:
@@ -715,6 +761,9 @@ _LADDER = (
     ("groq", _groq_is_configured),
     ("openrouter", _openrouter_is_configured),
     ("ollama", _ollama_is_configured),
+    # Set up by the person, so it may be paid, but it is their own key for
+    # their own chosen service, so it ranks ahead of OpenAI.
+    ("custom", _custom_is_configured),
     ("openai", _openai_is_configured),
     ("anthropic", _anthropic_is_configured),
 )
@@ -1014,10 +1063,10 @@ def call_local_llm(prompt: str) -> str:
     """
     provider = _fallback_provider or current_provider()
 
-    if provider in ("openai", "groq", "openrouter", "anthropic", "ollama"):
+    if provider in ("openai", "groq", "openrouter", "anthropic", "ollama", "custom"):
         call = {"openai": call_openai_llm, "groq": call_groq_llm,
                 "openrouter": call_openrouter_llm, "anthropic": call_anthropic_llm,
-                "ollama": call_ollama_llm}[provider]
+                "ollama": call_ollama_llm, "custom": call_custom_llm}[provider]
         try:
             return call(prompt)
         except Exception as e:
@@ -1034,7 +1083,7 @@ def call_local_llm(prompt: str) -> str:
     if provider != "gemini":
         raise RuntimeError(
             f"Unknown LLM_PROVIDER={provider!r}. Use 'gemini', 'groq', "
-            f"'openrouter', 'openai', 'anthropic' or 'ollama'."
+            f"'openrouter', 'openai', 'anthropic', 'ollama' or 'custom'."
         )
 
     if _gemini_spent_today():

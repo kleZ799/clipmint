@@ -67,6 +67,14 @@ GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free")
 
+# Any other service that speaks the OpenAI Chat Completions API -- DeepSeek,
+# or a self-hosted server. Nothing is assumed: the person gives the address,
+# the key and the model name, and the app checks them with one tiny request
+# before saving. There is no default for any of them.
+CUSTOM_BASE_URL = os.getenv("CUSTOM_BASE_URL", "").strip()
+CUSTOM_API_KEY = os.getenv("CUSTOM_API_KEY", "").strip()
+CUSTOM_MODEL = os.getenv("CUSTOM_MODEL", "").strip()
+
 # Claude, through Anthropic's own API. There is no free tier: every request is
 # billed to the user's Anthropic account, so nothing falls back onto it before
 # the free providers have been tried. Opus is the default because ranking is a
@@ -168,6 +176,8 @@ def current_model(provider: str) -> str:
         return user_config.get("GROQ_MODEL", GROQ_MODEL)
     if provider == "openrouter":
         return user_config.get("OPENROUTER_MODEL", OPENROUTER_MODEL)
+    if provider == "custom":
+        return user_config.get("CUSTOM_MODEL", CUSTOM_MODEL)
     if provider == "anthropic":
         return user_config.get("ANTHROPIC_MODEL", ANTHROPIC_MODEL)
     if provider == "ollama":
@@ -286,6 +296,29 @@ def require_openrouter_key() -> str:
     )
 
 
+def require_custom_key() -> str:
+    from . import user_config
+    key = user_config.get("CUSTOM_API_KEY", CUSTOM_API_KEY)
+    if key:
+        return key
+    raise RuntimeError(
+        "CUSTOM_API_KEY is not set. Save the key for your own provider in "
+        "Settings, under Custom." + _where_we_looked("CUSTOM_API_KEY")
+    )
+
+
+def require_custom_base_url() -> str:
+    from . import user_config
+    url = (user_config.get("CUSTOM_BASE_URL", CUSTOM_BASE_URL) or "").strip().rstrip("/")
+    if url:
+        return url
+    raise RuntimeError(
+        "CUSTOM_BASE_URL is not set. Enter your provider's address in Settings, "
+        "under Custom, for example https://api.deepseek.com/v1."
+        + _where_we_looked("CUSTOM_BASE_URL")
+    )
+
+
 def require_anthropic_key() -> str:
     from . import user_config
     key = user_config.get("ANTHROPIC_API_KEY", ANTHROPIC_API_KEY)
@@ -310,7 +343,8 @@ def require_gemini_key() -> str:
 
 
 PROVIDER_LABELS = {"gemini": "Google Gemini", "groq": "Groq", "openrouter": "OpenRouter",
-                   "openai": "OpenAI", "anthropic": "Claude", "ollama": "Ollama"}
+                   "openai": "OpenAI", "anthropic": "Claude", "ollama": "Ollama",
+                   "custom": "Custom"}
 
 # How each provider's keys begin, most specific first: OpenRouter's and
 # Anthropic's keys also start with OpenAI's "sk-". Google hands out keys in two
@@ -342,6 +376,10 @@ def misplaced_key(provider: str, key: str):
     OpenAI at all. Keys that start some other way are left alone: a provider
     may change its format, and refusing a good key is worse than this.
     """
+    # A custom provider's key can look like anyone's (DeepSeek's starts "sk-",
+    # as OpenAI's does), so it is never refused for its shape.
+    if provider == "custom":
+        return None
     owner = key_owner(key)
     return owner if owner and owner != provider else None
 

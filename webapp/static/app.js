@@ -266,6 +266,12 @@ async function checkSetup() {
       keyLinkFor(d.provider);
       keyField2For(d.provider);
     }
+    // The address and model of a custom provider are shown back, so Settings
+    // says what is in use. The key never is.
+    if (d.provider === "custom") {
+      $("setBase2").value = d.custom_base_url || "";
+      $("setCustomModel2").value = d.model || "";
+    }
     keysOnFile = d.keys || {};
     pexelsReady = !!keysOnFile.pexels;
     pixabayReady = !!keysOnFile.pixabay;
@@ -600,12 +606,13 @@ let keysOnFile = {};
 let providerPinned = false;
 
 const PROVIDER_NAMES = { gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter",
-                         openai: "OpenAI", anthropic: "Claude", ollama: "Ollama" };
+                         openai: "OpenAI", anthropic: "Claude", ollama: "Ollama",
+                         custom: "Custom" };
 
 function drawSwitcher(active) {
   // The first other provider that already has a key, in the order the
   // fallback ladder tries them.
-  const other = ["gemini", "groq", "openrouter", "ollama", "openai", "anthropic"]
+  const other = ["gemini", "groq", "openrouter", "ollama", "custom", "openai", "anthropic"]
     .find((p) => p !== active && keysOnFile[p]);
   const label = PROVIDER_NAMES[other] || "";
   const el = $("switcher");
@@ -747,6 +754,8 @@ const KEY_LINKS = {
   openai: ["Get an OpenAI key →",     "https://platform.openai.com/api-keys"],
   anthropic: ["Get a Claude API key →", "https://platform.claude.com/settings/keys"],
   ollama: ["Get Ollama →", "https://ollama.com/download"],
+  // Any service: there is no one page to send them to, so no link is shown.
+  custom: ["Your provider's API key", ""],
 };
 
 // Ollama has no key. The same box takes its server address instead, and
@@ -762,6 +771,8 @@ function keyLinkFor(provider) {
   const [label, href] = KEY_LINKS[provider] || KEY_LINKS.gemini;
   $("keyLink").textContent = label;
   $("keyLink").href = href;
+  $("keyLink").hidden = !href;
+  $("setCustomFld").hidden = provider !== "custom";
   keyFieldFor(provider, $("setKey"));
   const lbl = $("keyLink").previousSibling;
   if (lbl && lbl.nodeType === 3)
@@ -772,21 +783,29 @@ $("setKey2").dataset.keyHint = $("setKey2").placeholder;
 $("setProvider").onchange = () => keyLinkFor($("setProvider").value);
 function keyField2For(p) {
   keyFieldFor(p, $("setKey2"));
+  $("setCustomFld2").hidden = p !== "custom";
   $("setKey2Label").textContent = p === "ollama" ? "Ollama server (optional)" : "Replace API key";
   $("setSave2").textContent = p === "ollama" ? "Use Ollama" : "Save key";
 }
 $("setProvider2").onchange = () => keyField2For($("setProvider2").value);
 
-async function saveKey(providerEl, keyEl, btn, msgEl, onDone) {
+// `suffix` picks which pair of custom-provider boxes to read: "" for first-run
+// setup, "2" for Settings.
+async function saveKey(providerEl, keyEl, btn, msgEl, onDone, suffix = "") {
   const key = keyEl.value.trim();
   const provider = providerEl.value;
   const local = provider === "ollama";
+  const custom = provider === "custom";
   if (!key && !local) { msgEl.innerHTML = `<div class="err">Paste a key first.</div>`; return; }
   const label = btn.textContent;
   btn.disabled = true;
-  btn.textContent = local ? "Checking Ollama…" : "Saving…";
+  btn.textContent = local ? "Checking Ollama…" : custom ? "Checking…" : "Saving…";
   try {
-    const body = local ? { provider, host: key || undefined } : { provider, api_key: key };
+    const body = local ? { provider, host: key || undefined }
+      : custom ? { provider, api_key: key,
+                   base_url: $("setBase" + suffix).value.trim(),
+                   model: $("setCustomModel" + suffix).value.trim() }
+      : { provider, api_key: key };
     const r = await api("/api/settings", json("POST", body));
     msgEl.innerHTML = local
       ? `<div class="ok-box">Using ${esc(r.model)} on Ollama. You're ready to go.</div>`
@@ -804,10 +823,10 @@ async function saveKey(providerEl, keyEl, btn, msgEl, onDone) {
 
 $("setSave").onclick = () =>
   saveKey($("setProvider"), $("setKey"), $("setSave"), $("setMsg"),
-          () => $("setup").classList.add("hidden"));
+          () => $("setup").classList.add("hidden"), "");
 
 $("setSave2").onclick = () =>
-  saveKey($("setProvider2"), $("setKey2"), $("setSave2"), $("setMsg2"), null);
+  saveKey($("setProvider2"), $("setKey2"), $("setSave2"), $("setMsg2"), null, "2");
 
 // ------------------------------------------------------------ YouTube sign-in
 //

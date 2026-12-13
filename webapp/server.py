@@ -196,6 +196,9 @@ class SettingsRequest(BaseModel):
     provider: str = "gemini"
     api_key: str = ""
     model: Optional[str] = None
+    # The address of a custom provider (DeepSeek, a self-hosted server). Only
+    # read for provider "custom".
+    base_url: Optional[str] = None
     # Store the key but keep the current provider — this is how an OpenAI key
     # gets saved as the thing that takes over when Gemini's day runs out,
     # rather than as a switch away from Gemini.
@@ -279,6 +282,25 @@ def _ollama_model_options() -> Optional[list]:
     return out
 
 
+def _check_custom(base_url: str, key: str, model: str) -> None:
+    """One tiny request to the address, key and model given. Raises if any is wrong.
+
+    Run before anything is saved, so a typo in the address or the model name is
+    caught here rather than in the middle of a run. The key is never echoed back.
+    """
+    from openai import OpenAI  # type: ignore
+    client = OpenAI(api_key=key, base_url=base_url, timeout=30)
+    client.chat.completions.create(
+        model=model, max_tokens=16,
+        messages=[{"role": "user", "content": "Reply with the word OK."}],
+    )
+
+
+def _custom_error(e: Exception, key: str) -> str:
+    text = str(e).strip().splitlines()[0][:200] if str(e).strip() else e.__class__.__name__
+    return text.replace(key, "••••") if key else text
+
+
 def _check_ollama(model: str) -> str:
     """Ollama is up and has something to rank with. Returns the model to use.
 
@@ -334,6 +356,10 @@ async def get_settings() -> dict:
             "openrouter": bool(user_config.get("OPENROUTER_API_KEY")),
             "openai": bool(user_config.get("OPENAI_API_KEY")),
             "anthropic": bool(user_config.get("ANTHROPIC_API_KEY")),
+            # Set up when an address, a model and a key are all saved.
+            "custom": bool(user_config.get("CUSTOM_API_KEY")
+                           and user_config.get("CUSTOM_BASE_URL")
+                           and user_config.get("CUSTOM_MODEL")),
             # No key: a chosen model is what "set up" means for Ollama.
             "ollama": bool(user_config.get("OLLAMA_MODEL")),
             # Not a model: the stock-footage library B-roll is drawn from.
@@ -362,6 +388,8 @@ async def get_settings() -> dict:
         # None means not answering, [] means answering with nothing pulled.
         "ollama_models": _ollama_model_options() if provider == "ollama" else [],
         "ollama_host": user_config.get("OLLAMA_HOST", ""),
+        # The address is not a secret, so the form can show what is saved.
+        "custom_base_url": user_config.get("CUSTOM_BASE_URL", ""),
         "model_pinned": bool(os.getenv(f"{provider.upper()}_MODEL", "").strip()),
         # Spare Gemini keys, counted rather than shown: a key is a secret.
         "gemini_spare_keys": max(0, len(gemini_keys()) - 1),
@@ -389,6 +417,7 @@ async def get_usage() -> dict:
         ("openai", "OpenAI", "OPENAI_API_KEY"),
         ("ollama", "Ollama", "OLLAMA_MODEL"),
         ("anthropic", "Claude", "ANTHROPIC_API_KEY"),
+        ("custom", "Custom", "CUSTOM_API_KEY"),
     ) if ident != provider and user_config.get(key)), None)
     snap["fallback_ready"] = bool(fallback)
     snap["fallback_to"] = fallback
@@ -417,10 +446,11 @@ async def set_settings(req: SettingsRequest) -> dict:
     # OpenAI's name, which is the kind of bug that only shows up as a
     # confusing auth failure much later.
     prefixes = {"gemini": "GEMINI", "openai": "OPENAI", "groq": "GROQ",
-                "openrouter": "OPENROUTER", "anthropic": "ANTHROPIC", "ollama": "OLLAMA"}
+                "openrouter": "OPENROUTER", "anthropic": "ANTHROPIC", "ollama": "OLLAMA",
+                "custom": "CUSTOM"}
     if provider not in prefixes:
         raise HTTPException(400, "Provider must be 'gemini', 'groq', 'openrouter', "
-                                 "'openai', 'anthropic' or 'ollama'.")
+                                 "'openai', 'anthropic', 'ollama' or 'custom'.")
     prefix = prefixes[provider]
 
     if provider == "ollama":
@@ -445,6 +475,37 @@ async def set_settings(req: SettingsRequest) -> dict:
         path = user_config.save(values)
         return {"saved": True, "config_path": str(path), "model": model,
                 "has_key": user_config.has_llm_key()}
+
+    if provider == "custom":
+        # Three things are needed, and each can be kept from before: the
+        # address, the model name and the key. All three are checked with one
+        # request before anything is written.
+        from shorts_generator import user_config as uc
+        base = (req.base_url if req.base_url is not None
+                else uc.get("CUSTOM_BASE_URL", "") or "").strip().rstrip("/")
+        if not base.lower().startswith(("https://", "http://")):
+            raise HTTPException(400, "Enter the service's address, starting with https://, "
+                                     "for example https://api.deepseek.com/v1.")
+        model = (req.model if req.model is not None
+                 else uc.get("CUSTOM_MODEL", "") or "").strip()
+        if not model:
+            raise HTTPException(400, "Enter the model name your provider gives you, "
+                                     "for example deepseek-chat.")
+        key = (req.api_key or "").strip() or uc.get("CUSTOM_API_KEY", "")
+        if not key:
+            raise HTTPException(400, "Paste an API key first.")
+        try:
+            await asyncio.to_thread(_check_custom, base, key, model)
+        except Exception as e:
+            raise HTTPException(400, "That did not work: "
+                                     f"{_custom_error(e, key)}. Check the address, the key "
+                                     "and the model name, then save again.")
+        values = {"CUSTOM_BASE_URL": base, "CUSTOM_MODEL": model, "CUSTOM_API_KEY": key}
+        if not req.as_fallback:
+            values["LLM_PROVIDER"] = "custom"
+        path = uc.save(values)
+        return {"saved": True, "config_path": str(path), "model": model,
+                "has_key": uc.has_llm_key()}
 
     key = (req.api_key or "").strip()
     key_name = f"{prefix}_API_KEY"

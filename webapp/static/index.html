@@ -173,11 +173,22 @@ addEventListener("load", function () {
             <option value="openai">OpenAI</option>
             <option value="anthropic">Claude &mdash; Anthropic, paid</option>
             <option value="ollama">Ollama &mdash; on this computer, no key</option>
+            <option value="custom">Custom &mdash; DeepSeek or any OpenAI-style API</option>
           </select>
         </label>
         <label class="fld">
           <span>API key <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" id="keyLink">Get a free Gemini key &rarr;</a></span>
           <input type="password" id="setKey" placeholder="Paste your key here">
+        </label>
+      </div>
+      <div class="two hidden" id="setCustomFld">
+        <label class="fld">
+          <span>Service address</span>
+          <input type="text" id="setBase" placeholder="https://api.deepseek.com/v1" spellcheck="false">
+        </label>
+        <label class="fld">
+          <span>Model name</span>
+          <input type="text" id="setCustomModel" placeholder="deepseek-chat" spellcheck="false">
         </label>
       </div>
       <button class="btn primary" id="setSave">Save and continue</button>
@@ -779,8 +790,19 @@ addEventListener("load", function () {
         <option value="openai">OpenAI</option>
         <option value="anthropic">Claude &mdash; Anthropic, paid</option>
         <option value="ollama">Ollama &mdash; on this computer, no key</option>
+        <option value="custom">Custom &mdash; DeepSeek or any OpenAI-style API</option>
       </select>
     </label>
+    <div class="two hidden" id="setCustomFld2">
+      <label class="fld">
+        <span>Service address</span>
+        <input type="text" id="setBase2" placeholder="https://api.deepseek.com/v1" spellcheck="false">
+      </label>
+      <label class="fld">
+        <span>Model name</span>
+        <input type="text" id="setCustomModel2" placeholder="deepseek-chat" spellcheck="false">
+      </label>
+    </div>
     <label class="fld" id="modelFld" hidden>
       <span id="modelLabel">Gemini model &mdash; free requests per day differ a lot</span>
       <select id="setModel"></select>
