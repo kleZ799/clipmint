@@ -171,10 +171,24 @@ on macOS, `~/.config/ClipMint` on Linux) or beside your clips:
   viewer's name or message is kept, and none is ever sent anywhere, including
   to the AI provider.
 
-ClipMint does not use cookies or any tracking or analytics. The YouTube sign-in
+ClipMint does not use cookies, and it does not track you. The YouTube sign-in
 cookies feature, used only to *download* videos when YouTube asks for proof
 you're not a bot, reads cookies on your own computer and passes them only to
 YouTube.
+
+**An anonymous launch count, only if you say yes.** ClipMint has no accounts,
+so the author cannot otherwise see how many people use it. When this is on, the
+app sends one count each time it starts. It carries a random ID made once on
+your computer, the app version, your operating system's name and the time. It
+does not carry your name, email, address, YouTube or Google details, videos,
+clips, API keys, file names, or anything you type. The ID is not tied to
+anything you have entered. The receiving server does not keep your IP address
+and does not log requests. The app asks once, the answer is off by default, and
+you can change it in Settings at any time. A count is not sent at all until
+the author has set up the receiving end; until then the question is not shown.
+
+Why it exists: it is the only way the author can tell whether people use
+ClipMint enough to keep building it. Nothing else is measured.
 
 ## Who your information is shared with
 
