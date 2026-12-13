@@ -48,15 +48,45 @@ It prints an address like `https://clipmint-launch-count.YOUR-NAME.workers.dev`.
 Put that in `shorts_generator/config.py` as the default for `PING_URL`, then
 build a release.
 
-## Reading the count
+## Test it
+
+Before deploying, run the checks. They use a fake store, so nothing leaves this PC:
+
+```powershell
+node analytics/test-worker.mjs
+```
+
+After deploying, send one test record to the live address (use your own address
+from the deploy step):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "https://clipmint-launch-count.YOUR-NAME.workers.dev" -ContentType "application/json" -Body '{"id":"0123456789abcdef0123456789abcdef","version":"test","os":"test"}'
+```
+
+It should answer `ok`. Then read today's count (the next section). It should be 1.
+Delete the test record afterwards so it doesn't count as a real install:
+
+```powershell
+wrangler kv key delete --binding PINGS --remote "day:YYYY-MM-DD:0123456789abcdef0123456789abcdef"
+```
+
+## How you see the users
 
 Installs that started on a given day (replace the date):
 
 ```powershell
-wrangler kv key list --binding PINGS --prefix "day:2026-12-14:" | ConvertFrom-Json | Measure-Object | Select-Object -ExpandProperty Count
+wrangler kv key list --binding PINGS --remote --prefix "day:2026-12-14:" | ConvertFrom-Json | Measure-Object | Select-Object -ExpandProperty Count
 ```
 
 Each record is one install, counted once per day, however many times it opened.
+To see versions or systems, read a record:
+
+```powershell
+wrangler kv key get --binding PINGS --remote "day:2026-12-14:THE_ID_FROM_THE_LIST"
+```
+
+For a total across days, run the count once per day and add them up. The Worker
+does not keep a running total.
 
 ## Limits to know
 
