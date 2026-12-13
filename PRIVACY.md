@@ -190,7 +190,7 @@ YouTube.
   opens GitHub's issue page instead, where what you write is public.
 - **Google and YouTube:** your clips and their details go to YouTube when you
   upload, and to Google when you sign in.
-- **The AI provider you choose** (Google Gemini, Groq, OpenRouter, OpenAI or Anthropic's Claude), using your
+- **The AI provider you choose** (Google Gemini, Groq, OpenRouter, OpenAI, Anthropic's Claude, or a custom service you set up, such as DeepSeek), using your
   own API key, or Ollama, which needs no key: the clip's transcript text, a few still frames from each clip,
   the source video's title and description, and what you type in the
   **What to make** box, so it can understand what you asked for, pick moments
@@ -206,6 +206,9 @@ YouTube.
   [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy). If
   Claude declines a request, Anthropic may answer it with another of its own
   models; it does not leave Anthropic.
+  A custom service goes to the address you entered in Settings, under that
+  service's own privacy policy. ClipMint does not check or know that policy, so
+  read it before you use a service for your videos.
   With Ollama, all of this goes to the Ollama server you set, which is normally
   on your own computer, so none of it leaves the computer. If you point it at a
   server on another machine, it goes there.

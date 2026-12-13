@@ -169,7 +169,7 @@ busy. A real run reached chunk 9 of 12 and started getting `503 UNAVAILABLE`,
 with an 11.9 GB download and a 29-minute transcription already paid for.
 
 Retrying Google does not fix Google being busy. So there is a fallback ladder:
-**Gemini → Groq → OpenRouter → Ollama → OpenAI → Claude**, free before paid, switching on a spent quota *or* on
+**Gemini → Groq → OpenRouter → Ollama → Custom → OpenAI → Claude**, free before paid, switching on a spent quota *or* on
 the retry budget running out. A [free Groq key](https://console.groq.com) takes a
 minute and no card, and is the single best insurance for a long run.
 [OpenRouter](https://openrouter.ai/keys) is one key in front of models from every
