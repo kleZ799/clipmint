@@ -256,6 +256,35 @@ $("cYes").onclick = () => { const f = confirmFn; closeAsk(); if (f) f(); };
 
 // ---------------------------------------------------------------- settings
 
+// The anonymous launch count (shorts_generator/ping.py). Asked once, never
+// before setup is done and never on top of another card. Nothing is shown at
+// all until a receiving address is set, so an unconfigured build asks nothing.
+async function checkCount() {
+  try {
+    const s = await api("/api/ping");
+    $("pingRow").hidden = !s.live;
+    $("pingToggle").checked = !!s.allowed;
+    if (!s.live || s.asked) return;
+    if (!$("feedback").classList.contains("hidden") || body.classList.contains("welcome-on")) return;
+    if (!$("countCard").classList.contains("hidden")) return;
+    $("countCard").classList.remove("hidden");
+    body.classList.add("confirm-on");
+    $("countYes").focus();
+  } catch (_) { /* a missing answer just means no question this time */ }
+}
+
+async function answerCount(allow) {
+  $("countCard").classList.add("hidden");
+  body.classList.remove("confirm-on");
+  $("pingToggle").checked = allow;
+  try {
+    await api("/api/ping", json("POST", { allow }));
+  } catch (_) { /* the next launch asks again */ }
+}
+$("countYes").onclick = () => answerCount(true);
+$("countNo").onclick = () => answerCount(false);
+$("pingToggle").onchange = () => answerCount($("pingToggle").checked);
+
 async function checkSetup() {
   try {
     const d = await api("/api/settings");
@@ -273,6 +302,7 @@ async function checkSetup() {
       $("setCustomModel2").value = d.model || "";
     }
     keysOnFile = d.keys || {};
+    if (d.has_key) checkCount();
     pexelsReady = !!keysOnFile.pexels;
     pixabayReady = !!keysOnFile.pixabay;
     drawPexels();
@@ -2010,6 +2040,8 @@ function closeWelcome() {
   setTimeout(() => { w.hidden = true; }, 280);
   if (welcomeReturn && welcomeReturn.focus) welcomeReturn.focus();
   welcomeReturn = null;
+  // The launch-count question waited for this screen to be out of the way.
+  checkCount();
 }
 
 $("wClose").onclick = closeWelcome;

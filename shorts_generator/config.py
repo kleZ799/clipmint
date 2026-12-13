@@ -75,6 +75,11 @@ CUSTOM_BASE_URL = os.getenv("CUSTOM_BASE_URL", "").strip()
 CUSTOM_API_KEY = os.getenv("CUSTOM_API_KEY", "").strip()
 CUSTOM_MODEL = os.getenv("CUSTOM_MODEL", "").strip()
 
+# Where the anonymous launch count goes, if the person says yes (ping.py). Left
+# empty, nothing is sent and the question is never asked. Set this to the
+# address of the receiving worker once it is deployed (see analytics/README.md).
+PING_URL = os.getenv("CLIPMINT_PING_URL", "").strip()
+
 # Claude, through Anthropic's own API. There is no free tier: every request is
 # billed to the user's Anthropic account, so nothing falls back onto it before
 # the free providers have been tried. Opus is the default because ranking is a

@@ -76,6 +76,33 @@ async def _watch_post_plan() -> None:
     post_plan.start()
 
 
+@app.on_event("startup")
+async def _count_launch() -> None:
+    """One anonymous launch count, only if the person said yes. See shorts_generator/ping.py."""
+    from shorts_generator import ping
+    ping.send_launch()
+
+
+class PingChoice(BaseModel):
+    allow: bool
+
+
+@app.get("/api/ping")
+async def ping_state() -> dict:
+    from shorts_generator import ping
+    answer = ping.consent()
+    return {"live": ping.live(), "asked": answer is not None, "allowed": bool(answer)}
+
+
+@app.post("/api/ping")
+async def ping_choose(req: PingChoice) -> dict:
+    from shorts_generator import ping
+    ping.set_consent(req.allow)
+    if req.allow:
+        ping.send_launch()
+    return {"allowed": bool(req.allow)}
+
+
 # --- request models -------------------------------------------------------
 
 class ResolveRequest(BaseModel):
