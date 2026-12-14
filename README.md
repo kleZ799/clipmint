@@ -1182,6 +1182,7 @@ went. Good or bad, that is what decides what gets built next.
   feature, with a template for each.
 - **In the app:** **Send feedback** in the sidebar, or the stars it shows after
   a run. A star opens the form with that rating already filled in.
+- **Quick poll** (in **Send feedback**): one question, answered on the GitHub issue.
 
 The app asks on its own after your 1st, 4th and 10th runs that make clips,
 when you close the player, and stops the first time you pick a way to answer.
