@@ -1533,6 +1533,8 @@ EXTERNAL_LINKS = {
     # chooser (review / bug / idea templates) for people with one.
     "feedback-form": "https://docs.google.com/forms/d/e/1FAIpQLSeKlnIdlDfNkQfgL9-qewYUmEx48OT7G8rERA9k3Sa9QHqp_g/viewform",
     "feedback-github": "https://github.com/kleZ799/clipmint/issues/new/choose",
+    # A one-question poll: reply A, B or C on the issue. Opens in the browser.
+    "poll": "https://github.com/kleZ799/clipmint/issues/44",
     # Uploading to YouTube. The API policies require the app to link each of
     # these (YouTube API Services Developer Policies, III.A.1 and III.A.2).
     "youtube-terms": "https://www.youtube.com/t/terms",
