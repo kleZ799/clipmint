@@ -907,7 +907,7 @@ async def post_kit(job_id: str, req: PostKitRequest) -> dict:
     The caption is copied by the page itself, which owns the clipboard. The
     page to open is looked up by platform name, never received.
     """
-    import webbrowser
+    from webapp import opener
     from webapp import post_plan
 
     platform = post_plan.PLATFORMS.get(req.platform)
@@ -924,7 +924,7 @@ async def post_kit(job_id: str, req: PostKitRequest) -> dict:
         await asyncio.to_thread(_open_in_file_manager, target)
     except Exception as e:  # noqa: BLE001 - the upload page still helps
         print(f"[post] could not show {safe}: {e}", flush=True)
-    await asyncio.to_thread(webbrowser.open, platform["upload"])
+    await asyncio.to_thread(opener.open_url, platform["upload"])
     return {"opened": platform["upload"], "file": str(target)}
 
 
@@ -1427,8 +1427,8 @@ def _open_in_file_manager(target: Path) -> None:
     else:
         # No portable "select this file" on Linux; the containing folder is
         # the next best thing.
-        subprocess.run(["xdg-open", str(target if not is_file else target.parent)],
-                       check=True)
+        from webapp import opener
+        opener.open_folder(target if not is_file else target.parent)
 
 
 class AttentionRequest(BaseModel):
@@ -1559,12 +1559,12 @@ async def open_upload(what: str = "upload") -> dict:
     The URL is looked up, never received. This opens a page outside the app's
     own window, so it must not be steerable by anything the page sends.
     """
-    import webbrowser
+    from webapp import opener
 
     url = EXTERNAL_LINKS.get(what)
     if url is None:
         raise HTTPException(400, "Unknown link.")
-    ok = await asyncio.to_thread(webbrowser.open, url)
+    ok = await asyncio.to_thread(opener.open_url, url)
     return {"opened": ok, "url": url}
 
 
@@ -1595,10 +1595,10 @@ async def open_feedback(rating: int = 0) -> dict:
     open-upload. The app sends nothing anywhere itself: the form opens in the
     browser and the person presses Submit, or doesn't.
     """
-    import webbrowser
+    from webapp import opener
 
     url = feedback_url(rating)
-    ok = await asyncio.to_thread(webbrowser.open, url)
+    ok = await asyncio.to_thread(opener.open_url, url)
     return {"opened": ok, "url": url}
 
 
@@ -1658,7 +1658,7 @@ async def youtube_connect(request: Request) -> dict:
     app window. The redirect comes back to this same local server, on the
     loopback address Google allows for desktop apps.
     """
-    import webbrowser
+    from webapp import opener
     from . import youtube_upload
 
     port = request.url.port or 80
@@ -1667,7 +1667,7 @@ async def youtube_connect(request: Request) -> dict:
         url = await asyncio.to_thread(youtube_upload.begin_connect, redirect)
     except youtube_upload.NotConnected as e:
         raise HTTPException(400, str(e))
-    await asyncio.to_thread(webbrowser.open, url)
+    await asyncio.to_thread(opener.open_url, url)
     return await asyncio.to_thread(youtube_upload.status)
 
 
@@ -1897,13 +1897,13 @@ async def youtube_upload_progress(upload_id: str) -> dict:
 @app.post("/api/youtube/open")
 async def youtube_open(req: YoutubeOpenRequest) -> dict:
     """Open an uploaded video in the user's browser, by its id only."""
-    import webbrowser
+    from webapp import opener
 
     if not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", req.video_id or ""):
         raise HTTPException(400, "That isn't a YouTube video id.")
     url = (f"https://studio.youtube.com/video/{req.video_id}/edit" if req.where == "studio"
            else f"https://youtube.com/shorts/{req.video_id}")
-    ok = await asyncio.to_thread(webbrowser.open, url)
+    ok = await asyncio.to_thread(opener.open_url, url)
     return {"opened": ok, "url": url}
 
 

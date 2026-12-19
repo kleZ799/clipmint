@@ -466,9 +466,9 @@ def main() -> int:
             print(f"Native window unavailable ({e}); opening your browser instead.",
                   flush=True)
 
-    import webbrowser
+    from webapp import opener
     print(f"\n  {APP_NAME} is running at {url}\n  Close this window to quit.\n", flush=True)
-    webbrowser.open(url)
+    opener.open_url(url)
     try:
         while True:
             time.sleep(1)
