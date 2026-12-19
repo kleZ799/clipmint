@@ -75,8 +75,12 @@ wrangler kv key delete --binding PINGS --remote "day:YYYY-MM-DD:0123456789abcdef
 Installs that started on a given day (replace the date):
 
 ```powershell
-wrangler kv key list --binding PINGS --remote --prefix "day:2026-12-14:" | ConvertFrom-Json | Measure-Object | Select-Object -ExpandProperty Count
+(wrangler kv key list --binding PINGS --remote --prefix "day:2026-12-14:" | Out-String | ConvertFrom-Json).Count
 ```
+
+Windows PowerShell 5.1 hands an empty list on as one object, so piping it
+into `Measure-Object` says 1 on a day with no launches. Reading `.Count` of
+the parsed list says 0.
 
 Each record is one install, counted once per day, however many times it opened.
 To see versions or systems, read a record:
