@@ -481,7 +481,14 @@ footer { padding: 50px 0 120px; border-top: 1px solid var(--line); margin-top: 1
 .yt-play svg { width: 34px; height: 34px; }
 .yt-facade:hover .yt-play, .yt-facade:focus-visible .yt-play { transform: scale(1.08); }
 .yt-facade.on { cursor: default; }
-.yt-note { margin-top: 16px; text-align: center; font-size: 14px; color: var(--text-3); }
+.yt-sub-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px 16px; margin-top: 22px;
+  font-size: 15px; color: var(--text-2); }
+.yt-sub { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: var(--red);
+  color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; box-shadow: 0 10px 30px -10px var(--red-glow);
+  transition: transform .25s var(--ease); }
+.yt-sub svg { width: 18px; height: 18px; }
+.yt-sub:hover, .yt-sub:focus-visible { transform: translateY(-2px); }
+.yt-note { margin-top: 12px; text-align: center; font-size: 14px; color: var(--text-3); }
 .yt-note a { color: var(--text-2); }
 
 /* ---------- scroll reveals (only when the script runs) ---------- */
