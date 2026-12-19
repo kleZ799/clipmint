@@ -18,6 +18,9 @@ the places where another tool does more than ClipMint are listed too.
   gets you to the upload page in one click with the caption copied, and
   reminds you when to post, but the last click is yours.
 
+**See it in a minute:** [Free Opus Clip Alternative That Runs on Your PC](https://www.youtube.com/watch?v=1VNC4W-8ls8)
+(YouTube, 1:00), from pasting a link to ranked, captioned clips.
+
 ## Hosted clippers
 
 | | ClipMint | Opus Clip | Klap | Vizard |

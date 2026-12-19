@@ -19,7 +19,8 @@ War IV**. Always on the charts: Fortnite, Minecraft, GTA V roleplay, Valorant,
 Counter-Strike 2, League of Legends, World of Warcraft and Roblox.
 
 [Download ClipMint](https://clipmint.dev/#download) ·
-[Source code on GitHub](https://github.com/kleZ799/clipmint)
+[Source code on GitHub](https://github.com/kleZ799/clipmint) ·
+[Watch a Valorant stream become Shorts (1 min)](https://www.youtube.com/watch?v=1VNC4W-8ls8)
 
 ## The short answer
 
