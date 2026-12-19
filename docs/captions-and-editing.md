@@ -188,6 +188,8 @@ suggests the same zooms for any clip without rendering, so you can keep,
 move or drop them first. Taking every zoom off a clip in the panel keeps it
 off, even with the switch on.
 
+<img src="../assets/screenshots/19-zoom.png" alt="The clip player with the Zoom panel open on a Valorant clip: a 1.5x zoom being aimed at an enemy, a 1.25x zoom later on, and the Find the action button" width="880">
+
 ---
 
 ## 3. Emoji, B-roll and your logo
@@ -250,6 +252,8 @@ isn't, lifts the band a voice is understood in, and turns the clip up while
 someone is talking, easing in and out so it never jumps. A clip recorded in
 mono only gets the last two. Say it in the prompt too: *"make my voice
 louder"*, *"way louder voices"*, *"hear me over the game"*.
+
+<img src="../assets/screenshots/20-voice-and-action.png" alt="The Edit box under Render: Zoom in on the action ticked, and Voices louder than the game set to A little" width="880">
 
 **Sound effects.** Made by the app itself, nothing to download:
 
@@ -385,6 +389,8 @@ seconds it is up. **Now** fills in the second the player is on; leave
 this text on every clip in this run** and the run's other clips are made
 again in the background with the same boxes. The boxes are drawn even with
 captions off.
+
+<img src="../assets/screenshots/18-text.png" alt="The clip player with the Text panel open: a Twitch name along the bottom and NO WAY high up for two seconds, burned into a Valorant clip" width="880">
 
 **The webcam.** On a webcam-over-gameplay clip, press **Frame** (or **R**) and
 switch to **Mark the webcam**. Drag a box over your webcam in the source

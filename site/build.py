@@ -126,6 +126,8 @@ SHOTS = {
     "shot-edit.webp": "12-edit.png",
     "shot-fixcap.webp": "13-captions.png",
     "shot-broll.webp": "14-logo-and-broll.png",
+    "shot-text.webp": "18-text.png",
+    "shot-zoom.webp": "19-zoom.png",
 }
 
 LLMS = """# ClipMint

@@ -534,6 +534,11 @@ time.
 
 <img src="assets/screenshots/12-edit.png" alt="The Edit box under Render: a box to paste a link and copy its look at the top, Comic captions, then the Font row with Luckiest Guy chosen, green picked for the spoken word, Placement set to Middle, Size at Medium, pauses cut and punch-ins ticked, emoji and B-roll off, and the logo on" width="880">
 
+Further down the same box: **Zoom in on the action** for gameplay with no
+webcam, and **Voices louder than the game** for players drowned out by it.
+
+<img src="assets/screenshots/20-voice-and-action.png" alt="The Edit box under Render: Zoom in on the action ticked, and Voices louder than the game set to A little, among the other edit switches" width="880">
+
 **Whisper got a name wrong?** Open the clip and press **Captions**. Type the
 line as it should read and burn it in again. Words you keep stay exactly where
 they were said, and the pause cuts still follow what was actually said, so
@@ -839,6 +844,10 @@ nobody is talking over, where the automatic punch-ins never fire. **Find the
 action** suggests zooms toward where the gameplay moves most, and the **Zoom in
 on the action** switch under Render (or *"follow the action"*) does it for
 every clip of a gameplay-only run.
+
+<img src="assets/screenshots/18-text.png" alt="The clip player with the Text panel open on a Valorant clip: two boxes of your own, a Twitch name in purple Bebas Neue along the bottom for the whole clip and NO WAY in huge yellow Bangers high up from 4 to 6.5 seconds, burned into the clip beside it" width="880">
+
+<img src="assets/screenshots/19-zoom.png" alt="The clip player with the Zoom panel open on a Valorant clip: a 1.5x zoom from 3.5 to 7 seconds being aimed, its marker on an enemy in the video, a 1.25x zoom from 14 to 17.5 seconds, and Add a zoom here and Find the action buttons" width="880">
 
 **Framed wrong? Move it.** Press **Frame** (or **R**) and the whole source
 picture opens with the part the Short shows marked on it. Drag the box to
