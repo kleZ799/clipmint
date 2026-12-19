@@ -37,6 +37,8 @@ from typing import List, Optional
 
 from shorts_generator import proc
 
+from webapp import opener
+
 APP_NAME = "ClipMint"
 
 MAC = sys.platform == "darwin"
@@ -174,6 +176,7 @@ def _raise_it(title: str, body: str) -> None:
         done = subprocess.run(cmd, timeout=TIMEOUT_SECONDS,
                               stdout=subprocess.DEVNULL,
                               stderr=subprocess.PIPE,
+                              env=opener.host_env(),
                               **proc.hidden_kwargs())
         if done.returncode != 0:
             why = (done.stderr or b"").decode("utf-8", "replace").strip()

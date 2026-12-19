@@ -26,17 +26,23 @@ _RESTORED = ("LD_LIBRARY_PATH",)
 
 
 def host_env(environ: Optional[Mapping[str, str]] = None,
-             frozen: Optional[bool] = None) -> dict:
+             frozen: Optional[bool] = None,
+             linux: Optional[bool] = None) -> dict:
     """The environment an outside program should get.
 
-    From source this is the environment unchanged. From a build, each variable
-    the build changed goes back to its value from before, and is removed if
-    there wasn't one.
+    From source, and on Windows and macOS, this is the environment unchanged.
+    From a Linux build, each variable the build changed goes back to its value
+    from before, and is removed if there wasn't one.
+
+    The same leak reaches every desktop program the Linux build starts, not
+    only the browser: notify-send, kdialog, zenity and systemctl get this too.
     """
     env = dict(os.environ if environ is None else environ)
     if frozen is None:
         frozen = bool(getattr(sys, "frozen", False))
-    if not frozen:
+    if linux is None:
+        linux = sys.platform.startswith("linux")
+    if not (frozen and linux):
         return env
     for name in _RESTORED:
         orig = env.pop(f"{name}_ORIG", None)

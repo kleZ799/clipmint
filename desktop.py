@@ -192,7 +192,8 @@ def _alert(message: str, *, error: bool = True) -> None:
             if not path:
                 continue
             try:
-                subprocess.run([path, *args], timeout=300)
+                from webapp import opener
+                subprocess.run([path, *args], timeout=300, env=opener.host_env())
             except Exception:
                 pass    # a missing dialog must not become the reason we can't exit
             return

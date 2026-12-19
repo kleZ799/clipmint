@@ -8,23 +8,27 @@ from webapp import opener
 class HostEnvTest(unittest.TestCase):
     def test_from_source_nothing_changes(self):
         env = {"LD_LIBRARY_PATH": "/tmp/_MEIabc", "PATH": "/usr/bin"}
-        self.assertEqual(opener.host_env(env, frozen=False), env)
+        self.assertEqual(opener.host_env(env, frozen=False, linux=True), env)
 
     def test_build_puts_the_old_value_back(self):
         env = {"LD_LIBRARY_PATH": "/tmp/_MEIabc",
                "LD_LIBRARY_PATH_ORIG": "/opt/lib", "PATH": "/usr/bin"}
-        out = opener.host_env(env, frozen=True)
+        out = opener.host_env(env, frozen=True, linux=True)
         self.assertEqual(out["LD_LIBRARY_PATH"], "/opt/lib")
         self.assertNotIn("LD_LIBRARY_PATH_ORIG", out)
         self.assertEqual(out["PATH"], "/usr/bin")
 
     def test_build_drops_a_value_that_was_never_there(self):
-        out = opener.host_env({"LD_LIBRARY_PATH": "/tmp/_MEIabc"}, frozen=True)
+        out = opener.host_env({"LD_LIBRARY_PATH": "/tmp/_MEIabc"}, frozen=True, linux=True)
         self.assertNotIn("LD_LIBRARY_PATH", out)
+
+    def test_windows_build_is_left_alone(self):
+        env = {"LD_LIBRARY_PATH": "/opt/lib"}
+        self.assertEqual(opener.host_env(env, frozen=True, linux=False), env)
 
     def test_caller_env_is_not_changed(self):
         env = {"LD_LIBRARY_PATH": "/tmp/_MEIabc"}
-        opener.host_env(env, frozen=True)
+        opener.host_env(env, frozen=True, linux=True)
         self.assertEqual(env, {"LD_LIBRARY_PATH": "/tmp/_MEIabc"})
 
 

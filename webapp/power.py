@@ -25,7 +25,8 @@ _pending = False
 
 
 def _run(cmd) -> None:
-    proc.run(cmd, capture_output=True)
+    from webapp import opener
+    proc.run(cmd, capture_output=True, env=opener.host_env())
 
 
 def _power_off_now() -> None:
