@@ -6,7 +6,11 @@
 
 ### Turn any long video into Shorts, Reels and TikToks — on your own PC
 
-**[🌐 clipmint.dev](https://clipmint.dev/)** &nbsp;·&nbsp; **[⬇ Download](https://clipmint.dev/#download)**
+**[🌐 clipmint.dev](https://clipmint.dev/)** &nbsp;·&nbsp; **[⬇ Download](https://clipmint.dev/#download)** &nbsp;·&nbsp; **[▶ Watch the 1-minute video](https://www.youtube.com/watch?v=1VNC4W-8ls8)**
+
+<a href="https://www.youtube.com/watch?v=1VNC4W-8ls8"><img src="assets/showcase/promo-thumb.jpg" alt="Watch on YouTube: Free Opus Clip Alternative That Runs on Your PC (ClipMint), one minute. A wide stream with the webcam in the corner becomes a vertical clip with the webcam on top; $29 a month crossed out, FREE" width="640"></a>
+
+<sub>▶ ClipMint in 60 seconds, on YouTube</sub>
 
 A free, open-source AI clip generator for podcasts, interviews, vlogs,
 tutorials, gaming videos and stream VODs. It works out what kind of video it is, finds the moments
