@@ -88,7 +88,7 @@ LAYOUTS = ("stacked", "facetrack", "center")
 EDIT_FIELDS = ("captions", "caption_font", "caption_color", "caption_text_color",
                "caption_position", "caption_size", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
                "title_on_screen", "hook_line", "music", "music_level", "sfx", "reactions",
-               "voice_boost")
+               "voice_boost", "action_zooms")
 
 
 QUALITIES = ("best", "1080", "720")
@@ -234,6 +234,9 @@ class LayoutSpec:
     music_level: str = "medium"
     # The voice lifted over the game sound: "off", "some" or "lots" (sound.py).
     voice_boost: str = "off"
+    # Zooms toward the on-screen action, found from motion (action.py). Only
+    # on the gameplay-only layout, where there is no webcam to zoom out of.
+    action_zooms: bool = False
     # Whoosh on punch-ins, pop on emoji, boom on the peak, and the channel's
     # own sounds when their names are said.
     sfx: bool = False
@@ -297,7 +300,8 @@ class LayoutSpec:
         self.caption_position = caption_styles.normalise_position(self.caption_position)
         self.caption_size = caption_styles.normalise_size(self.caption_size)
         for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen",
-                     "hook_line", "music", "sfx", "reactions", "captions_only"):
+                     "hook_line", "music", "sfx", "reactions", "captions_only",
+                     "action_zooms"):
             setattr(self, name, bool(getattr(self, name)))
         if self.captions_only:
             # The whole video, captioned and nothing else. Captions cannot be
@@ -307,7 +311,7 @@ class LayoutSpec:
                 self.captions = caption_styles.DEFAULT
             self.cut_pauses = self.punch_ins = self.emoji = self.broll = False
             self.title_on_screen = self.hook_line = self.music = self.sfx = False
-            self.reactions = self.hook_replay = False
+            self.reactions = self.hook_replay = self.action_zooms = False
             self.voice_boost = "off"
         from . import sound
         self.music_level = sound.normalise_level(self.music_level)
@@ -437,6 +441,9 @@ class LayoutSpec:
             bits.append("your logo")
         if self.music:
             bits.append("music" + (f" ({self.music_level})" if self.music_level != "medium" else ""))
+        if self.action_zooms:
+            bits.append("zooms on the action" if self.layout == "center"
+                        else "zooms on the action (only on gameplay alone, not with a webcam)")
         if self.voice_boost != "off":
             bits.append("voice louder" if self.voice_boost == "some" else "voice much louder")
         if self.sfx:
@@ -831,6 +838,11 @@ _EDIT_PHRASES = [
     (r"\breaction (?:images?|memes?|gifs?|pics?)\b|\bmemes? from my (?:library|folder)\b"
      r"|\b(?:add|with|put|use) (?:some |my )?reactions?\b|\bmy reactions? (?:library|folder)\b",
      "reactions", True),
+    (r"\b(?:no|without|don'?t) (?:zoom(?:ing|s)? (?:on|in on) )?(?:the )?action(?: zooms?)?\b"
+     r"|\bdon'?t (?:follow|track) the action\b", "action_zooms", False),
+    (r"\b(?:follow|track|chase)(?:s|ing)? (?:the )?(?:action|fight|fights|gameplay)\b"
+     r"|\bzoom(?:s|ing)? (?:in )?(?:on|to|toward|towards) (?:the )?(?:action|fights?|kills?)\b"
+     r"|\baction zooms?\b|\bdynamic camera\b", "action_zooms", True),
     (r"\b(?:no|without|don'?t) (?:boost|lift)?\s*(?:the |my )?voice (?:boost|lift)\b",
      "voice_boost", "off"),
     (r"\b(?:way|much|a lot|really) (?:louder|clearer) (?:voices?|mic|vocals|speech|talking)\b"
@@ -905,6 +917,7 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
                      "title_on_screen": "title across the top",
                      "music": "background music", "sfx": "sound effects",
                      "reactions": "reactions from your library",
+                     "action_zooms": "zooms on the action",
                      "hook_line": "hook line"}[name]
             spec.notes.append(f"{label} → {'on' if value else 'off'}")
         found.add(name)
@@ -1097,6 +1110,8 @@ a choice they made somewhere else in the app.
 - "music_level": "low" | "medium" | "high" (how loud the music is)
 - "voice_boost": "off" | "some" | "lots" (the voices made louder than the game
   sound: "some" for louder/clearer voices, "lots" for much louder)
+- "action_zooms": true | false (zoom toward the on-screen action in gameplay:
+  "follow the action", "zoom in on the fights", a dynamic camera)
 - "sfx": true | false (sound effects, meme sounds, whooshes)
 - "reactions": true | false (a reaction image or meme from their own library on
   each clip's big moment)

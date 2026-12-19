@@ -835,7 +835,10 @@ size, font, colour and timing, on one clip or every clip in the run.
 **Zoom in where it matters.** Press **Zoom** (or **Z**), add a zoom at the
 second you're on, pick 1.25×, 1.5× or 2×, press **Aim** and click the video
 where it should zoom toward. It eases in and out, and it works on gameplay
-nobody is talking over, where the automatic punch-ins never fire.
+nobody is talking over, where the automatic punch-ins never fire. **Find the
+action** suggests zooms toward where the gameplay moves most, and the **Zoom in
+on the action** switch under Render (or *"follow the action"*) does it for
+every clip of a gameplay-only run.
 
 **Framed wrong? Move it.** Press **Frame** (or **R**) and the whole source
 picture opens with the part the Short shows marked on it. Drag the box to

@@ -151,6 +151,8 @@ class Options:
     music_level: str = "medium"
     # The voice lifted over the game: "off", "some" or "lots" (sound.py).
     voice_boost: str = "off"
+    # Zooms toward the on-screen action (action.py), on gameplay alone.
+    action_zooms: bool = False
     # Whoosh, pop and boom on the edit's beats, and the creator's own sounds
     # when their names are said.
     sfx: bool = False
@@ -167,7 +169,7 @@ class Options:
     @property
     def anything(self) -> bool:
         return (self.needs_words or bool(self.logo) or self.title_on_screen
-                or self.music or self.reactions)
+                or self.music or self.reactions or self.action_zooms)
 
 
 def options_from_spec(spec, kind: Optional[str] = None) -> Options:
@@ -219,6 +221,9 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
         music=wants_music,
         music_level=sound.normalise_level(getattr(spec, "music_level", "medium")),
         voice_boost=sound.normalise_voice_boost(getattr(spec, "voice_boost", "off")),
+        # A zoom would push a webcam panel or a followed face out of frame.
+        action_zooms=(bool(getattr(spec, "action_zooms", False))
+                      and getattr(spec, "layout", "stacked") == "center"),
         sfx=bool(getattr(spec, "sfx", False)),
         reactions=wants_reactions,
     )
@@ -267,6 +272,8 @@ class Plan:
     # Zooms placed by hand (normalise_zooms), and the clip's frame rate.
     manual_zooms: List[Dict] = field(default_factory=list)
     fps: float = 30.0
+    # How many of manual_zooms were found from the action rather than placed.
+    action_found: int = 0
 
     def caption_height(self, opts: "Options") -> float:
         """Where the middle of the caption goes, as a fraction of the height."""
@@ -732,6 +739,18 @@ def analyse(path: str, highlight: Dict, opts: Options,
     plan.manual_zooms = [dict(z, end=min(z["end"], new_duration))
                          for z in normalise_zooms(highlight.get("zooms"))
                          if z["start"] < new_duration - 0.4]
+    # Zooms toward the action, unless the creator has set the clip's zooms
+    # (an empty list there means they took them all off on purpose).
+    if opts.action_zooms and highlight.get("zooms") is None:
+        from . import action
+        found = []
+        for z in action.find(path):
+            a = remap(z["start"], plan.keeps) if plan.cut else z["start"]
+            b = remap(z["end"], plan.keeps) if plan.cut else z["end"]
+            if b - a >= 0.8:
+                found.append(dict(z, start=a, end=min(b, new_duration)))
+        plan.manual_zooms = normalise_zooms(found)
+        plan.action_found = len(plan.manual_zooms)
     if opts.punch_ins and plan.words:
         plan.zooms = plan_punch_ins(plan.words, new_duration, plan.keeps, opts.layout)
         # A zoom placed by hand wins over an automatic one at the same time.
@@ -1126,7 +1145,8 @@ def render(plan: Plan, opts: Options) -> Dict:
         "cuts": max(0, len(plan.keeps) - 1) if plan.cut else 0,
         "removed_seconds": round(removed, 2),
         "punch_ins": sum(1 for _, _, z in plan.zooms if z == _PUNCH_ZOOM),
-        "zooms": len(plan.manual_zooms),
+        "zooms": len(plan.manual_zooms) - plan.action_found,
+        "action_zooms": plan.action_found,
         "emoji": [name for _, _, name in plan.emoji],
         "broll": [b["query"] for b in plan.broll],
         "keeps": [[a, b] for a, b in plan.keeps] if plan.cut else None,
@@ -1213,6 +1233,8 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
             bits.append("sounds " + " ".join(info["sounds"]))
         if info.get("zooms"):
             bits.append(f"{info['zooms']} zoom(s) placed by hand")
+        if info.get("action_zooms"):
+            bits.append(f"{info['action_zooms']} zoom(s) on the action")
         if info.get("voice_boost") not in (None, "off"):
             bits.append(f"voice lifted ({info['voice_boost']})")
         if info.get("text_layers"):

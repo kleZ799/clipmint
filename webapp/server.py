@@ -130,6 +130,7 @@ class EditChoice(BaseModel):
     music: Optional[bool] = None
     music_level: Optional[str] = None
     voice_boost: Optional[str] = None
+    action_zooms: Optional[bool] = None
     sfx: Optional[bool] = None
     reactions: Optional[bool] = None
 
@@ -2840,6 +2841,23 @@ async def set_reaction(job_id: str, filename: str, req: ReactionRequest) -> dict
         "edited": True,
     })
     return updated or {}
+
+
+@app.get("/api/jobs/{job_id}/clips/{filename}/action")
+async def find_action(job_id: str, filename: str) -> dict:
+    """Zooms toward the on-screen action in a clip as it is now, to start from.
+
+    Nothing is rendered: the Zoom panel shows them to adjust or drop, and
+    "Zoom in again" puts them in. Times are the clip file's own, which is
+    what the player shows.
+    """
+    from shorts_generator import action
+
+    job, clip = _editable_clip(job_id, filename)
+    path = _clip_path(job, clip["file"])
+    if not path.exists():
+        raise HTTPException(404, "That clip's file is gone.")
+    return {"zooms": await asyncio.to_thread(action.find, str(path))}
 
 
 class ZoomRequest(BaseModel):

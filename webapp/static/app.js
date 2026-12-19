@@ -2892,12 +2892,13 @@ const EDIT_DEFAULT = { captions: "bold", caption_font: "", caption_color: "",
                        caption_text_color: "", caption_position: "auto", caption_size: "m",
                        cut_pauses: true, punch_ins: true,
                        emoji: false, broll: false, logo: true, title_on_screen: false,
-                       hook_line: true, music: false, music_level: "medium", voice_boost: "off", sfx: false,
+                       hook_line: true, music: false, music_level: "medium", voice_boost: "off", action_zooms: false, sfx: false,
                        reactions: false };
 const EDIT_BOXES = { cut_pauses: "edPauses", punch_ins: "edPunch",
                      emoji: "edEmoji", broll: "edBroll", logo: "edLogo",
                      title_on_screen: "edTitle", hook_line: "edHook",
-                     music: "edMusic", sfx: "edSfx", reactions: "edReact" };
+                     music: "edMusic", sfx: "edSfx", reactions: "edReact",
+                     action_zooms: "edAction" };
 let editChoice = loadEditChoice();   // what the controls were set to
 let editSaid = [];                   // the fields the prompt's words decided
 let pexelsReady = false;             // whether a Pexels key is on file
@@ -5640,6 +5641,37 @@ $("pTap").addEventListener("click", (e) => {
   drawZooms();
 }, true);
 $("zmClear").onclick = () => { zmList = []; zmAiming = -1; drawZooms(); };
+// Zooms toward where the gameplay moves most, as a start to adjust. Nothing
+// is rendered until Zoom in again.
+$("zmFind").onclick = async () => {
+  const c = clips[cur];
+  if (!canFrame(c)) return;
+  $("zmFind").disabled = true;
+  $("zmMsg").innerHTML = "";
+  try {
+    const d = await api(frameUrl(c, "action"));
+    const found = (d.zooms || []).map((z) => ({ ...z, start: txRound(z.start), end: txRound(z.end) }));
+    if (!found.length) {
+      $("zmMsg").innerHTML = `<div class="hint">${esc(I18N.t("Nothing in this clip stands out enough to zoom on."))}</div>`;
+      return;
+    }
+    // Keep the ones placed by hand; add what was found where nothing is.
+    let added = 0;
+    for (const z of found) {
+      if (!zmList.some((m) => z.start < m.end && z.end > m.start)) { zmList.push(z); added += 1; }
+    }
+    zmList.sort((a, b) => a.start - b.start);
+    zmAiming = -1;
+    drawZooms();
+    $("zmMsg").innerHTML = `<div class="hint">${esc(I18N.t(added
+      ? "Found the busiest moments. Adjust them, then press Zoom in again."
+      : "The busiest moments are already covered by your zooms."))}</div>`;
+  } catch (e) {
+    $("zmMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally {
+    $("zmFind").disabled = false;
+  }
+};
 $("zmApply").onclick = async () => {
   const c = clips[cur];
   if (!canFrame(c)) return;

@@ -176,6 +176,18 @@ holds, and eases back out. Up to twelve a clip. A zoom placed by hand replaces
 any automatic punch-in at the same time, and your captions and text stay
 sharp on top of it.
 
+**Zoom in on the action** (off by default, under Render). For gameplay with no
+webcam, where nobody's words say when to punch in: each clip zooms in gently
+(1.25×) toward where the picture moves most in one place, up to one zoom every
+seven seconds. A camera pan, a cut or a flash moves the whole frame and is
+ignored, as are the HUD along the top and the hands and weapon along the
+bottom. It only runs on the gameplay-only layout, so a webcam panel is never
+zoomed out of the frame. Say *"follow the action"* or *"zoom in on the
+fights"* in the prompt to turn it on. **Find the action** in the Zoom panel
+suggests the same zooms for any clip without rendering, so you can keep,
+move or drop them first. Taking every zoom off a clip in the panel keeps it
+off, even with the switch on.
+
 ---
 
 ## 3. Emoji, B-roll and your logo
@@ -327,6 +339,7 @@ change it, change the words.
 | `add background music`, `quiet music`, `loud music` / `no music` | music from your folder, and how loud |
 | `sound effects`, `meme sounds`, `sfx` / `no sound effects` | sound effects on or off |
 | `louder voice`, `hear me over the game` / `way louder voices` / `no voice boost` | voices lifted over the game a little, a lot, or not |
+| `follow the action`, `zoom in on the fights` / `no action zooms` | zooms toward the on-screen action (gameplay alone) |
 | `reaction memes`, `memes from my library` / `no reactions` | a reaction from your library on each clip's big moment |
 
 These combine with everything else the prompt understands: *"30 second clips,

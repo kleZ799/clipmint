@@ -42,6 +42,15 @@ Counter-Strike 2, League of Legends, World of Warcraft and Roblox.
   never stay in one place across the stream.
 - **No webcam? Say so.** *"gameplay only, no webcam"* gives you a plain centre
   crop of the game.
+- **It can zoom toward the action.** Tick **Zoom in on the action** (or say
+  *"follow the action"*) and a gameplay-only clip zooms in, gently, where the
+  picture moves most in one place: a fight in a corner, a car crossing the
+  screen. A camera pan or a flash moves everything at once and doesn't count,
+  and the HUD along the top and your hands and gun along the bottom are left
+  out. In the player, **Zoom** → **Find the action** suggests the same zooms
+  for any clip, to adjust before they go in.
+- **Voices over the game.** **Voices louder than the game** lifts quiet
+  players without turning the game up with them.
 - **The game's sound stays in.** Silent pauses and "um"s are cut, but a pause
   filled with gunfire, an explosion or the beat right before the payoff is
   kept.
@@ -86,12 +95,18 @@ transcribing on the CPU.
 | `gameplay only, no webcam` | a centre crop of the game, no camera panel |
 | `cut 14:45 to 15:30` | that exact span, with no ranking |
 | `comic captions, keep the pauses` | caption style and edit settings |
+| `gameplay only, follow the action` | zooms toward where the game moves most |
+| `make my voice louder` | voices lifted over the game sound |
 
 ## Where it falls short
 
 - **It needs you to talk.** Moments are found from what is said, so a
   silent playthrough with no commentary gives it very little to rank. Clips
   from a session where you talk through what happens come out best.
+- **Zooms on the action are a guess.** They follow motion, not meaning: a
+  big ability effect can look like more action than the kill next to it, and
+  it doesn't track the mouse cursor. Use them as a start, and fix them in the
+  **Zoom** panel.
 - **Recordings made on a console need moving to a PC first.** It runs on
   Windows (tested), macOS (beta) and Linux (untested), not on the console
   itself. A stream already on YouTube needs only its link.
