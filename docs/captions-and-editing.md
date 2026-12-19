@@ -166,7 +166,7 @@ once every eight seconds or so. On the webcam layout the zoom aims at your
 face. On a face-following clip, jump cuts also alternate between two framings,
 so a cut reads as a new angle rather than a stumble.
 
-**Zooms you place yourself.** Punch-ins follow what is said, so gameplay
+**Zooms you place yourself** (since v1.40.0). Punch-ins follow what is said, so gameplay
 nobody talks over never gets one. Press **Zoom** in the player (or **Z**),
 then **Add a zoom here**: a zoom from the second the player is on, two seconds
 long. Choose **1.25×**, **1.5×** or **2×**, set *From* and *Until* (**Now**
@@ -176,7 +176,7 @@ holds, and eases back out. Up to twelve a clip. A zoom placed by hand replaces
 any automatic punch-in at the same time, and your captions and text stay
 sharp on top of it.
 
-**Zoom in on the action** (off by default, under Render). For gameplay with no
+**Zoom in on the action** (since v1.40.0, off by default, under Render). For gameplay with no
 webcam, where nobody's words say when to punch in: each clip zooms in gently
 (1.25×) toward where the picture moves most in one place, up to one zoom every
 seven seconds. A camera pan, a cut or a flash moves the whole frame and is
@@ -242,7 +242,7 @@ track is brought to the same loudness first, then set **Low**, **Medium** or
 fades in and out with the clip. Music on and the folder empty? The run log
 says so and the clip goes out without.
 
-**Voices louder than the game** (off by default): **A little** or **A lot**.
+**Voices louder than the game** (since v1.40.0, off by default): **A little** or **A lot**.
 For clips where the people talking are drowned out by the game. There is only
 one mixed track to work with, so it does what an editor does without separate
 tracks: it pulls down the stereo sides, where game sound is spread and a mic
@@ -377,7 +377,7 @@ later.
 (over the first seconds), **Title, whole clip**, or **None**, rewrite the words
 if you like, and press **Burn in again**. Captions, frame and trim are kept.
 
-**Your own text.** In the same panel, **Add text** puts a box of your own on
+**Your own text** (since v1.40.0). In the same panel, **Add text** puts a box of your own on
 the clip: your Twitch name along the bottom, a meme line, a note. Each box has
 its own place (top to bottom, left to right), size, font, colour, and the
 seconds it is up. **Now** fills in the second the player is on; leave

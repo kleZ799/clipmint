@@ -81,11 +81,13 @@ shows **frames from each winner to a vision model** so its title names what is
 actually on screen, then renders the winners with **ffmpeg + OpenCV** into 9:16
 video (following whoever is talking when two people share the shot), and edits
 each one: word-by-word **captions** burned in with libass,
-quiet pauses cut, punch-ins on emphasis, music ducked under the voice and sound
-effects on the beats if asked, and a scorecard saying why it ranked where it
+quiet pauses cut, punch-ins on emphasis (or zooms toward the on-screen action
+on gameplay), voices lifted over the game, music ducked under the voice and
+sound effects on the beats if asked, and a scorecard saying why it ranked where it
 did. The edit can be copied from an example Short the user likes. Any clip can
 then be trimmed, re-captioned, re-titled or re-framed by hand (the webcam
-marked by hand, for one clip or the whole run), each rendered again from the
+marked by hand, for one clip or the whole run), given text boxes of its own or
+zooms placed with a click, each rendered again from the
 original download. Clips go to YouTube directly; TikTok and Instagram get a
 one-click kit and a reminder at the planned time. Once clips are on YouTube, it
 reads their view counts back, reports what is and is not working on the
@@ -276,7 +278,8 @@ shorts_generator/
 ├── performance.py          what the channel's view counts say; the ranking's tuning
 ├── layout_spec.py          natural language → LayoutSpec; quality ladder
 ├── render.py               one entry point that dispatches a LayoutSpec
-├── autoedit.py             after the cut: jump cuts, punch-ins, emoji, B-roll, one encode
+├── autoedit.py             after the cut: jump cuts, punch-ins, zooms, emoji, B-roll, one encode
+├── action.py               where gameplay moves most, for zooms toward the action
 ├── captions.py             burned-in word-by-word captions: four presets, ASS for libass
 ├── words.py                word timings for a rendered clip (faster-whisper, per clip)
 ├── hinglish.py             Hindi caption words from Devanagari into Roman script
@@ -1810,6 +1813,63 @@ library folder, since the name arrives from the page.
 (`_apply_overlay`), and a clip with either runs the edit even when nothing
 else asked for it.
 
+**Text boxes of the creator's own** (`text_layers`, issue #43, v1.40.0). Up to
+eight per clip, cleaned by `captions.normalise_layers()`: the text, a centre
+point as fractions of the frame, a size (`LAYER_SIZES`, fractions of the short
+side like the caption presets), one of the bundled faces, an RRGGBB colour, and
+`start`/`end` on the edited timeline (`end` None for the whole clip). They are
+not a second pass: `layer_events()` writes each as a `Dialogue` on layer 2 of
+the same ASS script, with `\an`, `\pos`, `\fn`, `\fs` and colour overrides,
+so they cost nothing extra in the encode. A box past x=0.66 or before 0.34 is
+anchored on its outer edge (`\an6`/`\an4`) so it grows inwards, not off the
+frame. `{`, `}` and `\` in the text are swapped out, since libass would read
+them as override codes. With captions off the script is still written (in the
+default style, with no words) so the boxes have somewhere to go, and
+`copy_layer_fonts()` puts every face they use in the fonts folder.
+`PUT …/text` takes `layers` and `layers_all`; the second sets the same boxes
+on the run's other clips and re-renders them in the background.
+
+**The voice over the game** (`voice_boost`: `off` / `some` / `lots`, v1.40.0).
+There is one mixed track and no stems, so `sound.voice_filter()` does what an
+editor would: a `pan` that pulls the stereo sides down (a mic sits in the
+middle, game sound is spread wide, so the game drops more than the voice),
+an `equalizer` lift around 3 kHz, and a `volume` expression evaluated per
+frame that rises while someone talks. The talking spans come from the heard
+words (`speech_spans()`, padded and merged across gaps under 0.6s), and each
+span ramps in and out over 0.15s with `clip()` so the level rides like a fader
+instead of stepping. An `alimiter` closes the chain. It runs before the music
+and effects, so the music's duck is keyed by the lifted voice; with nothing
+else to mix, `mix()` returns the lifted voice alone. Measured on a test clip
+with game sound panned wide and a centred voice: the sides drop about 9 dB
+between lines and the middle rises about 8 dB during them. A mono clip has no
+sides and gets only the lift.
+
+**Zooms placed by hand** (`zooms`, v1.40.0). `normalise_zooms()` keeps up to
+twelve windows of at least 0.4s, a level snapped to 1.25×, 1.5× or 2×, and a
+point to zoom toward; an overlapping window loses to the earlier one. They are
+not the punch-ins' fixed crops: each window is trimmed out, run through
+`zoompan` with `d=1` (one output frame per input frame, at the clip's own rate,
+which `_probe` now reads) and a smoothstep on the zoom over its first and last
+0.3s, then its timestamps are put back and it is overlaid while it lasts. The
+subtitles filter comes after, so captions and text boxes stay sharp over a
+zoom. An automatic punch-in overlapping a window placed by hand is dropped.
+
+**Zooms toward the action** (`action.py`, `action_zooms`, v1.40.0). Punch-ins
+follow speech, so gameplay with nobody talking had nothing to follow. `find()`
+reads the clip six times a second at 96 pixels across, takes the frame
+difference above a noise floor, and scores each moment by how much of all the
+change sits in the busiest 2×2 block of a 5×8 grid. A pan, a cut or a flash
+changes everything at once and scores low however big it is, so strength is
+measured only against the clip's own concentrated moments, and a floor drops
+blinking icons. The top 8% (scoreboard) and bottom 28% (hands and gun) are left
+out, and the aim is pulled 40% toward the middle, where a crosshair is.
+Peaks at least 4s apart, one per 7s of clip and four at most, become 1.25×
+zooms from 0.5s before to 1.6s after, in the same `zoompan` path. Only on the
+`center` layout, where no webcam panel or followed face can be pushed out of
+frame. A clip whose `zooms` were set in the player (even to `[]`) is never
+given automatic ones; `GET …/action` runs `find()` on the clip as it is and
+returns zooms for the panel to show, without rendering.
+
 ### 7.8 Why it ranked — `scorecard.py`
 
 Every clip already carried the numbers it was ranked on: `hook_score` and
@@ -2607,7 +2667,8 @@ across the top does not hold the request open. `STORE.rerender_clips(job,
 files)` flags those clips `rerender` and queues the job in `clips` mode;
 `_execute_clips` renders exactly the flagged ones from the source, carrying
 over everything set by hand (`frame`, `caption_y`, `cam_mark`, `heard_words`,
-`caption_words`, `overlay_text`, `overlay_mode`, `music_track`, `reaction`), deletes the
+`caption_words`, `overlay_text`, `overlay_mode`, `music_track`, `reaction`,
+`text_layers`, `zooms`), deletes the
 superseded file and clears the flag. A webcam marked "for every clip" is saved
 on `job.spec.cam_mark` and every other clip's own mark is cleared, so the
 run's mark wins for all of them.
@@ -4784,7 +4845,9 @@ rather than guessing from what the button last did.
 | `POST /api/jobs/{id}/seo` | Write or rewrite upload metadata (`?force=true` to overwrite, `?only={file}` for one clip) |
 | `PUT …/clips/{file}/seo` | Save metadata the user typed — YouTube, Reels and TikTok fields — or a corrected `subject`; renames the mp4 to a new title |
 | `POST /api/jobs/{id}/reveal` | Show a clip in the file manager |
-| `PUT …/clips/{file}/text` | The words across the top: `mode` (`hook` / `title` / `off`) and `text`; re-renders in the background |
+| `PUT …/clips/{file}/text` | The words across the top: `mode` (`hook` / `title` / `off`) and `text`; `layers`, the clip's own text boxes, and `layers_all` to put them on every clip of the run; re-renders |
+| `PUT …/clips/{file}/zooms` | Zooms placed by hand: `zooms` as `{start, end, level, x, y}`, or `[]` for none. Re-renders, and the choice sticks |
+| `GET …/clips/{file}/action` | Zooms toward the on-screen action in the clip as it is, to start from. Renders nothing |
 | `PUT …/clips/{file}/reaction` | The clip's reaction: `name` as "tag/file" from the library, or `""` to take it off. Re-renders, and the choice sticks |
 | `POST /api/jobs/{id}/post-kit` | Show a clip's file and open TikTok's or Instagram's upload page (`platform`, looked up, never a URL) |
 | `GET /api/post-plan` · `POST /api/jobs/{id}/post-plan` · `DELETE /api/post-plan/{id}` | Planned TikTok and Instagram posts: list (optionally for one clip), add (`file`, `platform`, `at` with a zone), remove |

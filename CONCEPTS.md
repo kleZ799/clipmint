@@ -62,8 +62,9 @@ engineering is.
 > into 9:16: the webcam stacked over the gameplay for a stream, a crop that
 > follows the face for a vlog, or whoever is talking on a two-person podcast. Then each clip is edited the way a
 > person would: captions burned in word by word, quiet pauses cut, a zoom on
-> the line that matters, music ducked under the voice and a whoosh on the cut
-> if you want them, or the whole look copied from a Short you point it at.
+> the line that matters (or, on gameplay nobody talks over, toward wherever the
+> picture moves), the voices lifted over the game, music ducked under the voice
+> and a whoosh on the cut if you want them, or the whole look copied from a Short you point it at.
 > Each clip says why it ranked where it did.
 >
 > Everything runs locally except the LLM calls. It ships as a desktop app for
@@ -677,6 +678,31 @@ easier question.
 
 ---
 
+### Saliency from motion: where, not how much
+
+"Zoom in on the action" sounds like a detection problem, but there is no model
+for "action" across every game. What there is, is a cheap proxy every video
+codec already exploits: **frame differencing**. Subtract one frame from the
+last and what's left is what changed. The naive score, *total* change, is
+wrong in exactly the cases that matter. A camera pan or a cut changes every
+pixel, so it beats any fight. What separates action from those is
+**concentration**: the share of all change that sits in one small region.
+`action.py` scores each moment by the busiest 2×2 block of a 5×8 grid over the
+total, which is near 0.1 for change spread evenly and near 1 for a burst in
+one place.
+
+Two lessons came from testing it. First, **normalise against the right
+population**: strength was first measured against the clip's 90th percentile
+of change, and one flash, a hundred times bigger than anything else, made the
+real burst look like nothing. Measuring only against the *concentrated*
+moments fixed it. Second, **a prior beats a cleverer detector**: on first-person
+footage the most concentrated motion is the player's own hands and gun, which
+never leave the bottom of the frame. Masking that band, and the HUD at the top,
+and pulling the aim toward the centre, where the crosshair sits, did more than
+any change to the scoring would have. It is still a proxy, and the app says
+so: the zooms are gentle (1.25×) and editable, because a confident wrong zoom
+is worse than none.
+
 ## 5a. AI/ML: audio signal processing and feature fusion
 
 **Files:** `shorts_generator/signals.py`, `chat.py`, `boundaries.py`
@@ -1008,6 +1034,27 @@ Before any of that, every track goes through **loudness normalisation**
 (`loudnorm`, EBU R128) to -16 LUFS. LUFS measures *perceived* loudness, weighted
 the way hearing is, rather than peak amplitude. Without it "medium" would mean
 a different thing for a quiet acoustic track and a brickwalled one.
+
+### Mid/side: separating by position when you can't by source
+
+A tester's players were too quiet under the game. The real fix is source
+separation, a neural model that splits a mix into voice and everything else,
+and it is heavy enough that it isn't shipped. What is cheap is the old
+mastering trick of **mid/side** processing. Any stereo pair can be rewritten
+as M = (L+R)/2, what both channels share, and S = (L-R)/2, where they differ.
+A microphone is mixed to the centre, so it lives almost entirely in M; game
+sound is mixed wide, so a lot of it lives in S. Turning S down lowers the game
+more than the voice, using nothing but a 2×2 matrix (`pan=stereo|c0=a*c0+b*c1|…`).
+
+It is a separation by *where* a sound sits, not *what* it is, so its limits are
+exactly that: anything the game puts in the centre (dialogue, a centred music
+bed) is treated as voice, and a mono recording has no S at all. That is why
+`voice_filter()` pairs it with two things that don't depend on stereo: a gentle
+EQ lift where speech is understood, and a gain that rides up only while the
+word timings say someone is talking. The gain is a per-frame expression with
+short linear ramps at each edge, which is the difference between a fader and a
+switch: a 7 dB step at a word boundary is a click, the same 7 dB over 150ms is
+not heard as a change at all.
 
 ### Sequence alignment for corrected text
 
