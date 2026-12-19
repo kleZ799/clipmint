@@ -4314,7 +4314,8 @@ function openPlayer(i) {
   $("pFrameBtn").classList.toggle("hidden", !canFrame(c));
   $("pTextBtn").classList.toggle("hidden", !canFrame(c));
   $("pReactBtn").classList.toggle("hidden", !canFrame(c));
-  $("player").classList.remove("text-on", "react-on");
+  $("pZoomBtn").classList.toggle("hidden", !canFrame(c));
+  $("player").classList.remove("text-on", "react-on", "zoom-on");
   renderSeo();
   setMuteIcon();
   vid.play().catch(() => {});
@@ -4353,7 +4354,7 @@ function editSummary(c) {
 
 function closePlayer() {
   body.classList.remove("player-on");
-  $("player").classList.remove("trim-on", "seo-on", "cap-on", "text-on", "react-on");
+  $("player").classList.remove("trim-on", "seo-on", "cap-on", "text-on", "react-on", "zoom-on");
   closeFrame();
   vid.pause();
   feedbackMaybeAsk();
@@ -4447,6 +4448,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "r") { toggleFrame(); }
   else if (k === "w") { toggleText(); }
   else if (k === "e") { toggleReaction(); }
+  else if (k === "z") { toggleZoom(); }
   else if (k === "b") { toggleSeo(); }
   else if (k === "f") { showClipFile(clips[cur]); }
   else if (e.key === "ArrowRight") { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 2); }
@@ -5045,7 +5047,7 @@ function toggleCaptions() {
   if (!canFixCaptions(c)) return;
   $("capText").value = joinWords((c.caption_words || []).length ? c.caption_words : c.heard_words);
   $("capFixMsg").innerHTML = "";
-  p.classList.remove("seo-on", "trim-on", "text-on", "react-on");
+  p.classList.remove("seo-on", "trim-on", "text-on", "react-on", "zoom-on");
   closeFrame();
   p.classList.add("cap-on");
 }
@@ -5106,7 +5108,7 @@ async function toggleFrame() {
   if (p.classList.contains("frame-on")) { closeFrame(); return; }
   const c = clips[cur];
   if (!canFrame(c)) return;
-  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on", "react-on");
+  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on", "react-on", "zoom-on");
   p.classList.add("frame-on");
   $("frMsg").innerHTML = "";
   $("frNote").textContent = "";
@@ -5471,7 +5473,7 @@ function toggleText() {
   $("txMsg").innerHTML = "";
   drawTextMode();
   loadLayers(c);
-  p.classList.remove("seo-on", "trim-on", "cap-on", "react-on");
+  p.classList.remove("seo-on", "trim-on", "cap-on", "react-on", "zoom-on");
   closeFrame();
   p.classList.add("text-on");
   $("txText").focus();
@@ -5517,6 +5519,159 @@ $("txApply").onclick = async () => {
     $("txApply").disabled = false;
   }
 };
+// ---------------------------------------------------------------- zooms
+//
+// Zooms placed by hand (issue #43): the automatic punch-ins follow speech,
+// so gameplay nobody talks over never got one. Times are the player's, like
+// the text boxes, and kept on the edited clip's own timeline on the server.
+
+let zmList = [];
+let zmAiming = -1;   // which zoom the next click on the video aims, or -1
+const ZM_LEVELS = [["1.25×", 1.25], ["1.5×", 1.5], ["2×", 2]];
+
+function zmWhere(z) {
+  const v = z.y < 0.34 ? "top" : z.y > 0.66 ? "bottom" : "middle";
+  const h = z.x < 0.34 ? "left" : z.x > 0.66 ? "right" : "";
+  if (v === "middle" && !h) return I18N.t("the centre");
+  return I18N.t(`the ${v}${h ? " " + h : ""}`);
+}
+
+function drawZooms() {
+  $("zmList").innerHTML = zmList.map((z, i) => `
+    <div class="tl${zmAiming === i ? " aiming" : ""}" data-i="${i}">
+      <div class="tl-row">
+        <select data-k="level">${ZM_LEVELS.map(([l, v]) =>
+          `<option value="${v}"${v === z.level ? " selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="btn ghost sm" data-aim="${i}">${esc(I18N.t(zmAiming === i ? "Click the video…" : "Aim"))}</button>
+        <button class="ibtn sm tl-del" data-del="${i}" title="${esc(I18N.t("Remove"))}"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="tl-row zm-at">${esc(I18N.t("Toward"))} ${esc(zmWhere(z))}</div>
+      <div class="tl-row tl-time">
+        <span>${esc(I18N.t("From"))}</span>
+        <input type="number" data-k="start" min="0" step="0.1" value="${z.start}">
+        <button class="linkish" data-now="start">${esc(I18N.t("Now"))}</button>
+        <span>${esc(I18N.t("Until"))}</span>
+        <input type="number" data-k="end" min="0" step="0.1" value="${z.end}">
+        <button class="linkish" data-now="end">${esc(I18N.t("Now"))}</button>
+      </div>
+    </div>`).join("");
+  drawAim();
+}
+
+function drawAim() {
+  const z = zmList[zmAiming >= 0 ? zmAiming : 0];
+  const show = $("player").classList.contains("zoom-on") && !!z;
+  $("pAim").classList.toggle("hidden", !show);
+  if (show) {
+    $("pAim").style.left = `${z.x * 100}%`;
+    $("pAim").style.top = `${z.y * 100}%`;
+  }
+  $("pTap").classList.toggle("aim-mode", zmAiming >= 0);
+}
+
+function toggleZoom() {
+  const p = $("player");
+  if (p.classList.contains("zoom-on")) { closeZoom(); return; }
+  const c = clips[cur];
+  if (!canFrame(c)) return;
+  const off = txOffset(c);
+  zmList = (c.zooms || []).map((z) => ({ ...z, start: txRound(z.start + off), end: txRound(z.end + off) }));
+  zmAiming = -1;
+  $("zmMsg").innerHTML = "";
+  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on", "react-on");
+  closeFrame();
+  p.classList.add("zoom-on");
+  drawZooms();
+}
+function closeZoom() {
+  $("player").classList.remove("zoom-on");
+  zmAiming = -1;
+  drawAim();
+}
+$("pZoomBtn").onclick = toggleZoom;
+$("zmClose").onclick = closeZoom;
+
+$("zmAdd").onclick = () => {
+  if (zmList.length >= 12) return;
+  const at = txRound(vid.currentTime || 0);
+  const end = txRound(Math.min(at + 2, vid.duration || at + 2));
+  zmList.push({ start: at, end: end > at + 0.4 ? end : txRound(at + 2), level: 1.5, x: 0.5, y: 0.5 });
+  zmAiming = zmList.length - 1;
+  drawZooms();
+};
+$("zmList").addEventListener("input", (e) => {
+  const row = e.target.closest(".tl");
+  const k = e.target.dataset.k;
+  if (!row || !k) return;
+  zmList[Number(row.dataset.i)][k] = Number(e.target.value) || 0;
+});
+$("zmList").addEventListener("click", (e) => {
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    zmList.splice(Number(del.dataset.del), 1);
+    zmAiming = -1;
+    drawZooms();
+    return;
+  }
+  const aim = e.target.closest("[data-aim]");
+  if (aim) {
+    const i = Number(aim.dataset.aim);
+    zmAiming = zmAiming === i ? -1 : i;
+    vid.pause();
+    drawZooms();
+    return;
+  }
+  const now = e.target.closest("[data-now]");
+  if (now) {
+    zmList[Number(now.closest(".tl").dataset.i)][now.dataset.now] = txRound(vid.currentTime || 0);
+    drawZooms();
+  }
+});
+// While aiming, a click on the video picks the point instead of playing.
+$("pTap").addEventListener("click", (e) => {
+  if (zmAiming < 0 || !$("player").classList.contains("zoom-on")) return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+  const r = vid.getBoundingClientRect();
+  const z = zmList[zmAiming];
+  z.x = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 1000) / 1000;
+  z.y = Math.round(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) * 1000) / 1000;
+  zmAiming = -1;
+  drawZooms();
+}, true);
+$("zmClear").onclick = () => { zmList = []; zmAiming = -1; drawZooms(); };
+$("zmApply").onclick = async () => {
+  const c = clips[cur];
+  if (!canFrame(c)) return;
+  const off = txOffset(c);
+  const bad = zmList.find((z) => !(Number(z.end) - Number(z.start) >= 0.4));
+  if (bad) {
+    $("zmMsg").innerHTML = `<div class="err">${esc(I18N.t("Each zoom needs to last at least half a second."))}</div>`;
+    return;
+  }
+  $("zmApply").disabled = true;
+  busy(true, I18N.t("Zooming in…"));
+  $("zmMsg").innerHTML = "";
+  vid.pause();
+  try {
+    const body = zmList.map((z) => ({ ...z, start: Math.max(0, txRound(z.start - off)),
+                                      end: Math.max(0, txRound(z.end - off)) }));
+    const updated = await api(frameUrl(c, "zooms"), json("PUT", { zooms: body }));
+    patchClip(cur, updated);
+    vid.src = `${updated.url}?v=${Date.now()}`;
+    $("pDownload").href = updated.url;
+    $("pDownload").setAttribute("download", updated.file);
+    vid.play().catch(() => {});
+    toast(I18N.t(body.length ? "Zooms in." : "Zooms taken off."));
+    closeZoom();
+  } catch (e) {
+    $("zmMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally {
+    busy(false);
+    $("zmApply").disabled = false;
+  }
+};
+
 // ---------------------------------------------------------------- reaction
 //
 // One image or sound from the creator's own library on the clip's big
@@ -5559,7 +5714,7 @@ async function toggleReaction() {
   if (!canFrame(c)) return;
   rxPick = null;
   $("rxMsg").innerHTML = "";
-  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on");
+  p.classList.remove("seo-on", "trim-on", "cap-on", "text-on", "zoom-on");
   closeFrame();
   p.classList.add("react-on");
   drawReaction();

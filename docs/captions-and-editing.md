@@ -166,6 +166,16 @@ once every eight seconds or so. On the webcam layout the zoom aims at your
 face. On a face-following clip, jump cuts also alternate between two framings,
 so a cut reads as a new angle rather than a stumble.
 
+**Zooms you place yourself.** Punch-ins follow what is said, so gameplay
+nobody talks over never gets one. Press **Zoom** in the player (or **Z**),
+then **Add a zoom here**: a zoom from the second the player is on, two seconds
+long. Choose **1.25×**, **1.5×** or **2×**, set *From* and *Until* (**Now**
+takes the player's second), press **Aim** and click the video where it should
+zoom toward. **Zoom in again** renders the clip with it: the zoom eases in,
+holds, and eases back out. Up to twelve a clip. A zoom placed by hand replaces
+any automatic punch-in at the same time, and your captions and text stay
+sharp on top of it.
+
 ---
 
 ## 3. Emoji, B-roll and your logo

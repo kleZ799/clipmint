@@ -2304,6 +2304,7 @@ async def _rerender(job, clip: dict, highlight: dict, mute: bool, what: str):
     highlight.setdefault("overlay_text", clip.get("overlay_text"))
     highlight.setdefault("overlay_mode", clip.get("overlay_mode"))
     highlight.setdefault("text_layers", clip.get("text_layers"))
+    highlight.setdefault("zooms", clip.get("zooms"))
     highlight.setdefault("music_track", clip.get("music_track"))
     highlight.setdefault("reaction", clip.get("reaction"))
     # The hook line comes from the clip's packaging, so a clip re-rendered
@@ -2835,6 +2836,54 @@ async def set_reaction(job_id: str, filename: str, req: ReactionRequest) -> dict
         "edit": result.get("edit"),
         "music_track": result.get("music_track"),
         "reaction": name,
+        "framing": framing.summary(result.get("layout")),
+        "edited": True,
+    })
+    return updated or {}
+
+
+class ZoomRequest(BaseModel):
+    # Zooms placed by hand (autoedit.normalise_zooms); [] takes them all off.
+    zooms: list = []
+
+
+@app.put("/api/jobs/{job_id}/clips/{filename}/zooms")
+async def set_zooms(job_id: str, filename: str, req: ZoomRequest) -> dict:
+    """Zoom in where the creator says, toward the point they picked (#43).
+
+    The automatic punch-ins follow speech, so on gameplay nobody talks over
+    they never come. Rendered again from the same span with everything else
+    kept; a zoom placed here replaces any automatic one at the same time.
+    """
+    from shorts_generator.autoedit import normalise_zooms
+
+    job, clip = _editable_clip(job_id, filename)
+    zooms = normalise_zooms(req.zooms)
+    highlight = {
+        "title": clip.get("title") or "Clip",
+        "start_time": float(clip["start_time"]),
+        "end_time": float(clip["end_time"]),
+        "score": clip.get("score"),
+        "zooms": zooms,
+    }
+    for key in ("heard_words", "caption_words", "hook_sentence", "virality_reason"):
+        if clip.get(key):
+            highlight[key] = clip[key]
+    if clip.get("hook_peak") is not None:
+        highlight["hook_peak"] = clip["hook_peak"]
+
+    result, new_name = await _rerender(job, clip, highlight, bool(clip.get("muted")),
+                                       "zoom")
+    updated = STORE.replace_clip(job, clip["file"], {
+        "file": new_name,
+        "url": f"/api/jobs/{job.id}/clips/{new_name}",
+        "duration": clip_length({**result, "start_time": clip["start_time"],
+                                 "end_time": clip["end_time"]}),
+        "hook_replay_seconds": result.get("hook_replay_seconds"),
+        "edit": result.get("edit"),
+        "music_track": result.get("music_track"),
+        "reaction": result.get("reaction"),
+        "zooms": zooms,
         "framing": framing.summary(result.get("layout")),
         "edited": True,
     })

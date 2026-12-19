@@ -1211,7 +1211,7 @@ class JobStore:
         keys = ("title", "start_time", "end_time", "score", "hook_sentence", "first_line",
                 "virality_reason", "hook_peak", "seo", "scene", "frame", "caption_y",
                 "cam_mark", "heard_words", "caption_words", "overlay_text", "overlay_mode",
-                "music_track", "reaction", "text_layers")
+                "music_track", "reaction", "text_layers", "zooms")
         sink = _JobStdout(self, job)
         with contextlib.redirect_stdout(sink):
             shorts = self._render(job, job.source_path,

@@ -832,6 +832,11 @@ off. Captions, frame and trim are kept. The same panel adds text of your own:
 your Twitch name along the bottom or a meme line, each box with its own place,
 size, font, colour and timing, on one clip or every clip in the run.
 
+**Zoom in where it matters.** Press **Zoom** (or **Z**), add a zoom at the
+second you're on, pick 1.25×, 1.5× or 2×, press **Aim** and click the video
+where it should zoom toward. It eases in and out, and it works on gameplay
+nobody is talking over, where the automatic punch-ins never fire.
+
 **Framed wrong? Move it.** Press **Frame** (or **R**) and the whole source
 picture opens with the part the Short shows marked on it. Drag the box to
 where it should be, and a slider under it moves the captions up or down, with a

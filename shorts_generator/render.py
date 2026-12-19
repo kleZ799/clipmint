@@ -135,7 +135,8 @@ def _edit(results: List[Dict], spec: LayoutSpec, language: Optional[str],
 
     opts = options_from_spec(spec, kind)
     if not opts.anything and not any(r.get("overlay_text") or r.get("reaction")
-                                     or r.get("text_layers") for r in results):
+                                     or r.get("text_layers") or r.get("zooms")
+                                     for r in results):
         return
     polish(results, opts, language=language, llm_fn=llm_fn)
 

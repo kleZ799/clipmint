@@ -264,6 +264,9 @@ class Plan:
     effects: List[Tuple[float, str]] = field(default_factory=list)
     # Text boxes of the creator's own (captions.normalise_layers).
     text_layers: List[Dict] = field(default_factory=list)
+    # Zooms placed by hand (normalise_zooms), and the clip's frame rate.
+    manual_zooms: List[Dict] = field(default_factory=list)
+    fps: float = 30.0
 
     def caption_height(self, opts: "Options") -> float:
         """Where the middle of the caption goes, as a fraction of the height."""
@@ -288,7 +291,7 @@ class Plan:
 def _probe(path: str) -> Tuple[float, int, int, bool]:
     out = proc.run_checked(
         ["ffprobe", "-v", "error", "-show_entries",
-         "format=duration:stream=codec_type,width,height", "-of", "json", path],
+         "format=duration:stream=codec_type,width,height,avg_frame_rate", "-of", "json", path],
         what="ffprobe (clip for editing)", capture_stdout=True,
     ).stdout
     import json
@@ -299,9 +302,24 @@ def _probe(path: str) -> Tuple[float, int, int, bool]:
     for s in data.get("streams") or []:
         if s.get("codec_type") == "video" and not width:
             width, height = int(s.get("width") or 0), int(s.get("height") or 0)
+            _FPS[path] = _rate(s.get("avg_frame_rate"))
         elif s.get("codec_type") == "audio":
             has_audio = True
     return duration, width, height, has_audio
+
+
+# Frame rate by clip path, kept by _probe for the zooms that need it, so the
+# probe's return shape stays what its callers expect.
+_FPS: Dict[str, float] = {}
+
+
+def _rate(value) -> float:
+    try:
+        a, _, b = str(value or "").partition("/")
+        fps = float(a) / float(b or 1)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return 30.0
+    return fps if 5 <= fps <= 240 else 30.0
 
 
 def _norm(word: str) -> str:
@@ -458,6 +476,70 @@ def remap_words(words: List[Dict], keeps: List[Span]) -> List[Dict]:
             continue                  # it was cut
         out.append({**w, "start": round(s, 3), "end": round(e, 3)})
     return out
+
+
+# --- zooms placed by hand -----------------------------------------------------
+#
+# The automatic punch-ins follow what is said, which on gameplay with nobody
+# talking is nothing (issue #43). These are the creator's own: a window of
+# seconds, how far in, and the point to zoom toward, eased in and out.
+
+ZOOM_LEVELS = (1.25, 1.5, 2.0)
+ZOOMS_MAX = 12
+_ZOOM_EASE = 0.3
+
+
+def normalise_zooms(zooms) -> List[Dict]:
+    """The hand-placed zooms worth doing, cleaned up and in order.
+
+    `start` and `end` are seconds on the clip's edited timeline, `level` one of
+    ZOOM_LEVELS, and `x`, `y` the point zoomed toward as fractions of the frame.
+    Overlapping windows keep the earlier one.
+    """
+    out: List[Dict] = []
+    if not isinstance(zooms, list):
+        return out
+
+    def num(v, low, high, default):
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            return default
+        return default if f != f else max(low, min(high, f))
+
+    for raw in zooms:
+        if not isinstance(raw, dict):
+            continue
+        start = num(raw.get("start"), 0.0, 36000.0, -1.0)
+        end = num(raw.get("end"), 0.0, 36000.0, -1.0)
+        if start < 0 or end - start < 0.4:
+            continue
+        level = num(raw.get("level"), 1.0, 3.0, 1.5)
+        level = min(ZOOM_LEVELS, key=lambda z: abs(z - level))
+        out.append({"start": round(start, 2), "end": round(end, 2), "level": level,
+                    "x": round(num(raw.get("x"), 0.0, 1.0, 0.5), 4),
+                    "y": round(num(raw.get("y"), 0.0, 1.0, 0.5), 4)})
+    out.sort(key=lambda z: z["start"])
+    kept: List[Dict] = []
+    for z in out:
+        if kept and z["start"] < kept[-1]["end"]:
+            continue
+        kept.append(z)
+    return kept[:ZOOMS_MAX]
+
+
+def _zoom_chain(z: Dict, W: int, H: int, fps: float) -> str:
+    """A zoompan over one window, its timestamps put back where it sits."""
+    a, b = z["start"], z["end"]
+    frames = max(2, int(round((b - a) * fps)))
+    ramp = max(1, int(round(min(_ZOOM_EASE, (b - a) / 3) * fps)))
+    p = f"min(min(on/{ramp},({frames - 1}-on)/{ramp}),1)"
+    ease = f"({p})*({p})*(3-2*({p}))"
+    zoom = f"1+{z['level'] - 1:.3f}*{ease}"
+    return (f"trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS,"
+            f"zoompan=z='{zoom}':x='(iw-iw/zoom)*{z['x']:.4f}':"
+            f"y='(ih-ih/zoom)*{z['y']:.4f}':d=1:s={W}x{H}:fps={fps:.3f},"
+            f"setsar=1,setpts=PTS+{a:.3f}/TB")
 
 
 # --- punch-ins ----------------------------------------------------------------
@@ -646,8 +728,15 @@ def analyse(path: str, highlight: Dict, opts: Options,
     _apply_overlay(plan, highlight, opts)
     plan.text_layers = captions.normalise_layers(highlight.get("text_layers"))
     new_duration = plan.new_duration
+    plan.fps = _FPS.get(path, 30.0)
+    plan.manual_zooms = [dict(z, end=min(z["end"], new_duration))
+                         for z in normalise_zooms(highlight.get("zooms"))
+                         if z["start"] < new_duration - 0.4]
     if opts.punch_ins and plan.words:
         plan.zooms = plan_punch_ins(plan.words, new_duration, plan.keeps, opts.layout)
+        # A zoom placed by hand wins over an automatic one at the same time.
+        plan.zooms = [(a, b, z) for a, b, z in plan.zooms
+                      if not any(a < m["end"] and b > m["start"] for m in plan.manual_zooms)]
     if opts.emoji and plan.words:
         plan.emoji = plan_emoji(plan.words, new_duration)
     if opts.music:
@@ -790,6 +879,14 @@ def build_filter(plan: Plan, opts: Options, ass_name: Optional[str],
         zoomed = label()
         chains.append(f"[{zoom}]scale={zw}:{zh},crop={W}:{H}:{x}:{y}[{zoomed}]")
         chains.append(f"[{base}][{zoomed}]overlay=0:0:enable='{_between(levels[z])}'[{out}]")
+        cur = out
+
+    for z in plan.manual_zooms:
+        base, src, zoomed, out = label(), label(), label(), label()
+        chains.append(f"[{cur}]split=2[{base}][{src}]")
+        chains.append(f"[{src}]{_zoom_chain(z, W, H, plan.fps)}[{zoomed}]")
+        chains.append(f"[{base}][{zoomed}]overlay=0:0:eof_action=pass:"
+                      f"enable='between(t,{z['start']:.3f},{z['end']:.3f})'[{out}]")
         cur = out
 
     idx = first_extra_input
@@ -1029,6 +1126,7 @@ def render(plan: Plan, opts: Options) -> Dict:
         "cuts": max(0, len(plan.keeps) - 1) if plan.cut else 0,
         "removed_seconds": round(removed, 2),
         "punch_ins": sum(1 for _, _, z in plan.zooms if z == _PUNCH_ZOOM),
+        "zooms": len(plan.manual_zooms),
         "emoji": [name for _, _, name in plan.emoji],
         "broll": [b["query"] for b in plan.broll],
         "keeps": [[a, b] for a, b in plan.keeps] if plan.cut else None,
@@ -1050,7 +1148,8 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
     keeps its plain render and says why in the log.
     """
     if not opts.anything and not any(r.get("overlay_text") or r.get("reaction")
-                                     or r.get("text_layers") for r in results):
+                                     or r.get("text_layers") or r.get("zooms")
+                                     for r in results):
         return
     from . import words as words_mod
 
@@ -1112,6 +1211,8 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
             r["music_track"] = info["music"]
         if info.get("sounds"):
             bits.append("sounds " + " ".join(info["sounds"]))
+        if info.get("zooms"):
+            bits.append(f"{info['zooms']} zoom(s) placed by hand")
         if info.get("voice_boost") not in (None, "off"):
             bits.append(f"voice lifted ({info['voice_boost']})")
         if info.get("text_layers"):

@@ -940,6 +940,7 @@ addEventListener("load", function () {
         <video id="pVideo" playsinline preload="metadata"></video>
         <div class="pv-tap" id="pTap"><span class="pv-bigplay"><svg><use href="#i-play"/></svg></span></div>
         <div class="pv-capguide hidden" id="pCapGuide"><span>Captions</span></div>
+        <div class="pv-aim hidden" id="pAim"></div>
         <div class="pv-busy hidden" id="pBusy"><span class="spin lg"></span><span id="pBusyText">Re-cutting&hellip;</span></div>
         <div class="pv-foot">
           <div class="pv-title" id="pTitle"></div>
@@ -956,6 +957,7 @@ addEventListener("load", function () {
         <button class="rbtn hidden" id="pCapBtn" title="Fix the captions (C)"><svg><use href="#i-captions"/></svg><span>Captions</span></button>
         <button class="rbtn hidden" id="pFrameBtn" title="Move the frame or the captions (R)"><svg><use href="#i-frame"/></svg><span>Frame</span></button>
         <button class="rbtn hidden" id="pTextBtn" title="Change the words on screen (W)"><svg><use href="#i-captions"/></svg><span>Text</span></button>
+        <button class="rbtn hidden" id="pZoomBtn" title="Zoom in on a moment (Z)"><svg><use href="#i-search"/></svg><span>Zoom</span></button>
         <button class="rbtn hidden" id="pReactBtn" title="Reaction from your library (E)"><svg><use href="#i-react"/></svg><span>React</span></button>
         <button class="rbtn" id="pSeoBtn" title="Title, description and tags (B)"><svg><use href="#i-spark"/></svg><span>Boost</span></button>
         <button class="rbtn" id="pSave" title="Save to your folder"><svg><use href="#i-save"/></svg><span>Save</span></button>
@@ -1029,6 +1031,23 @@ addEventListener("load", function () {
         <button class="btn primary" id="txApply">Burn in again</button>
       </div>
       <div id="txMsg"></div>
+    </div>
+
+    <!-- zoom panel: zooms placed by hand (issue #43) -->
+    <div class="trim zoomfix" id="zoomfix">
+      <div class="t-head">
+        <h3><svg><use href="#i-search"/></svg>Zoom in</h3>
+        <button class="ibtn sm" id="zmClose"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <p class="hint">Zoom in on the moments that matter. Choose how far and when, then press Aim and click the video where it should zoom toward.</p>
+      <div id="zmList"></div>
+      <button class="btn ghost sm" id="zmAdd"><svg><use href="#i-plus"/></svg>Add a zoom here</button>
+      <div class="t-actions">
+        <button class="btn ghost" id="zmClear">Remove all</button>
+        <button class="btn primary" id="zmApply">Zoom in again</button>
+      </div>
+      <p class="hint">A zoom placed here replaces any automatic punch-in at the same time. Captions, text, frame and trim are kept.</p>
+      <div id="zmMsg"></div>
     </div>
 
     <!-- reaction panel: one file from the creator's library, or none -->
