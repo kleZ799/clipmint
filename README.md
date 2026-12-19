@@ -38,12 +38,12 @@ and I'll fix it. Windows is the tested build.
 
 [![Download for Linux](https://img.shields.io/badge/⬇_Download_for_Linux-x86--64-3b82f6?style=for-the-badge)](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64)
 
-**The Linux build has not been tested on a real Linux desktop.** It is built
+**I haven't tested the Linux build on a real Linux desktop.** It is built
 and run under WSL here, and every published build is started by the release
 workflow and asked for its interface before the release exists — so it does
-start, it does serve, and its ffmpeg does work. Nobody has yet sat at a
-desktop distribution and made clips with it.
-[Tell me what happens](https://github.com/kleZ799/clipmint/issues/new) and I'll fix it. It opens in your
+start, it does serve, and its ffmpeg does work. A tester runs it on
+CachyOS and found that buttons which open a website did nothing, which v1.39.1
+fixes. [Tell me what happens](https://github.com/kleZ799/clipmint/issues/new) and I'll fix it. It opens in your
 browser rather than in a window of its own.
 
 <!-- These read GitHub live, so a new release renames them on its own and
@@ -988,8 +988,9 @@ browser instead of a window of its own, and it needs glibc 2.35 or newer.
 <details>
 <summary><b>Using it on Linux — the whole thing, step by step</b></summary>
 
-**Nobody has run this on a desktop distribution yet.** It is built and
-exercised under WSL, and the release workflow starts every published build
+**I haven't run this on a desktop distribution myself.** A tester has. The
+first report, from CachyOS, was that buttons which open a website did nothing.
+That's fixed since v1.39.1. It is built and exercised under WSL, and the release workflow starts every published build
 and fetches the interface out of it — which proves it unpacks, imports,
 binds a port and serves. It does not prove a full render works on Fedora, or
 that your file manager opens where it should. If something is wrong, that is
@@ -1053,6 +1054,10 @@ place — the same as Windows. The download above is the only one you do by hand
   runtime, which is the whole reason it gets the GPU and this does not.
 - **Files live in Linux places** — `~/Videos/ClipMint` for output,
   `~/.config/ClipMint` for settings, instead of `Videos` and `%APPDATA%`.
+- **Links, folders and notifications use your desktop's own setup** (since
+  v1.39.1). The build points the library path at its own copies, and the
+  programs it started inherited that, so Firefox, notify-send and the rest
+  could fail to start without a word. They get your system's environment now.
 - **Finished-run notifications need `notify-send`.** Most desktops have it
   already, as part of `libnotify-bin`; KDE's `kdialog` is used instead when
   that is what is installed. With neither, the app says so in its log and

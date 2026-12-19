@@ -2765,8 +2765,10 @@ function promptChanged() {
 
 async function refreshPreview(useModel = true, tries = 0) {
   const seq = promptSeq;
+  const ask = ++previewSeq;
   const d = await api("/api/layout/preview", json("POST", {…, use_llm: useModel}));
   if (seq !== promptSeq || (!useModel && modelSeq === seq)) return;  // stale
+  if (ask !== previewSeq) return;                // a newer request went out
   drawPreview(d.spec, d.summary, d.notes, d.warning);
   if (d.reading) setTimeout(() => refreshPreview(true, tries + 1), 4000);
   else drawReply(d.reply);
@@ -2779,7 +2781,12 @@ Four things to notice:
   while typing; the model's at 1.3s idle reads the whole message and answers
   in the reply bubble under the box. `promptSeq` drops any answer to a prompt
   that has since changed, and a late keyword answer never overwrites the
-  model's.
+  model's. `previewSeq` drops any answer that isn't the newest request's,
+  whatever the prompt. The caption chips, the swatches and the boxes each ask
+  again without touching the prompt, and while the model is reading, an
+  answer can take up to 15 seconds. Before v1.39.1 an answer to an older
+  click could land after a newer one and draw the older choice back. The
+  captions section looked frozen.
 - **Debounced**, so typing doesn't fire a request per keystroke.
 - **The parse happens server-side** — `POST /api/layout/preview` runs the *same*
   `parse_layout_prompt()` the real job will run. There is no duplicated parsing
@@ -3657,6 +3664,18 @@ dynamic linker reads `LD_LIBRARY_PATH` once, at exec. Windows can call
 `add_dll_directory` from inside the already-running process, which is exactly
 what `transcriber.py` does; Linux has no equivalent, so bundling them would add
 two gigabytes CTranslate2 could never load.
+
+**Programs it starts get the host's environment, not the build's.** The
+bootloader points `LD_LIBRARY_PATH` at the unpacked libraries so the app can
+load its own copies. Every child process inherits that. So xdg-open started
+Firefox against ClipMint's libraries, and Firefox died before it opened a
+window, while `webbrowser.open` still reported success. Every link button did
+nothing (#42). PyInstaller saves the earlier value as `LD_LIBRARY_PATH_ORIG`.
+`webapp/opener.py`'s `host_env()` puts that back, or removes the variable if
+there was none, for everything outside the bundle the app starts: the browser
+and the file manager through xdg-open, `notify-send`, `kdialog`, `zenity` and
+`systemctl poweroff`. The bundled ffmpeg keeps the build's environment, since
+those libraries are the ones it was packed with.
 
 **libGL is the one thing not in the box.** OpenCV links against
 `libGL.so.1`, and PyInstaller deliberately does not bundle graphics libraries —

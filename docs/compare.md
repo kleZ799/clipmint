@@ -73,8 +73,8 @@ nothing.
   you press post yourself.
 - No split view for two people side by side; it follows whoever is talking
   instead.
-- The Mac build has never been run on a real Mac, and the Linux build hasn't
-  been tried on a real desktop. Windows is the tested build.
+- The Mac build has never been run on a real Mac, and the Linux build is only
+  tested by users on their own desktops. Windows is the tested build.
 - It needs a reasonably modern PC. A long video takes a while on a CPU; an
   NVIDIA GPU makes transcription much faster.
 

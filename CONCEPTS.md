@@ -1162,6 +1162,15 @@ has two parts. **Deduplicate in-flight work:** a second request for the same
 prompt awaits the future already running. **Isolate slow work:** model reads
 get their own small pool, so they can't starve anything else.
 
+**Responses can arrive out of order.** Two requests sent a second apart can
+come back in either order, because the first may wait on a model read the
+second finds cached. The page used to draw whichever answer came back last.
+In v1.39.1 a late answer to an older caption click put that older choice back
+on screen. The fix is a **request sequence number**: every preview request
+takes the next number, and an answer is drawn only if its number is still the
+newest. That's the same idea as the version counter below, applied on the
+client side.
+
 ### Progress without shared-memory bugs
 
 The worker thread mutates job state under a `threading.Lock`, and every mutation
@@ -1744,6 +1753,15 @@ CUDA, onefile does not, behind an explicit `--cuda/--no-cuda` flag.
 
 **`sys._MEIPASS`** is how frozen code finds its bundled data, since paths
 relative to `__file__` no longer mean anything.
+
+**A child process inherits its parent's environment.** On Linux the
+PyInstaller bootloader sets `LD_LIBRARY_PATH` to the bundle so the frozen app
+loads its own libraries, and every program the app starts inherits that too.
+Firefox, launched by xdg-open, then loaded ClipMint's copies of libraries it
+was never built against, and died without a window. Restoring
+`LD_LIBRARY_PATH_ORIG` for outside programs (`webapp/opener.py`) is the fix.
+The general idea: what a process sets up for itself has to be undone for the
+programs it hands work to.
 
 ### Single-instance locking
 
