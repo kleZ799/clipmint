@@ -209,6 +209,19 @@
     c.style.setProperty("--my", e.clientY - r.top + "px");
   }, { passive: true });
 
+  /* ---- the YouTube player replaces its poster only when play is pressed ---- */
+  $$(".yt-facade").forEach((b) => b.addEventListener("click", () => {
+    if (b.classList.contains("on")) return;
+    const f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0";
+    f.title = b.getAttribute("aria-label").replace(/^Play the video: /, "");
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    b.replaceChildren(f);
+    b.classList.add("on");
+    b.removeAttribute("aria-label");
+  }));
+
   /* ---- one FAQ answer open at a time ---- */
   $$(".faq details").forEach((d) => d.addEventListener("toggle", () => {
     if (d.open) $$(".faq details").forEach((o) => { if (o !== d) o.open = false; });

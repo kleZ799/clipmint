@@ -470,6 +470,20 @@ footer { padding: 50px 0 120px; border-top: 1px solid var(--line); margin-top: 1
 .dock span { font-size: 14px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
 .dock img { border-radius: 6px; flex: none; }
 
+/* ---------- watch: a local poster until play is pressed, then the YouTube player ---------- */
+#watch { padding-top: 70px; }
+.yt-facade { position: relative; display: block; width: 100%; max-width: 980px; margin: 0 auto; padding: 0; aspect-ratio: 16 / 9;
+  border: 1px solid var(--line-2); border-radius: var(--radius); overflow: hidden; background: #000; cursor: pointer;
+  box-shadow: 0 40px 120px -40px var(--red-glow), 0 30px 80px -30px rgba(0, 0, 0, .9); }
+.yt-facade img, .yt-facade iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.yt-play { position: absolute; left: 50%; top: 50%; width: 92px; height: 64px; margin: -32px 0 0 -46px; display: grid; place-items: center;
+  border-radius: 18px; background: var(--red); color: #fff; box-shadow: 0 10px 40px -6px var(--red-glow); transition: transform .3s var(--ease); }
+.yt-play svg { width: 34px; height: 34px; }
+.yt-facade:hover .yt-play, .yt-facade:focus-visible .yt-play { transform: scale(1.08); }
+.yt-facade.on { cursor: default; }
+.yt-note { margin-top: 16px; text-align: center; font-size: 14px; color: var(--text-3); }
+.yt-note a { color: var(--text-2); }
+
 /* ---------- scroll reveals (only when the script runs) ---------- */
 .js .rv { opacity: 0; transform: translateY(36px); transition: opacity 1s var(--ease), transform 1.1s var(--ease); transition-delay: var(--d, 0s); }
 .js .rv.in { opacity: 1; transform: none; }

@@ -204,6 +204,8 @@ def main() -> None:
             im.save(OUT / out, "WEBP", quality=82, method=6)
     for name in ("avatar.jpg", "hero-short.jpg"):
         shutil.copy2(SITE / name, OUT / name)
+    # The poster for the YouTube video on the home page, so nothing loads from YouTube until play.
+    shutil.copy2(ROOT / "assets" / "showcase" / "promo-thumb.jpg", OUT / "promo-thumb.jpg")
     shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase.mp4", OUT / "showcase.mp4")
     shutil.copy2(ROOT / "assets" / "showcase" / "clipmint-showcase-poster.jpg", OUT / "showcase.jpg")
     # The hero slider's animated feature demos, a 7-second loop and its poster each.

@@ -276,6 +276,12 @@ policy is at [goatcounter.com/help/privacy](https://www.goatcounter.com/help/pri
 
 The app has nothing to do with this counter and sends it nothing.
 
+The home page has a one-minute video about ClipMint, hosted on YouTube. Until
+you press play it is only a picture served by clipmint.dev itself, so nothing
+is loaded from YouTube or Google. When you press play, YouTube's player loads
+from youtube-nocookie.com, and from then on Google's
+[privacy policy](https://policies.google.com/privacy) applies to it.
+
 ## Children
 
 ClipMint is not directed at children under 13. When you upload, the app asks
