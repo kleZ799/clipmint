@@ -1,11 +1,12 @@
 # ClipMint privacy policy
 
-_Last updated: 5 December 2026 (v1.35.0)_
+_Last updated: 19 December 2026_
 
 ClipMint is a free, open-source desktop app that turns long videos into Shorts.
 It is made by Parth Bhadana. This policy covers the ClipMint app for Windows,
-macOS and Linux, and the source code at
-[github.com/kleZ799/clipmint](https://github.com/kleZ799/clipmint).
+macOS and Linux, the source code at
+[github.com/kleZ799/clipmint](https://github.com/kleZ799/clipmint), and the
+website at [clipmint.dev](https://clipmint.dev/).
 
 The short version: **ClipMint has no servers and no accounts.** Everything it
 stores stays on your own computer. The developer never receives your videos,
@@ -262,6 +263,18 @@ ClipMint does not sell or rent anything to anyone.
 
 Videos you uploaded stay on YouTube until you delete them in YouTube Studio,
 because they are yours.
+
+## The website
+
+The website, [clipmint.dev](https://clipmint.dev/), counts its visitors with
+[GoatCounter](https://www.goatcounter.com/). It sets no cookies and doesn't
+follow you to other sites. For each page view it records totals per hour or
+day: which page, the site that linked to it, your browser, your screen width
+and your country, worked out from your IP address. The IP address itself is
+not kept, and the totals can't be tied back to one person. GoatCounter's own
+policy is at [goatcounter.com/help/privacy](https://www.goatcounter.com/help/privacy).
+
+The app has nothing to do with this counter and sends it nothing.
 
 ## Children
 

@@ -83,6 +83,8 @@ PAGE = """<!doctype html>
     <span class="copy">© Parth Bhadana · MIT licence</span>
   </div>
 </footer>
+<!-- Visitor counts: GoatCounter, no cookies, counts only. See privacy.html. -->
+<script data-goatcounter="https://clipmint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
 """
