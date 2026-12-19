@@ -214,8 +214,25 @@
   }, { passive: true });
 
   /* ---- the YouTube player replaces its poster only when play is pressed ---- */
+  // Pressing play asks once: subscribe (YouTube's own prompt opens in a new
+  // tab) and the video starts here, or just play. Either way it plays.
   $$(".yt-facade").forEach((b) => b.addEventListener("click", () => {
-    if (b.classList.contains("on")) return;
+    if (b.classList.contains("on") || b.parentNode.querySelector(".yt-ask")) return;
+    const ask = document.createElement("div");
+    ask.className = "yt-ask";
+    ask.setAttribute("role", "dialog");
+    ask.setAttribute("aria-label", "Subscribe before the video");
+    ask.innerHTML = '<p><b>Subscribe first?</b><span>Builds, streams and what ClipMint does next. It\'s free.</span></p>' +
+      '<a class="yt-sub" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-yt"/></svg>Subscribe and play</a>' +
+      '<button type="button" class="yt-skip">Just play</button>';
+    ask.querySelector("a").href = b.dataset.sub;
+    const go = () => { ask.remove(); playVideo(b); };
+    ask.querySelector("a").addEventListener("click", go);
+    ask.querySelector(".yt-skip").addEventListener("click", go);
+    b.parentNode.appendChild(ask);
+    ask.querySelector("a").focus();
+  }));
+  function playVideo(b) {
     const f = document.createElement("iframe");
     f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0";
     f.title = b.getAttribute("aria-label").replace(/^Play the video: /, "");
@@ -224,7 +241,7 @@
     b.replaceChildren(f);
     b.classList.add("on");
     b.removeAttribute("aria-label");
-  }));
+  }
 
   /* ---- one FAQ answer open at a time ---- */
   $$(".faq details").forEach((d) => d.addEventListener("toggle", () => {
