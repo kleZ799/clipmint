@@ -5340,6 +5340,104 @@ $("pFrameBtn").onclick = toggleFrame;
 
 let textMode = "hook";
 
+// Text boxes of the creator's own (issue #43). Times in the panel are the
+// player's, which count the cold open; the server keeps them on the edited
+// clip's own timeline, which starts after it.
+let txLayers = [];
+const TX_Y = [["Top", 0.08], ["High", 0.27], ["Middle", 0.5], ["Low", 0.73], ["Bottom", 0.92]];
+const TX_X = [["Left", 0.06], ["Centre", 0.5], ["Right", 0.94]];
+const TX_SIZE = [["Small", "s"], ["Medium", "m"], ["Large", "l"], ["Huge", "xl"]];
+
+function txOffset(c) { return Number((c && c.hook_replay_seconds) || 0); }
+function txNearest(list, v) {
+  let best = list[0];
+  for (const it of list) if (Math.abs(it[1] - v) < Math.abs(best[1] - v)) best = it;
+  return best[1];
+}
+function txRound(v) { return Math.round(v * 10) / 10; }
+
+function drawLayers() {
+  const fonts = Object.values(captionFonts);
+  const opt = (list, v) => list.map(([label, val]) =>
+    `<option value="${val}"${val === v ? " selected" : ""}>${esc(I18N.t(label))}</option>`).join("");
+  $("txLayers").innerHTML = txLayers.map((l, i) => `
+    <div class="tl" data-i="${i}">
+      <div class="tl-top">
+        <input type="text" class="tl-text" data-k="text" maxlength="90" value="${esc(l.text)}" placeholder="${esc(I18N.t("What it says"))}">
+        <button class="ibtn sm tl-del" data-del="${i}" title="${esc(I18N.t("Remove"))}"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="tl-row">
+        <select data-k="y">${opt(TX_Y, txNearest(TX_Y, l.y))}</select>
+        <select data-k="x">${opt(TX_X, txNearest(TX_X, l.x))}</select>
+        <select data-k="size">${opt(TX_SIZE, l.size)}</select>
+      </div>
+      <div class="tl-row">
+        <select data-k="font">${fonts.map((f) =>
+          `<option value="${f.value}"${f.value === l.font ? " selected" : ""}>${esc(f.label)}</option>`).join("")}</select>
+        <input type="color" data-k="color" value="#${l.color}" title="${esc(I18N.t("Colour"))}">
+      </div>
+      <div class="tl-row tl-time">
+        <span>${esc(I18N.t("From"))}</span>
+        <input type="number" data-k="start" min="0" step="0.1" value="${l.start}">
+        <button class="linkish" data-now="start">${esc(I18N.t("Now"))}</button>
+        <span>${esc(I18N.t("Until"))}</span>
+        <input type="number" data-k="end" min="0" step="0.1" value="${l.end == null ? "" : l.end}" placeholder="${esc(I18N.t("the end"))}">
+        <button class="linkish" data-now="end">${esc(I18N.t("Now"))}</button>
+      </div>
+    </div>`).join("");
+  $("txAllRow").classList.toggle("hidden", !txLayers.length || clips.length < 2);
+}
+
+function loadLayers(c) {
+  const off = txOffset(c);
+  txLayers = (c.text_layers || []).map((l) => ({
+    ...l,
+    start: txRound(Number(l.start || 0) + (Number(l.start || 0) > 0 ? off : 0)),
+    end: l.end == null ? null : txRound(Number(l.end) + off),
+  }));
+  $("txAll").checked = false;
+  drawLayers();
+}
+
+function layersForServer(c) {
+  const off = txOffset(c);
+  return txLayers.filter((l) => l.text.trim()).map((l) => ({
+    ...l,
+    start: Math.max(0, txRound(Number(l.start || 0) - off)),
+    end: l.end == null || l.end === "" ? null : Math.max(0, txRound(Number(l.end) - off)),
+  }));
+}
+
+$("txLayers").addEventListener("input", (e) => {
+  const row = e.target.closest(".tl");
+  const k = e.target.dataset.k;
+  if (!row || !k) return;
+  const l = txLayers[Number(row.dataset.i)];
+  let v = e.target.value;
+  if (k === "x" || k === "y") v = Number(v);
+  else if (k === "color") v = v.replace("#", "").toUpperCase();
+  else if (k === "start") v = Number(v) || 0;
+  else if (k === "end") v = v === "" ? null : Number(v);
+  l[k] = v;
+});
+$("txLayers").addEventListener("click", (e) => {
+  const del = e.target.closest("[data-del]");
+  if (del) { txLayers.splice(Number(del.dataset.del), 1); drawLayers(); return; }
+  const now = e.target.closest("[data-now]");
+  if (!now) return;
+  const row = now.closest(".tl");
+  txLayers[Number(row.dataset.i)][now.dataset.now] = txRound(vid.currentTime || 0);
+  drawLayers();
+});
+$("txAdd").onclick = () => {
+  if (txLayers.length >= 8) return;
+  txLayers.push({ text: "", x: 0.5, y: 0.92, size: "m", font: "montserrat",
+                  color: "FFFFFF", start: 0, end: null });
+  drawLayers();
+  const inputs = $("txLayers").querySelectorAll(".tl-text");
+  inputs[inputs.length - 1].focus();
+};
+
 function shownText(c) {
   if (c.overlay_text != null) return c.overlay_text;
   const seo = c.seo || {};
@@ -5365,6 +5463,7 @@ function toggleText() {
   $("txText").value = shownText(c).replace(/#\w+/g, "").replace(/\s+/g, " ").trim();
   $("txMsg").innerHTML = "";
   drawTextMode();
+  loadLayers(c);
   p.classList.remove("seo-on", "trim-on", "cap-on", "react-on");
   closeFrame();
   p.classList.add("text-on");
@@ -5392,14 +5491,17 @@ $("txApply").onclick = async () => {
   $("txMsg").innerHTML = "";
   vid.pause();
   try {
+    const all = $("txAll").checked && !$("txAllRow").classList.contains("hidden");
     const updated = await api(frameUrl(c, "text"),
-                              json("PUT", { text: $("txText").value, mode: textMode }));
+                              json("PUT", { text: $("txText").value, mode: textMode,
+                                            layers: layersForServer(c), layers_all: all }));
     patchClip(cur, updated);
     vid.src = `${updated.url}?v=${Date.now()}`;
     $("pDownload").href = updated.url;
     $("pDownload").setAttribute("download", updated.file);
     vid.play().catch(() => {});
-    toast(I18N.t("Words on screen changed."));
+    toast(I18N.t(updated.rerendering ? "Putting the text on the run's other clips too."
+                                     : "Words on screen changed."));
     $("player").classList.remove("text-on");
   } catch (e) {
     $("txMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;

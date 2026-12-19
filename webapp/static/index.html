@@ -1007,11 +1007,19 @@ addEventListener("load", function () {
         <button class="chip" data-mode="off">None</button>
       </div>
       <textarea id="txText" rows="3" maxlength="90" spellcheck="true" placeholder="What the first second should say"></textarea>
+      <p class="hint">The hook line sits across the top for the first seconds; a title stays up the whole clip. Your captions, frame and trim are kept.</p>
+      <!-- Text boxes of the creator's own (issue #43). -->
+      <div class="tx-own">
+        <h4>Your own text</h4>
+        <p class="hint">A name along the bottom, a meme line, anything. Each box has its own place, size, font, colour and time.</p>
+        <div id="txLayers"></div>
+        <button class="btn ghost sm" id="txAdd"><svg><use href="#i-plus"/></svg>Add text</button>
+        <label class="check" id="txAllRow"><input type="checkbox" id="txAll"><span>Put this text on every clip in this run</span></label>
+      </div>
       <div class="t-actions">
         <button class="btn ghost" id="txReset">Reset</button>
         <button class="btn primary" id="txApply">Burn in again</button>
       </div>
-      <p class="hint">The hook line sits across the top for the first seconds; a title stays up the whole clip. Your captions, frame and trim are kept.</p>
       <div id="txMsg"></div>
     </div>
 

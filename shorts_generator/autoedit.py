@@ -259,6 +259,8 @@ class Plan:
     # The music under the clip (a path), and the effects: (seconds, name).
     music: Optional[str] = None
     effects: List[Tuple[float, str]] = field(default_factory=list)
+    # Text boxes of the creator's own (captions.normalise_layers).
+    text_layers: List[Dict] = field(default_factory=list)
 
     def caption_height(self, opts: "Options") -> float:
         """Where the middle of the caption goes, as a fraction of the height."""
@@ -639,6 +641,7 @@ def analyse(path: str, highlight: Dict, opts: Options,
             if 0 <= at <= duration:
                 plan.peak = remap(at, plan.keeps) if plan.cut else at
     _apply_overlay(plan, highlight, opts)
+    plan.text_layers = captions.normalise_layers(highlight.get("text_layers"))
     new_duration = plan.new_duration
     if opts.punch_ins and plan.words:
         plan.zooms = plan_punch_ins(plan.words, new_duration, plan.keeps, opts.layout)
@@ -953,7 +956,10 @@ def render(plan: Plan, opts: Options) -> Dict:
             # Captions off but a title asked for: the title alone, in the
             # default style's face.
             style, words = captions.DEFAULT, []
-        if style != captions.OFF and (words or plan.hook):
+        if style == captions.OFF and plan.text_layers:
+            # Captions off, but text of the creator's own to draw.
+            style, words = captions.DEFAULT, []
+        if style != captions.OFF and (words or plan.hook or plan.text_layers):
             y = plan.caption_height(opts)
             script = captions.build_ass(words, style, plan.width, plan.height, y,
                                         hook=plan.hook, hook_windows=hook_windows(plan, opts),
@@ -961,12 +967,16 @@ def render(plan: Plan, opts: Options) -> Dict:
                                                     else captions.HOOK_CHARS),
                                         font=opts.caption_font, colour=opts.caption_color,
                                         text_colour=opts.caption_text_color,
-                                        size=opts.caption_size)
+                                        size=opts.caption_size,
+                                        layers=plan.text_layers,
+                                        length=plan.new_duration)
             if script:
                 with open(os.path.join(work, "captions.ass"), "w", encoding="utf-8") as f:
                     f.write(script)
                 ass_name = "captions.ass"
                 if captions.copy_font(style, Path(work) / "fonts", opts.caption_font):
+                    fonts = "fonts"
+                if captions.copy_layer_fonts(plan.text_layers, Path(work) / "fonts"):
                     fonts = "fonts"
 
         graph, extra, audio_pad, video = build_filter(plan, opts, ass_name, fonts)
@@ -1009,7 +1019,8 @@ def render(plan: Plan, opts: Options) -> Dict:
     removed = plan.duration - plan.new_duration if plan.cut else 0.0
     return {
         # What the user chose, not the face a title-only script borrowed.
-        "captions": opts.captions if ass_name else captions.OFF,
+        "captions": opts.captions if ass_name and (plan.caption_words or plan.hook) else captions.OFF,
+        "text_layers": len(plan.text_layers) if ass_name else 0,
         "title": bool(ass_name and plan.hook_is_title),
         "cuts": max(0, len(plan.keeps) - 1) if plan.cut else 0,
         "removed_seconds": round(removed, 2),
@@ -1034,7 +1045,7 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
     keeps its plain render and says why in the log.
     """
     if not opts.anything and not any(r.get("overlay_text") or r.get("reaction")
-                                     for r in results):
+                                     or r.get("text_layers") for r in results):
         return
     from . import words as words_mod
 
@@ -1096,6 +1107,8 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
             r["music_track"] = info["music"]
         if info.get("sounds"):
             bits.append("sounds " + " ".join(info["sounds"]))
+        if info.get("text_layers"):
+            bits.append(f"{info['text_layers']} text box(es)")
         if info.get("reaction"):
             bits.append(f"reaction {info['reaction']}")
             r["reaction"] = info["reaction"]

@@ -825,7 +825,9 @@ same span, with the same cuts.
 
 The title or hook burned across the top is fixed the same way: press **Text**
 (or **W**), rewrite it, show the hook line or the title instead, or take it
-off. Captions, frame and trim are kept.
+off. Captions, frame and trim are kept. The same panel adds text of your own:
+your Twitch name along the bottom or a meme line, each box with its own place,
+size, font, colour and timing, on one clip or every clip in the run.
 
 **Framed wrong? Move it.** Press **Frame** (or **R**) and the whole source
 picture opens with the part the Short shows marked on it. Drag the box to

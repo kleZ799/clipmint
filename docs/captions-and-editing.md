@@ -344,6 +344,15 @@ later.
 (over the first seconds), **Title, whole clip**, or **None**, rewrite the words
 if you like, and press **Burn in again**. Captions, frame and trim are kept.
 
+**Your own text.** In the same panel, **Add text** puts a box of your own on
+the clip: your Twitch name along the bottom, a meme line, a note. Each box has
+its own place (top to bottom, left to right), size, font, colour, and the
+seconds it is up. **Now** fills in the second the player is on; leave
+*Until* empty to keep it up to the end. Up to eight boxes a clip. Tick **Put
+this text on every clip in this run** and the run's other clips are made
+again in the background with the same boxes. The boxes are drawn even with
+captions off.
+
 **The webcam.** On a webcam-over-gameplay clip, press **Frame** (or **R**) and
 switch to **Mark the webcam**. Drag a box over your webcam in the source
 picture. The clip renders again with exactly that box as the face panel. Tick

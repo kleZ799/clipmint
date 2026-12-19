@@ -414,11 +414,122 @@ def _ass_colour(hex_rgb: str, alpha: int = 0) -> str:
     return f"&H{alpha:02X}{b}{g}{r}".upper()
 
 
+# --- text of your own -------------------------------------------------------
+#
+# Words someone puts on a clip that are not the captions or the title: a
+# Twitch name along the bottom, a line of meme text, a note (issue #43). Each
+# one is a box of its own with a place, a size, a face, a colour and the
+# seconds it is up, drawn in the same pass as the captions.
+
+LAYERS_MAX = 8
+LAYER_CHARS = 90
+# Fractions of the frame's shorter side, like the caption styles.
+LAYER_SIZES = {"s": 0.042, "m": 0.06, "l": 0.085, "xl": 0.12}
+LAYER_FONT = "montserrat"
+
+
+def _layer_number(value, low: float, high: float, default: float) -> float:
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return default
+    if v != v:  # NaN
+        return default
+    return max(low, min(high, v))
+
+
+def normalise_layers(layers) -> List[Dict]:
+    """The text boxes worth drawing, cleaned up. [] for anything unusable.
+
+    `x` and `y` are the centre of the box as fractions of the frame, `start`
+    and `end` seconds on the clip's edited timeline, and `end` None for "until
+    the clip ends".
+    """
+    out: List[Dict] = []
+    if not isinstance(layers, list):
+        return out
+    for raw in layers:
+        if not isinstance(raw, dict):
+            continue
+        text = re.sub(r"\s+", " ", str(raw.get("text") or "")).strip()[:LAYER_CHARS]
+        if not text:
+            continue
+        size = str(raw.get("size") or "m").strip().lower()
+        font = normalise_font(raw.get("font")) or LAYER_FONT
+        start = _layer_number(raw.get("start"), 0.0, 36000.0, 0.0)
+        end = raw.get("end")
+        end = None if end in (None, "") else _layer_number(end, 0.0, 36000.0, 0.0)
+        if end is not None and end - start < 0.1:
+            end = None if end <= 0 else start + 0.1
+        out.append({
+            "text": text,
+            "x": round(_layer_number(raw.get("x"), 0.05, 0.95, 0.5), 4),
+            "y": round(_layer_number(raw.get("y"), 0.03, 0.97, 0.9), 4),
+            "size": size if size in LAYER_SIZES else "m",
+            "font": font,
+            "color": normalise_colour(raw.get("color")) or "FFFFFF",
+            "start": round(start, 2),
+            "end": None if end is None else round(end, 2),
+        })
+        if len(out) >= LAYERS_MAX:
+            break
+    return out
+
+
+def _layer_safe(text: str) -> str:
+    """Text libass will draw as typed, not read as its own override codes."""
+    return text.replace("\\", "/").replace("{", "(").replace("}", ")")
+
+
+def layer_events(layers: List[Dict], width: int, height: int, length: float) -> List[str]:
+    """ASS events for normalise_layers() output, in the "Txt" style."""
+    base = min(width, height)
+    events: List[str] = []
+    for layer in layers:
+        start = float(layer["start"])
+        end = length if layer.get("end") is None else min(float(layer["end"]), length)
+        if end - start < 0.1:
+            continue
+        face = FONTS.get(layer["font"]) or FONTS[LAYER_FONT]
+        size = max(12, int(round(base * LAYER_SIZES[layer["size"]])))
+        x = int(round(width * float(layer["x"])))
+        y = int(round(height * float(layer["y"])))
+        colour = layer["color"]
+        edge = "FFFFFF" if _dark(colour) else "000000"
+        bord = round(size * 0.09, 1)
+        # A box near a side grows away from it, not off the frame.
+        fx = float(layer["x"])
+        align = 4 if fx < 0.34 else 6 if fx > 0.66 else 5
+        tags = (f"\\an{align}\\pos({x},{y})\\fn{face['font']}\\fs{size}"
+                f"\\1c{_ass_colour(colour)}\\3c{_ass_colour(edge)}"
+                f"\\bord{bord}\\shad{round(size * 0.04, 1)}\\fad(120,120)")
+        events.append(f"Dialogue: 2,{_ass_time(start)},{_ass_time(end)},Txt,,0,0,0,,"
+                      f"{{{tags}}}{_layer_safe(layer['text'])}")
+    return events
+
+
+def copy_layer_fonts(layers: List[Dict], dest_dir: Path) -> bool:
+    """Put every face the text boxes use where libass will look."""
+    copied = False
+    for key in {layer["font"] for layer in layers}:
+        face = FONTS.get(key)
+        if not face:
+            continue
+        src = font_file(DEFAULT, key)
+        if src is None:
+            continue
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dest_dir / src.name)
+        copied = True
+    return copied
+
+
 def build_ass(words: List[Dict], style: str, width: int, height: int,
               y_frac: float, hook: str = "",
               hook_windows: Sequence[Tuple[float, float]] = (),
               font: str = "", colour: str = "", text_colour: str = "",
-              hook_chars: int = HOOK_CHARS, size: str = "m") -> str:
+              hook_chars: int = HOOK_CHARS, size: str = "m",
+              layers: Sequence[Dict] = (), length: float = 0.0) -> str:
     """An ASS script that captions `words` in `style`. "" when there is nothing
     to say.
 
@@ -442,7 +553,8 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
         # On a word, not through one.
         hook = hook[:hook_chars].rsplit(" ", 1)[0].rstrip(" ,;:-|")
     windows = [(a, b) for a, b in hook_windows if b - a > 0.2] if hook else []
-    if not words and not windows:
+    extra = layer_events(list(layers), width, height, length) if layers else []
+    if not words and not windows and not extra:
         return ""
 
     base = min(width, height)
@@ -513,6 +625,7 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
             f"{{\\fad(80,200)}}{hook}"
         )
 
+    events.extend(extra)
     if not events:
         return ""
 
@@ -537,6 +650,9 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
         f"{_ass_colour('FFFFFF')},{_ass_colour('141414', 0x30)},{_ass_colour('141414', 0x30)},"
         f"0,0,0,0,100,100,0,0,3,{round(hook_size * 0.32, 1)},0,8,{margin},{margin},"
         f"{int(round(height * 0.06))},1\n"
+        f"Style: Txt,Montserrat Black,{max(12, int(round(base * 0.06)))},"
+        f"{_ass_colour('FFFFFF')},{_ass_colour('FFFFFF')},{_ass_colour('000000')},"
+        f"{_ass_colour('000000', 0x80)},0,0,0,0,100,100,0,0,1,2,1,5,0,0,0,1\n"
         "\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"

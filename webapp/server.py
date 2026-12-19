@@ -2302,6 +2302,7 @@ async def _rerender(job, clip: dict, highlight: dict, mute: bool, what: str):
     highlight.setdefault("cam_mark", clip.get("cam_mark"))
     highlight.setdefault("overlay_text", clip.get("overlay_text"))
     highlight.setdefault("overlay_mode", clip.get("overlay_mode"))
+    highlight.setdefault("text_layers", clip.get("text_layers"))
     highlight.setdefault("music_track", clip.get("music_track"))
     highlight.setdefault("reaction", clip.get("reaction"))
     # The hook line comes from the clip's packaging, so a clip re-rendered
@@ -2711,6 +2712,11 @@ class OverlayRequest(BaseModel):
     # "title" for the whole clip, or "off" for nothing.
     text: str = ""
     mode: str = "hook"
+    # Text boxes of the creator's own (issue #43): captions.normalise_layers.
+    # None leaves the clip's as they are.
+    layers: Optional[list] = None
+    # Put the same boxes on every other clip of the run, too.
+    layers_all: bool = False
 
 
 @app.put("/api/jobs/{job_id}/clips/{filename}/text")
@@ -2723,8 +2729,11 @@ async def set_overlay(job_id: str, filename: str, req: OverlayRequest) -> dict:
     on screen changes.
     """
     from shorts_generator.autoedit import OVERLAY_MODES, overlay_text
+    from shorts_generator.captions import normalise_layers
 
     job, clip = _editable_clip(job_id, filename)
+    layers = (normalise_layers(req.layers) if req.layers is not None
+              else normalise_layers(clip.get("text_layers")))
     mode = (req.mode or "").strip().lower()
     if mode not in OVERLAY_MODES:
         raise HTTPException(400, "Show it as the hook line, as a title, or not at all.")
@@ -2739,6 +2748,7 @@ async def set_overlay(job_id: str, filename: str, req: OverlayRequest) -> dict:
         "score": clip.get("score"),
         "overlay_text": text,
         "overlay_mode": mode,
+        "text_layers": layers,
     }
     for key in ("heard_words", "caption_words"):
         if clip.get(key):
@@ -2759,9 +2769,25 @@ async def set_overlay(job_id: str, filename: str, req: OverlayRequest) -> dict:
         "reaction": result.get("reaction"),
         "overlay_text": text,
         "overlay_mode": mode,
+        "text_layers": layers,
         "framing": framing.summary(result.get("layout")),
         "edited": True,
     })
+    if req.layers_all and updated is not None:
+        # The same boxes on the run's other clips, rendered again in the
+        # background like a webcam marked for the whole run. Timing is kept
+        # as typed; a box timed past a shorter clip's end just ends with it.
+        STORE._persist(job)
+        others = [c["file"] for c in job.clips
+                  if c.get("url") and c.get("file") != updated.get("file")]
+        for name in others:
+            STORE.replace_clip(job, name, {"text_layers": layers})
+        if others:
+            try:
+                STORE.rerender_clips(job, others, "with your text on it")
+            except ValueError as e:
+                print(f"[text] could not re-render the other clips ({e})", flush=True)
+        updated = dict(updated, rerendering=len(others))
     return updated or {}
 
 
