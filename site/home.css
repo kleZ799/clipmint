@@ -485,7 +485,7 @@ footer { padding: 50px 0 120px; border-top: 1px solid var(--line); margin-top: 1
 .yt-note a { color: var(--text-2); }
 
 /* ---------- scroll reveals (only when the script runs) ---------- */
-.js .rv { opacity: 0; transform: translateY(36px); transition: opacity 1s var(--ease), transform 1.1s var(--ease); transition-delay: var(--d, 0s); }
+.js .rv { opacity: 0; transform: translateY(22px); transition: opacity .5s var(--ease), transform .6s var(--ease); transition-delay: var(--d, 0s); }
 .js .rv.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .js .rv { opacity: 1; transform: none; transition: none; }

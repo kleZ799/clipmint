@@ -85,8 +85,8 @@
       $$("[data-count]", en.target).forEach(count);
       io.unobserve(en.target);
     }
-  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
-  $$("[data-stagger]").forEach((g) => [...g.children].forEach((c, i) => { c.classList.add("rv"); c.style.setProperty("--d", i * 0.09 + "s"); }));
+  }, { threshold: 0, rootMargin: "0px 0px 8% 0px" });
+  $$("[data-stagger]").forEach((g) => [...g.children].forEach((c, i) => { c.classList.add("rv"); c.style.setProperty("--d", i * 0.05 + "s"); }));
   $$(".rv").forEach((el) => io.observe(el));
 
   /* ---- the hero's rotating word ---- */
