@@ -2246,8 +2246,11 @@ function closeSubscribe() {
   $("subscribe").classList.add("hidden");
   body.classList.remove("confirm-on");
 }
-$("subGo").onclick = () => {
-  openExternal("author-subscribe");
+// The video comes first: someone who watched it before subscribing adds a view
+// and is likelier to watch what comes next than someone who only pressed the
+// button. Either one counts as an answer, so the card does not come back.
+function subAnswered(what) {
+  openExternal(what);
   try { localStorage.setItem(SUB_KEY, JSON.stringify({ done: true })); } catch (_) { /* a nicety */ }
   const f = followState();
   f.done = true;
@@ -2255,7 +2258,9 @@ $("subGo").onclick = () => {
   showFollowStrip();
   closeSubscribe();
   toast(I18N.t("Opened in your browser. Thank you!"));
-};
+}
+$("subWatch").onclick = () => subAnswered("promo-video");
+$("subGo").onclick = () => subAnswered("author-subscribe");
 $("subClose").onclick = closeSubscribe;
 $("subscribe").addEventListener("click", (e) => { if (e.target === $("subscribe")) closeSubscribe(); });
 

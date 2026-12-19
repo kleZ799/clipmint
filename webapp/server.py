@@ -1525,6 +1525,10 @@ EXTERNAL_LINKS = {
     # The follow strip's button: the same channel with YouTube's subscribe
     # prompt already open, one click from done.
     "author-subscribe": "https://www.youtube.com/@ParthBhadana799?sub_confirmation=1",
+    # The one-minute ClipMint video. The subscribe card and the follow strip
+    # lead here first: a subscriber who has watched something is worth more to
+    # the channel than one who only pressed the button, and the view counts.
+    "promo-video": "https://www.youtube.com/watch?v=1VNC4W-8ls8",
     "author-github": "https://github.com/kleZ799",
     "author-linkedin": "https://www.linkedin.com/in/parth-bhadana-530014202/",
     "author-discord": "https://discord.gg/jnMrGbBz3m",
