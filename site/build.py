@@ -153,6 +153,10 @@ ranking when a permutation test says the pattern is real.
 - [Engineering case study]({base}case-study.html): architecture, hard problems, measured results
 - [Privacy policy]({base}privacy.html)
 
+## Video
+
+- [ClipMint in 60 seconds](https://www.youtube.com/watch?v=1VNC4W-8ls8): "Free Opus Clip Alternative That Runs on Your PC", a stream turned into ranked, captioned vertical clips
+
 ## Source
 
 - [GitHub repository](https://github.com/kleZ799/clipmint): code, and a README with every feature
