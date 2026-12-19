@@ -2805,11 +2805,17 @@ let kindChoice = "";
 // nothing, and a slow one comes back as `reading` and is asked for again.
 let promptSeq = 0;        // bumped on every change to the prompt's text
 let modelSeq = -1;        // the change the model's reading on screen is for
+// Bumped on every preview request. Each click on a caption chip asks again,
+// and while the model reads the prompt an answer can take 15 seconds, so an
+// older answer can land after a newer click and put the old choice back on
+// screen: the section looked frozen (form #86). Only the newest answer counts.
+let previewSeq = 0;
 let readTimer = null;
 const READ_AFTER_MS = 1300;
 
 async function refreshPreview(useModel = true, tries = 0) {
   const seq = promptSeq;
+  const ask = ++previewSeq;
   const said = $("prompt").value.trim();
   if (useModel && said && modelSeq !== seq) drawReply("reading");
   if (!said) drawReply("");
@@ -2820,6 +2826,8 @@ async function refreshPreview(useModel = true, tries = 0) {
     }));
     // A newer prompt, or the model's reading of this one, is already on its way.
     if (seq !== promptSeq || (!useModel && modelSeq === seq)) return;
+    // A newer request went out after this one, with the controls as they are now.
+    if (ask !== previewSeq) return;
     // Whatever the words decided wins, and the controls show it.
     editSaid = d.spec.edit_from_words || [];
     if (d.spec.quality) editSaid = [...editSaid, "quality"];
@@ -2838,7 +2846,7 @@ async function refreshPreview(useModel = true, tries = 0) {
     drawReply(d.reply || "");
   } catch (_) {
     // The preview is cosmetic — never block on it.
-    if (useModel && seq === promptSeq) drawReply("");
+    if (useModel && seq === promptSeq && ask === previewSeq) drawReply("");
   }
 }
 
