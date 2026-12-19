@@ -87,7 +87,8 @@ LAYOUTS = ("stacked", "facetrack", "center")
 # The LayoutSpec fields that describe the edit rather than the framing.
 EDIT_FIELDS = ("captions", "caption_font", "caption_color", "caption_text_color",
                "caption_position", "caption_size", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
-               "title_on_screen", "hook_line", "music", "music_level", "sfx", "reactions")
+               "title_on_screen", "hook_line", "music", "music_level", "sfx", "reactions",
+               "voice_boost")
 
 
 QUALITIES = ("best", "1080", "720")
@@ -231,6 +232,8 @@ class LayoutSpec:
     # speech, and how loud: "low", "medium" or "high" (sound.py).
     music: bool = False
     music_level: str = "medium"
+    # The voice lifted over the game sound: "off", "some" or "lots" (sound.py).
+    voice_boost: str = "off"
     # Whoosh on punch-ins, pop on emoji, boom on the peak, and the channel's
     # own sounds when their names are said.
     sfx: bool = False
@@ -305,8 +308,10 @@ class LayoutSpec:
             self.cut_pauses = self.punch_ins = self.emoji = self.broll = False
             self.title_on_screen = self.hook_line = self.music = self.sfx = False
             self.reactions = self.hook_replay = False
+            self.voice_boost = "off"
         from . import sound
         self.music_level = sound.normalise_level(self.music_level)
+        self.voice_boost = sound.normalise_voice_boost(self.voice_boost)
         self.edit_from_words = [f for f in (self.edit_from_words or [])
                                 if f in EDIT_FIELDS]
         self.asks = _clean_asks(self.asks)
@@ -432,6 +437,8 @@ class LayoutSpec:
             bits.append("your logo")
         if self.music:
             bits.append("music" + (f" ({self.music_level})" if self.music_level != "medium" else ""))
+        if self.voice_boost != "off":
+            bits.append("voice louder" if self.voice_boost == "some" else "voice much louder")
         if self.sfx:
             bits.append("sound effects")
         if self.reactions:
@@ -824,6 +831,14 @@ _EDIT_PHRASES = [
     (r"\breaction (?:images?|memes?|gifs?|pics?)\b|\bmemes? from my (?:library|folder)\b"
      r"|\b(?:add|with|put|use) (?:some |my )?reactions?\b|\bmy reactions? (?:library|folder)\b",
      "reactions", True),
+    (r"\b(?:no|without|don'?t) (?:boost|lift)?\s*(?:the |my )?voice (?:boost|lift)\b",
+     "voice_boost", "off"),
+    (r"\b(?:way|much|a lot|really) (?:louder|clearer) (?:voices?|mic|vocals|speech|talking)\b"
+     r"|\b(?:voices?|mic|vocals) (?:way|much|a lot) louder\b", "voice_boost", "lots"),
+    (r"\b(?:louder|clearer|boost(?:ed)?|lift(?:ed)?|raise|turn up)\s+(?:the |my |our |their )?"
+     r"(?:voices?|mic|vocals|speech|talking)\b"
+     r"|\b(?:voices?|mic|vocals) (?:louder|up|boost(?:ed)?|over the game)\b"
+     r"|\bvoice boost\b|\bhear (?:me|us|them) over the game\b", "voice_boost", "some"),
     (r"\b(?:no|without) (?:sound effects|sfx|meme sounds|sounds)\b", "sfx", False),
     (r"\bsound effects?\b|\bsfx\b|\bmeme sounds?\b|\bwhoosh(?:es)?\b"
      r"|\bvine booms?\b", "sfx", True),
@@ -857,6 +872,13 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
                      "xl" if said in ("huge", "giant", "massive") else "l")
             spec.caption_size = value
             spec.notes.append(f"caption size → {caption_styles.SIZE_LABELS[value].lower()}")
+            found.add(name)
+            p = p[:m.start()] + " " + p[m.end():]
+            continue
+        if name == "voice_boost":
+            spec.voice_boost = value
+            spec.notes.append("voice over the game → " + {"off": "as it is", "some": "louder",
+                                                          "lots": "much louder"}[value])
             found.add(name)
             p = p[:m.start()] + " " + p[m.end():]
             continue
@@ -1073,6 +1095,8 @@ a choice they made somewhere else in the app.
   (cut silences / zoom on emphasis / pop emoji / stock footage)
 - "music": true | false (background music from their music folder)
 - "music_level": "low" | "medium" | "high" (how loud the music is)
+- "voice_boost": "off" | "some" | "lots" (the voices made louder than the game
+  sound: "some" for louder/clearer voices, "lots" for much louder)
 - "sfx": true | false (sound effects, meme sounds, whooshes)
 - "reactions": true | false (a reaction image or meme from their own library on
   each clip's big moment)

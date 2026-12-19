@@ -506,6 +506,9 @@ The same pass does the edit an editor would do next:
   Low, medium or high. ClipMint ships no music, because nothing it could ship
   would be safe from a copyright claim; **Open the music folder** and drop in
   tracks you have the rights to. A clip keeps its track when it is rendered again.
+- **Voices louder than the game** (off by default): a little or a lot. It pulls
+  the stereo game sound down, lifts the voice band and turns the clip up while
+  someone talks, so quiet players come through without the game getting louder.
 - **Sound effects** (off by default): a whoosh on each punch-in, a pop on each
   emoji and a boom on the clip's loudest moment, all made by the app itself.
   Your own meme sounds go in the **sounds folder** and play when their name is

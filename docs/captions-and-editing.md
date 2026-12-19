@@ -220,6 +220,15 @@ track is brought to the same loudness first, then set **Low**, **Medium** or
 fades in and out with the clip. Music on and the folder empty? The run log
 says so and the clip goes out without.
 
+**Voices louder than the game** (off by default): **A little** or **A lot**.
+For clips where the people talking are drowned out by the game. There is only
+one mixed track to work with, so it does what an editor does without separate
+tracks: it pulls down the stereo sides, where game sound is spread and a mic
+isn't, lifts the band a voice is understood in, and turns the clip up while
+someone is talking, easing in and out so it never jumps. A clip recorded in
+mono only gets the last two. Say it in the prompt too: *"make my voice
+louder"*, *"way louder voices"*, *"hear me over the game"*.
+
 **Sound effects.** Made by the app itself, nothing to download:
 
 | Sound | Plays |
@@ -307,6 +316,7 @@ change it, change the words.
 | `big captions`, `small subtitles`, `huge captions` | caption size |
 | `add background music`, `quiet music`, `loud music` / `no music` | music from your folder, and how loud |
 | `sound effects`, `meme sounds`, `sfx` / `no sound effects` | sound effects on or off |
+| `louder voice`, `hear me over the game` / `way louder voices` / `no voice boost` | voices lifted over the game a little, a lot, or not |
 | `reaction memes`, `memes from my library` / `no reactions` | a reaction from your library on each clip's big moment |
 
 These combine with everything else the prompt understands: *"30 second clips,

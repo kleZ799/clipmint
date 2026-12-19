@@ -2892,7 +2892,7 @@ const EDIT_DEFAULT = { captions: "bold", caption_font: "", caption_color: "",
                        caption_text_color: "", caption_position: "auto", caption_size: "m",
                        cut_pauses: true, punch_ins: true,
                        emoji: false, broll: false, logo: true, title_on_screen: false,
-                       hook_line: true, music: false, music_level: "medium", sfx: false,
+                       hook_line: true, music: false, music_level: "medium", voice_boost: "off", sfx: false,
                        reactions: false };
 const EDIT_BOXES = { cut_pauses: "edPauses", punch_ins: "edPunch",
                      emoji: "edEmoji", broll: "edBroll", logo: "edLogo",
@@ -2953,6 +2953,9 @@ function drawEdit(shown) {
   for (const [k, id] of Object.entries(EDIT_BOXES)) $(id).checked = !!e[k];
   for (const b of $("musicLevelBar").querySelectorAll("[data-level]")) {
     b.classList.toggle("on", b.dataset.level === (e.music_level || "medium"));
+  }
+  for (const b of $("voiceBoostBar").querySelectorAll("[data-boost]")) {
+    b.classList.toggle("on", b.dataset.boost === (e.voice_boost || "off"));
   }
   $("musicMore").classList.toggle("hidden", !e.music);
   $("sfxMore").classList.toggle("hidden", !e.sfx);
@@ -3211,6 +3214,10 @@ $("lookSave").onclick = () => {
 };
 drawLooks();
 
+$("voiceBoostBar").onclick = (ev) => {
+  const btn = ev.target.closest("[data-boost]");
+  if (btn) setCaptionLook("voice_boost", btn.dataset.boost);
+};
 $("musicLevelBar").onclick = (ev) => {
   const btn = ev.target.closest("[data-level]");
   if (btn) setCaptionLook("music_level", btn.dataset.level);

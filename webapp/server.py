@@ -129,6 +129,7 @@ class EditChoice(BaseModel):
     hook_line: Optional[bool] = None
     music: Optional[bool] = None
     music_level: Optional[str] = None
+    voice_boost: Optional[str] = None
     sfx: Optional[bool] = None
     reactions: Optional[bool] = None
 

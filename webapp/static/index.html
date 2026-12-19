@@ -426,6 +426,14 @@ addEventListener("load", function () {
               </div>
               <p class="hint"><span>Use tracks you have the rights to.</span> <span class="sound-count"><span>Tracks in the folder:</span> <b id="musicCount">0</b></span> <button class="linkish" id="musicOpen">Open the music folder</button></p>
             </div>
+            <div class="ar-row">
+              <span class="ar-label">Voices louder than the game <em class="said hidden" data-said="voice_boost">set by your words</em></span>
+              <div class="chipbar" id="voiceBoostBar">
+                <button class="chip" data-boost="off">Off</button>
+                <button class="chip" data-boost="some">A little</button>
+                <button class="chip" data-boost="lots">A lot</button>
+              </div>
+            </div>
             <label class="check"><input type="checkbox" id="edSfx"><span>Sound effects: a whoosh on each punch-in, a pop on each emoji, a boom on the big moment <em class="said hidden" data-said="sfx">set by your words</em></span></label>
             <div class="sound-more hidden" id="sfxMore">
               <p class="hint"><span>Your own sounds play when their name is said: bruh.mp3 on &ldquo;bruh&rdquo;. A file named whoosh, pop or boom replaces that sound.</span> <span class="sound-count"><span>Sounds in the folder:</span> <b id="sfxCount">0</b></span> <button class="linkish" id="sfxOpen">Open the sounds folder</button></p>

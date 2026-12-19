@@ -149,6 +149,8 @@ class Options:
     # A track from the music folder under the clip, and how loud (sound.py).
     music: bool = False
     music_level: str = "medium"
+    # The voice lifted over the game: "off", "some" or "lots" (sound.py).
+    voice_boost: str = "off"
     # Whoosh, pop and boom on the edit's beats, and the creator's own sounds
     # when their names are said.
     sfx: bool = False
@@ -160,7 +162,7 @@ class Options:
     def needs_words(self) -> bool:
         """Whether anything asked for depends on what is said."""
         return (self.captions != captions.OFF or self.cut_pauses or self.punch_ins
-                or self.emoji or self.broll or self.sfx)
+                or self.emoji or self.broll or self.sfx or self.voice_boost != "off")
 
     @property
     def anything(self) -> bool:
@@ -216,6 +218,7 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
         hook_line=bool(getattr(spec, "hook_line", True)),
         music=wants_music,
         music_level=sound.normalise_level(getattr(spec, "music_level", "medium")),
+        voice_boost=sound.normalise_voice_boost(getattr(spec, "voice_boost", "off")),
         sfx=bool(getattr(spec, "sfx", False)),
         reactions=wants_reactions,
     )
@@ -900,7 +903,8 @@ def build_filter(plan: Plan, opts: Options, ass_name: Optional[str],
     voice = ("acut" if audio_cut else "0:a") if plan.has_audio else None
     mixed, idx = sound.mix(chains, inputs, idx, voice, plan.new_duration,
                            Path(plan.music) if plan.music else None,
-                           sound.level(opts.music_level), plan.effects)
+                           sound.level(opts.music_level), plan.effects,
+                           opts.voice_boost, sound.speech_spans(plan.words))
     audio = mixed or ("acut" if audio_cut else None)
     if cur == "0:v" and audio is None:
         return "", inputs, None, cur
@@ -1031,6 +1035,7 @@ def render(plan: Plan, opts: Options) -> Dict:
         "logo": bool(opts.logo),
         "music": os.path.basename(plan.music) if plan.music else None,
         "sounds": [os.path.basename(name) for _, name in plan.effects],
+        "voice_boost": opts.voice_boost if plan.has_audio else "off",
         "reaction": plan.reaction,
     }
 
@@ -1107,6 +1112,8 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
             r["music_track"] = info["music"]
         if info.get("sounds"):
             bits.append("sounds " + " ".join(info["sounds"]))
+        if info.get("voice_boost") not in (None, "off"):
+            bits.append(f"voice lifted ({info['voice_boost']})")
         if info.get("text_layers"):
             bits.append(f"{info['text_layers']} text box(es)")
         if info.get("reaction"):

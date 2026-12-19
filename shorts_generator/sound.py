@@ -187,10 +187,74 @@ def source(name: str) -> Tuple[List[str], str]:
 
 _FMT = "aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo"
 
+# --- the voice over the game ------------------------------------------------
+#
+# A tester's players were too quiet next to the game, and turning the clip up
+# turned the game up with them (issue #43). There is one mixed track to work
+# with, so the voice is lifted the way an editor would without stems:
+#
+#   * The stereo spread is narrowed. A mic sits in the middle of the mix; game
+#     sound is spread wide. Pulling the sides down lowers the game more than
+#     the voice. A mono clip has no sides, and this does nothing to it.
+#   * The band a voice is understood in, around 3 kHz, is lifted a little.
+#   * The clip is turned up while someone talks, ramped in and out over a
+#     fraction of a second so it rides like a fader instead of jumping.
+
+VOICE_BOOSTS = ("off", "some", "lots")
+# (how far the sides are pulled down, presence lift in dB, dB while talking)
+_BOOST = {"some": (0.6, 2.5, 4.0), "lots": (0.35, 4.0, 7.0)}
+_RAMP = 0.15
+
+
+def normalise_voice_boost(value) -> str:
+    v = str(value or "").strip().lower()
+    v = {"a little": "some", "little": "some", "on": "some", "true": "some",
+         "a lot": "lots", "lot": "lots", "more": "lots", "false": "off", "none": "off"}.get(v, v)
+    return v if v in VOICE_BOOSTS else "off"
+
+
+def speech_spans(words: List[Dict], pad: float = 0.12, join: float = 0.6
+                 ) -> List[Tuple[float, float]]:
+    """When someone is talking, as merged (start, end) spans."""
+    spans: List[Tuple[float, float]] = []
+    for w in sorted(words or [], key=lambda w: float(w.get("start", 0))):
+        try:
+            a, b = float(w["start"]) - pad, float(w["end"]) + pad
+        except (KeyError, TypeError, ValueError):
+            continue
+        a = max(0.0, a)
+        if spans and a - spans[-1][1] < join:
+            spans[-1] = (spans[-1][0], max(spans[-1][1], b))
+        else:
+            spans.append((a, b))
+    return spans
+
+
+def voice_filter(boost: str, spans: List[Tuple[float, float]]) -> str:
+    """The filter chain that lifts the voice, or "" for none."""
+    if boost not in _BOOST:
+        return ""
+    side, presence, talk_db = _BOOST[boost]
+    keep, bleed = (1 + side) / 2, (1 - side) / 2
+    parts = [_FMT,
+             f"pan=stereo|c0={keep:.3f}*c0+{bleed:.3f}*c1|c1={bleed:.3f}*c0+{keep:.3f}*c1",
+             f"equalizer=f=3000:t=q:w=1.1:g={presence:.1f}"]
+    if spans:
+        lift = 10 ** (talk_db / 20) - 1
+        # 1 + lift inside a span, ramped at each edge. Spans never overlap,
+        # so the sum is at most one of them at a time.
+        ramps = "+".join(
+            f"clip((t-{a:.2f})/{_RAMP},0,1)*clip(({b:.2f}-t)/{_RAMP},0,1)" for a, b in spans)
+        parts.append(f"volume='1+{lift:.3f}*({ramps})':eval=frame")
+    parts.append("alimiter=limit=0.95")
+    return ",".join(parts)
+
+
 
 def mix(chains: List[str], inputs: List[List[str]], idx: int, voice: Optional[str],
         duration: float, track: Optional[Path], music_level: float,
-        effects: List[Tuple[float, str]]) -> Tuple[Optional[str], int]:
+        effects: List[Tuple[float, str]], voice_boost: str = "off",
+        speech: Optional[List[Tuple[float, float]]] = None) -> Tuple[Optional[str], int]:
     """Add the music and effects to a filtergraph.
 
     `voice` is the clip's own audio label ("0:a", "acut") or None for a clip
@@ -198,8 +262,12 @@ def mix(chains: List[str], inputs: List[List[str]], idx: int, voice: Optional[st
     Returns (label of the mixed audio, next input index), or (None, idx) when
     there is nothing to add.
     """
+    lift = voice_filter(voice_boost, speech or []) if voice is not None else ""
+    if lift:
+        chains.append(f"[{voice}]{lift}[snd_lift]")
+        voice = "snd_lift"
     if track is None and not effects:
-        return None, idx
+        return (voice, idx) if lift else (None, idx)
     if voice is None:
         inputs.append(["-f", "lavfi", "-t", f"{duration:.3f}",
                        "-i", "anullsrc=r=48000:cl=stereo"])
