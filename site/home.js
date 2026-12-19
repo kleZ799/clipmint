@@ -10,16 +10,20 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   /* ---- smooth scrolling: the wheel eases toward where it was sent ---- */
-  let scrollTarget = scrollY, scrollNow = scrollY, scrollRaf = 0;
+  // The ease is per millisecond, not per frame, so it settles in ~0.3s on a
+  // 60Hz or a 144Hz screen alike.
+  let scrollTarget = scrollY, scrollNow = scrollY, scrollRaf = 0, lastT = 0;
   const maxScroll = () => root.scrollHeight - innerHeight;
-  const tick = () => {
-    scrollNow += (scrollTarget - scrollNow) * 0.095;
+  const tick = (t) => {
+    const dt = Math.min(lastT ? t - lastT : 16.7, 50);
+    lastT = t;
+    scrollNow += (scrollTarget - scrollNow) * (1 - Math.pow(0.78, dt / 16.7));
     if (Math.abs(scrollTarget - scrollNow) < 0.6) scrollNow = scrollTarget;
     scrollTo(0, scrollNow);
     scrollRaf = scrollNow === scrollTarget ? 0 : requestAnimationFrame(tick);
   };
   const glideTo = (y) => {
-    if (!scrollRaf) scrollNow = scrollY;
+    if (!scrollRaf) { scrollNow = scrollY; lastT = 0; }
     scrollTarget = clamp(y, 0, maxScroll());
     if (reduce) { scrollTo(0, scrollTarget); return; }
     if (!scrollRaf) scrollRaf = requestAnimationFrame(tick);
