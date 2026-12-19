@@ -2759,6 +2759,9 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 .prompt-saved #promptSave:disabled { opacity: .45; cursor: default; text-decoration: none; }
 .look-saved .chip .x { margin-left: 6px; opacity: .6; }
 .look-saved .chip .x:hover { opacity: 1; }
+.look-saved .try { align-self: center; font-size: 13px; color: var(--text-3); margin-right: 2px; }
+.look-saved .chip.ex { color: var(--text-2); height: 28px; font-size: 13px; }
+.look-saved .chip.ex.on { color: var(--bg); }
 .sound-more { margin: -4px 0 12px 27px; }
 .sound-more .ar-row { margin-bottom: 6px; }
 .sound-more .hint { margin: 0; }

@@ -3550,6 +3550,17 @@ $("prompt").addEventListener("input", () => {
 const PROMPTS_KEY = PROFILE_ID === "main" ? "clipmint.prompts" : `clipmint.prompts.${PROFILE_ID}`;
 const PROMPTS_MAX = 12;
 
+// Shown until the first prompt is saved, so an empty box has somewhere to
+// start (issue #45). Each one uses only phrases the prompt reader is known to
+// understand (docs/captions-and-editing.md, section 6).
+const PROMPT_EXAMPLES = [
+  "5 funny moments, about 30 seconds each, comic captions",
+  "the clutch plays and big reactions, add sound effects",
+  "the best story moments, keep the pauses, no emoji",
+  "3 clips around 45 seconds, follow my face, title at the top",
+  "yellow captions at the top in bebas, add my logo, no music",
+];
+
 function loadPrompts() {
   try {
     const list = JSON.parse(localStorage.getItem(PROMPTS_KEY) || "[]");
@@ -3565,8 +3576,12 @@ function drawPrompts() {
   const list = loadPrompts();
   const now = $("prompt").value.trim();
   const bar = $("promptSaved");
-  bar.classList.toggle("hidden", !list.length);
-  bar.innerHTML = list.map((p, i) => {
+  if (!list.length) {
+    bar.classList.remove("hidden");
+    bar.innerHTML = `<span class="try">${esc(I18N.t("Try one:"))}</span>`
+      + PROMPT_EXAMPLES.map((p, i) =>
+        `<button class="chip ex${p === now ? " on" : ""}" data-example="${i}" title="${esc(p)}">${esc(p)}</button>`).join("");
+  } else bar.innerHTML = list.map((p, i) => {
     const short = p.length > 42 ? `${p.slice(0, 40).trim()}…` : p;
     return `<button class="chip${p === now ? " on" : ""}" data-prompt="${i}" title="${esc(p)}">${esc(short)}<span class="x" data-drop="${i}" title="${esc(I18N.t("Remove"))}">&times;</span></button>`;
   }).join("");
@@ -3593,8 +3608,10 @@ $("promptSaved").onclick = (ev) => {
     drawPrompts();
     return;
   }
+  const ex = ev.target.closest("[data-example]");
   const chip = ev.target.closest("[data-prompt]");
-  const text = chip && list[Number(chip.dataset.prompt)];
+  const text = ex ? PROMPT_EXAMPLES[Number(ex.dataset.example)]
+    : chip && list[Number(chip.dataset.prompt)];
   if (!text) return;
   const p = $("prompt");
   p.value = text;

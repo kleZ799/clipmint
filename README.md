@@ -140,7 +140,8 @@ Type *"webcam at the top, vertical for Shorts, 5 clips"* and the frame updates a
 you type. Want one exact moment instead? Say *"cut 14:45 to 15:30"* and it skips
 the ranking entirely. The chips are shortcuts for phrases it already understands.
 A prompt worth keeping is one click away next time: **Save this prompt** puts it
-under the box, per channel.
+under the box, per channel. Until you've saved one, a few example prompts sit there
+instead, so an empty box has somewhere to start.
 
 ### Streams, vlogs, podcasts, tutorials, sports — it knows which
 
