@@ -511,6 +511,7 @@ window.I18N = (function () {
       "Add it and continue": "जोड़ें और आगे बढ़ें",
       "Keep the clip’s title across the top the whole time, instead of the hook line for the first seconds": "शुरू के सेकंड में हुक लाइन की जगह, क्लिप का टाइटल पूरे समय ऊपर रखें",
       "Show the hook line over the first seconds": "शुरू के सेकंड में हुक लाइन दिखाएँ",
+      "Dark box behind the hook line, the title and the Clean captions": "हुक लाइन, टाइटल और Clean कैप्शन के पीछे गहरा बॉक्स",
     },
 
     // ---------------------------------------------------------------- Español
@@ -1008,6 +1009,7 @@ window.I18N = (function () {
       "Add it and continue": "Añadirla y continuar",
       "Keep the clip’s title across the top the whole time, instead of the hook line for the first seconds": "Mantener el título del clip arriba todo el tiempo, en vez de la frase gancho en los primeros segundos",
       "Show the hook line over the first seconds": "Mostrar la frase gancho en los primeros segundos",
+      "Dark box behind the hook line, the title and the Clean captions": "Recuadro oscuro detrás de la frase gancho, el título y los subtítulos Clean",
     },
 
     // -------------------------------------------------------------- Português
@@ -1505,6 +1507,7 @@ window.I18N = (function () {
       "Add it and continue": "Adicionar e continuar",
       "Keep the clip’s title across the top the whole time, instead of the hook line for the first seconds": "Manter o título do clipe no alto o tempo todo, em vez da frase gancho nos primeiros segundos",
       "Show the hook line over the first seconds": "Mostrar a frase gancho nos primeiros segundos",
+      "Dark box behind the hook line, the title and the Clean captions": "Caixa escura atrás da frase gancho, do título e das legendas Clean",
     },
 
     // --------------------------------------------------------------- Français
@@ -2002,6 +2005,7 @@ window.I18N = (function () {
       "Add it and continue": "L'ajouter et continuer",
       "Keep the clip’s title across the top the whole time, instead of the hook line for the first seconds": "Garder le titre du clip en haut tout du long, au lieu de la phrase d'accroche les premières secondes",
       "Show the hook line over the first seconds": "Afficher la phrase d'accroche les premières secondes",
+      "Dark box behind the hook line, the title and the Clean captions": "Cadre sombre derrière la phrase d'accroche, le titre et les sous-titres Clean",
     },
 
     // ---------------------------------------------------------------- Deutsch
@@ -2499,6 +2503,7 @@ window.I18N = (function () {
       "Add it and continue": "Hinzufügen und weiter",
       "Keep the clip’s title across the top the whole time, instead of the hook line for the first seconds": "Den Titel des Clips die ganze Zeit oben zeigen, statt der Hook-Zeile in den ersten Sekunden",
       "Show the hook line over the first seconds": "Die Hook-Zeile in den ersten Sekunden zeigen",
+      "Dark box behind the hook line, the title and the Clean captions": "Dunkler Kasten hinter Hook-Zeile, Titel und Clean-Untertiteln",
     },
 
     // ------------------------------------------------------------------ 日本語
@@ -2996,6 +3001,7 @@ window.I18N = (function () {
       "Add it and continue": "追加して続ける",
       "Keep the clip’s title across the top the whole time, instead of the hook line for the first seconds": "最初の数秒のフックの代わりに、クリップのタイトルをずっと上部に表示",
       "Show the hook line over the first seconds": "最初の数秒にフックの一文を表示",
+      "Dark box behind the hook line, the title and the Clean captions": "フックの一文、タイトル、Clean字幕の後ろに暗い枠を付ける",
     },
 
     // ---------------------------------------------------------------- Русский
@@ -3493,6 +3499,7 @@ window.I18N = (function () {
       "Add it and continue": "Добавить и продолжить",
       "Keep the clip’s title across the top the whole time, instead of the hook line for the first seconds": "Держать заголовок клипа сверху всё время вместо цепляющей фразы в первые секунды",
       "Show the hook line over the first seconds": "Показывать цепляющую фразу в первые секунды",
+      "Dark box behind the hook line, the title and the Clean captions": "Тёмная плашка под цепляющей фразой, заголовком и субтитрами Clean",
     },
   };
 

@@ -2889,14 +2889,14 @@ $("format").onchange = () => {
 const PROFILE_ID = localStorage.getItem("clipmint.profile") || "main";
 const EDIT_KEY = PROFILE_ID === "main" ? "clipmint.edit" : `clipmint.edit.${PROFILE_ID}`;
 const EDIT_DEFAULT = { captions: "bold", caption_font: "", caption_color: "",
-                       caption_text_color: "", caption_position: "auto", caption_size: "m",
+                       caption_text_color: "", caption_position: "auto", caption_size: "m", caption_box: true,
                        cut_pauses: true, punch_ins: true,
                        emoji: false, broll: false, logo: true, title_on_screen: false,
                        hook_line: true, music: false, music_level: "medium", voice_boost: "off", action_zooms: false, sfx: false,
                        reactions: false };
 const EDIT_BOXES = { cut_pauses: "edPauses", punch_ins: "edPunch",
                      emoji: "edEmoji", broll: "edBroll", logo: "edLogo",
-                     title_on_screen: "edTitle", hook_line: "edHook",
+                     title_on_screen: "edTitle", hook_line: "edHook", caption_box: "edBox",
                      music: "edMusic", sfx: "edSfx", reactions: "edReact",
                      action_zooms: "edAction" };
 let editChoice = loadEditChoice();   // what the controls were set to
@@ -3389,6 +3389,7 @@ function drawCaptionSample(spec, w, h) {
   const sample = CAPTION_SAMPLE[spec.captions];
   cap.className = `pv-cap cap-${spec.captions || "off"}${sample ? "" : " hidden"}`;
   if (!sample) return;
+  cap.classList.toggle("no-box", spec.caption_box === false);
   cap.innerHTML = sample.html;
   cap.style.top = `${captionHeight(spec) * 100}%`;
   const face = captionFonts[spec.caption_font];

@@ -122,6 +122,13 @@ Since v1.32.0 you can turn off just the hook line and keep the captions: untick
 **Show the hook line over the first seconds** under the edit, or write *"no hook
 line"* or *"remove the hook text"* in the prompt.
 
+The hook line is left off a clip when it would only repeat what the captions
+are already saying. A hook line you typed yourself always shows.
+
+To keep the words and lose the dark box behind them, untick **Dark box behind
+the hook line, the title and the Clean captions**, or write *"no black box"*.
+The letters get an outline instead.
+
 ### A title across the top instead
 
 Since v1.29.0, ticking **Keep the clip's title across the top the whole time**

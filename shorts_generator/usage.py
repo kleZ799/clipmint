@@ -190,6 +190,18 @@ def mark_exhausted(provider: str, model: str = "") -> None:
         _write(data)
 
 
+def forget(provider: str) -> None:
+    """Drop today's numbers for a provider whose key has just been replaced.
+
+    They were about the old key's allowance. Kept, a new Gemini key is taken
+    for spent until midnight Pacific, and runs go on using the fallback.
+    """
+    with _lock:
+        data = _read()
+        if data["providers"].pop(provider, None) is not None:
+            _write(data)
+
+
 def is_exhausted(provider: str, model: str = "") -> bool:
     """Whether the provider itself has said today's budget is gone.
 

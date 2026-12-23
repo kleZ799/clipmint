@@ -121,6 +121,7 @@ class EditChoice(BaseModel):
     caption_text_color: Optional[str] = None
     caption_position: Optional[str] = None
     caption_size: Optional[str] = None
+    caption_box: Optional[bool] = None
     cut_pauses: Optional[bool] = None
     punch_ins: Optional[bool] = None
     emoji: Optional[bool] = None
@@ -441,6 +442,7 @@ async def get_usage() -> dict:
     # Whether a spent Gemini day would actually be survivable, and on what:
     # the first configured provider in the order the fallback ladder tries.
     fallback = next((name for ident, name, key in (
+        ("gemini", "Gemini", "GEMINI_API_KEY"),
         ("groq", "Groq", "GROQ_API_KEY"),
         ("openrouter", "OpenRouter", "OPENROUTER_API_KEY"),
         ("openai", "OpenAI", "OPENAI_API_KEY"),
@@ -574,7 +576,13 @@ async def set_settings(req: SettingsRequest) -> dict:
             raise HTTPException(400, "The daily cap must be a whole number of requests.")
         values[f"{prefix}_DAILY_LIMIT"] = cap
 
+    new_gemini_key = (provider == "gemini" and key
+                      and key != user_config.get("GEMINI_API_KEY"))
     path = user_config.save(values)
+    if new_gemini_key:
+        # "Spent for today" was said of the old key, not this one.
+        from shorts_generator import usage
+        usage.forget("gemini")
     return {"saved": True, "config_path": str(path),
             "has_key": user_config.has_llm_key()}
 
@@ -619,7 +627,8 @@ async def add_any_key(req: AnyKeyRequest) -> dict:
     key goes. Keys say whose they are by how they start, so the person only
     pastes and the app decides:
 
-      Gemini, first key       the main key
+      Gemini, first key       the main key (a fallback, when another
+                              provider is the chosen one)
       Gemini, another one     a spare, tried when the others' day is spent
       another provider's      that provider's key, a fallback once the
                               chosen one runs out (or the provider, when no
@@ -651,7 +660,10 @@ async def add_any_key(req: AnyKeyRequest) -> dict:
             if not had_any:
                 values["LLM_PROVIDER"] = "gemini"
             user_config.save(values)
-            role = "main"
+            from shorts_generator import usage
+            usage.forget("gemini")
+            # With another provider chosen, it takes over when that one fails.
+            role = "fallback" if had_any else "main"
         else:
             extra = [k for k in re.split(r"[\s,;]+", user_config.get("GEMINI_EXTRA_KEYS", "") or "") if k]
             user_config.save({"GEMINI_EXTRA_KEYS": "\n".join(dict.fromkeys(extra + [key]))})

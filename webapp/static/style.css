@@ -2872,6 +2872,9 @@ body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 /* Dark text chosen: a light edge, and on the boxed style a light box. */
 .pv-cap.dark-text { -webkit-text-stroke-color: #fff; text-shadow: none; }
 .pv-cap.cap-clean.dark-text { background: #f2f2f2; }
+/* The box switched off: an outline instead, as the render draws it. */
+.pv-cap.cap-clean.no-box { background: none; -webkit-text-stroke: .12em #000; paint-order: stroke fill; }
+.pv-cap.cap-clean.no-box.dark-text { -webkit-text-stroke-color: #fff; }
 
 /* ======================= why it ranked ======================= */
 .lib-sort {

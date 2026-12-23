@@ -138,6 +138,10 @@ def call_openai_llm(prompt: str) -> str:
 
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+# The SDK waits ten minutes on a stalled request and then tries twice more, so
+# one stall held the run, and every run queued behind it, for half an hour.
+# Groq answers a ranking chunk in seconds.
+_GROQ_CALL_SECONDS = 2 * 60
 
 
 def call_groq_llm(prompt: str) -> str:
@@ -167,7 +171,8 @@ def call_groq_llm(prompt: str) -> str:
         ) from e
 
     model = current_model("groq")
-    client = OpenAI(api_key=require_groq_key(), base_url=GROQ_BASE_URL)
+    client = OpenAI(api_key=require_groq_key(), base_url=GROQ_BASE_URL,
+                    timeout=_GROQ_CALL_SECONDS)
     response = client.chat.completions.create(
         model=model,
         temperature=0.2,          # same as Gemini's: judgement, not invention
@@ -757,7 +762,12 @@ def _ollama_is_configured() -> bool:
 # Ollama after the free cloud ones -- it is free too, but a small local model
 # ranks worse and slower -- and before the paid ones, so a run with a local
 # model to fall back on never starts spending money.
+# Gemini first: free, and the best ranker of the free ones. A run that starts on
+# it has already given it up by the time this list is read, so this rung is for
+# someone whose chosen provider is another one. It used to be missing, and a
+# Gemini key added when Groq ran out was saved and then never tried.
 _LADDER = (
+    ("gemini", lambda: _gemini_is_configured()),
     ("groq", _groq_is_configured),
     ("openrouter", _openrouter_is_configured),
     ("ollama", _ollama_is_configured),
@@ -851,7 +861,8 @@ def _as_openai_content(parts: list) -> list:
 def _openai_compatible_vision(parts: list, provider: str) -> str:
     from openai import OpenAI  # type: ignore
     if provider == "groq":
-        client, model = OpenAI(api_key=require_groq_key(), base_url=GROQ_BASE_URL), GROQ_VISION_MODEL
+        client, model = OpenAI(api_key=require_groq_key(), base_url=GROQ_BASE_URL,
+                    timeout=_GROQ_CALL_SECONDS), GROQ_VISION_MODEL
     elif provider == "openrouter":
         client, model = _openrouter_client(), current_model("openrouter")
     else:
@@ -868,7 +879,7 @@ def _openai_compatible_vision(parts: list, provider: str) -> str:
 
 def _gemini_is_configured() -> bool:
     try:
-        return bool(require_gemini_key()) and not _gemini_spent_today()
+        return _key_usable("gemini") and not _gemini_spent_today()
     except RuntimeError:
         return False
 

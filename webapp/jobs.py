@@ -27,7 +27,7 @@ import unicodedata
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from shorts_generator import framing, proc, scorecard
 from shorts_generator.layout_spec import LayoutSpec
@@ -381,6 +381,8 @@ class Job:
     # once it is done and the run is only waiting on the video.
     _download_behind: str = ""
     _version: int = 0
+    # Its place in line; see JobStore._enqueue.
+    _ticket: int = 0
 
     @property
     def out_dir(self) -> str:
@@ -479,7 +481,7 @@ class JobStore:
     def __init__(self) -> None:
         self._jobs: Dict[str, Job] = {}
         self._lock = threading.Lock()
-        self._queue: "queue.Queue[str]" = queue.Queue()
+        self._queue: "queue.Queue[Tuple[str, int]]" = queue.Queue()
         # "Shut down the computer when the clips are done", ticked under the
         # progress bar. Kept in memory only, and used once: an app opened
         # tomorrow must not power the PC off because of a box ticked tonight.
@@ -501,11 +503,20 @@ class JobStore:
         # still leaves a run that can be carried on rather than a folder
         # nobody can explain.
         self._persist(job)
-        self._queue.put(job.id)
+        self._enqueue(job)
         depth = self._queue.qsize()
         if depth > 1:
             self._update(job, message=f"Queued — {depth - 1} job(s) ahead")
         return job
+
+    def _enqueue(self, job: Job) -> None:
+        """Put a run in line. Only its newest place counts: one that was
+        stopped while waiting leaves its old place behind, and carrying it on
+        would otherwise run it twice."""
+        with self._lock:
+            job._ticket += 1
+            ticket = job._ticket
+        self._queue.put((job.id, ticket))
 
     def get(self, job_id: str) -> Optional[Job]:
         with self._lock:
@@ -625,7 +636,7 @@ class JobStore:
             job.clips = []
             job.log.append("--- trying again ---")
             job._version += 1
-        self._queue.put(job.id)
+        self._enqueue(job)
         return job
 
     def carry_on(self, job: Job) -> Job:
@@ -652,7 +663,7 @@ class JobStore:
             job.message = "Queued — carrying on where it stopped"
             job.log.append("--- carrying on after the app closed ---")
             job._version += 1
-        self._queue.put(job.id)
+        self._enqueue(job)
         return job
 
     def stop(self, job: Job) -> Job:
@@ -763,7 +774,7 @@ class JobStore:
             job.message = f"Queued — rendering {n} clip(s) again, {why}"
             job.log.append(f"--- rendering {n} clip(s) again, {why} ---")
             job._version += 1
-        self._queue.put(job.id)
+        self._enqueue(job)
         return job
 
     def retry_clips(self, job: Job) -> Job:
@@ -786,7 +797,7 @@ class JobStore:
             job.message = f"Queued — rendering {len(failed)} clip(s) again"
             job.log.append("--- rendering the failed clips again ---")
             job._version += 1
-        self._queue.put(job.id)
+        self._enqueue(job)
         return job
 
     # --- persistence ------------------------------------------------------
@@ -1047,10 +1058,14 @@ class JobStore:
 
     def _run_forever(self) -> None:
         while True:
-            job_id = self._queue.get()
+            job_id, ticket = self._queue.get()
             job = self.get(job_id)
-            if job is None or job.stop_requested:
-                continue        # deleted, or stopped while it waited its turn
+            if job is None or job.stop_requested or ticket != job._ticket:
+                # Deleted, stopped while it waited its turn, or put back in
+                # line since. Still counted as dealt with, or "shut down when
+                # done" would wait for it for ever.
+                self._queue.task_done()
+                continue
             with self._lock:
                 job.started_at = time.time()
                 job.finished_at = None

@@ -53,7 +53,7 @@ import json
 import re
 from typing import Callable, Dict, List, Optional
 
-from . import content_kinds, playbook
+from . import captions, content_kinds, playbook
 
 LLMFn = Callable[[str], str]
 
@@ -207,6 +207,7 @@ HOOK_TEXT rules:
 - Under 8 words, sentence case, no ending punctuation
 - It must raise something the next three seconds answer
 - Never the same sentence as any title
+- Never the words the clip opens on: the captions show those at the same moment
 
 SEARCH_PHRASE: the single phrase this clip should rank for, 2-5 words, lowercase.
 
@@ -976,6 +977,15 @@ def _pick_tags(options: List[Dict]) -> List[str]:
     return _clean_tags([o["tag"] for o in options], [])
 
 
+def _own_title(h: Dict) -> str:
+    """The clip's title from ranking, unless it only repeats the opening line."""
+    title = re.sub(r"\s+", " ", str(h.get("title") or "")).strip()
+    said = h.get("hook_sentence") or h.get("first_line") or ""
+    if title == "Untitled Highlight" or captions.repeats(title, said):
+        return ""
+    return title
+
+
 def _fallback_for(h: Dict, video_meta: Optional[Dict],
                   subject: Optional[Dict] = None) -> Dict:
     """Metadata derived from the highlight alone, when the LLM can't be reached.
@@ -985,7 +995,9 @@ def _fallback_for(h: Dict, video_meta: Optional[Dict],
     and upload it, which beats an empty box next to a finished clip.
     """
     who = clip_subject(h, subject)
-    title = (h.get("hook_sentence") or h.get("title") or "Watch this").strip()
+    # The ranking model's own title first. The opening line used to be, and a
+    # title that is only what the clip says earned about a tenth of the views.
+    title = _own_title(h) or (h.get("hook_sentence") or "Watch this").strip()
     title = re.sub(r"\s+", " ", title).rstrip(" .,-")
     if who.get("confirmed") and who["subject"].lower() not in title.lower():
         title = f"{title} | {who['subject']}"
@@ -1020,7 +1032,8 @@ def _fallback_for(h: Dict, video_meta: Optional[Dict],
         "tags": _pick_tags(options),
         "tag_options": options,
         "hashtags": hashtags,
-        "hook_text": (h.get("hook_sentence") or h.get("title") or "")[:HOOK_LIMIT],
+        # Never the opening line: the captions are already showing it.
+        "hook_text": _own_title(h)[:HOOK_LIMIT],
         "search_phrase": "",
         "why_it_works": h.get("virality_reason", ""),
         "about": _about(who),
@@ -1131,6 +1144,8 @@ def _coerce_entry(item: Dict, h: Dict, video_meta: Optional[Dict],
         model_tags = model_tags.split(",")
     tag_opts = _tag_options(model_tags, who, subject, _format_terms(who))
     hook = re.sub(r"\s+", " ", str(item.get("hook_text") or "")).strip()[:HOOK_LIMIT]
+    if captions.repeats(hook, h.get("hook_sentence") or h.get("first_line") or ""):
+        hook = ""        # what the captions say already; the fallback is better
 
     entry = {
         "title": title,

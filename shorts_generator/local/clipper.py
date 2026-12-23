@@ -47,6 +47,11 @@ DETECT_WIDTH = 640
 # How far the face may drift from the window's centre, as a fraction of the
 # window, before the window moves. The larger this is, the stiller the shot.
 DEAD_ZONE = 0.12
+# A face that comes to rest inside the dead zone used to be left there, up to
+# 12% off-centre for the whole clip. One that stays this far to the same side
+# for this long is centred, with the same slow ease as any other move.
+SETTLE_ZONE = 0.03
+SETTLE_SECONDS = 1.5
 # How long a re-centre takes to ease in and out, as the Gaussian's sigma.
 EASE_SECONDS = 0.45
 # A jump bigger than this fraction of the window between two samples is a cut
@@ -237,8 +242,10 @@ def _gaussian(values, sigma: float):
     return np.convolve(padded, k, mode="valid")
 
 
-def _operate(values, dead_zone: float, cut_jump: float):
-    """Hold the window still until the target leaves the dead zone.
+def _operate(values, dead_zone: float, cut_jump: float,
+             settle_zone: float = 0.0, settle: int = 0):
+    """Hold the window still until the target leaves the dead zone, or has
+    stayed to one side of it for `settle` samples.
 
     Returns the held positions and the sample indices where the source cut.
     """
@@ -252,6 +259,11 @@ def _operate(values, dead_zone: float, cut_jump: float):
         elif abs(v - cur) > dead_zone:
             held.append(v)
         else:
+            since = i - settle + 1
+            if settle and since >= (cuts[-1] if cuts else 0):
+                recent = [float(x) for x in values[since:i + 1]]
+                if min(recent) > cur + settle_zone or max(recent) < cur - settle_zone:
+                    cur = sorted(recent)[len(recent) // 2]
             held.append(cur)
     return held, cuts
 
@@ -293,7 +305,8 @@ def plan_path(times: List[float], track: List[Optional[Tuple[float, float, float
     for want, span, limit in ((want_x, crop_w, src_w - crop_w),
                               (want_y, crop_h, src_h - crop_h)):
         want = np.clip(want, 0, max(0, limit))
-        held, cuts = _operate(want, DEAD_ZONE * span, CUT_JUMP * span)
+        held, cuts = _operate(want, DEAD_ZONE * span, CUT_JUMP * span,
+                              SETTLE_ZONE * span, int(SETTLE_SECONDS * DETECT_PER_SECOND))
         held = np.asarray(held)
         # Smooth each stretch between cuts on its own, so a cut stays a cut.
         smooth = np.empty_like(held)

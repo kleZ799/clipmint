@@ -86,7 +86,7 @@ def pick_output_size(src_w: int, src_h: int, aspect_ratio: str,
 LAYOUTS = ("stacked", "facetrack", "center")
 # The LayoutSpec fields that describe the edit rather than the framing.
 EDIT_FIELDS = ("captions", "caption_font", "caption_color", "caption_text_color",
-               "caption_position", "caption_size", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
+               "caption_position", "caption_size", "caption_box", "cut_pauses", "punch_ins", "emoji", "broll", "logo",
                "title_on_screen", "hook_line", "music", "music_level", "sfx", "reactions",
                "voice_boost", "action_zooms")
 
@@ -210,6 +210,9 @@ class LayoutSpec:
     caption_position: str = "auto"
     # How big the words are over the style's own size (captions.SIZES).
     caption_size: str = "m"
+    # The dark box behind the hook line, the title and the Clean style. Off
+    # outlines the letters instead; testers asked how to take the box away.
+    caption_box: bool = True
     # Take out quiet pauses and "um"s. A pause with sound in it is kept.
     cut_pauses: bool = True
     # Zoom in on the lines said with emphasis.
@@ -301,7 +304,7 @@ class LayoutSpec:
         self.caption_size = caption_styles.normalise_size(self.caption_size)
         for name in ("cut_pauses", "punch_ins", "emoji", "broll", "logo", "title_on_screen",
                      "hook_line", "music", "sfx", "reactions", "captions_only",
-                     "action_zooms"):
+                     "action_zooms", "caption_box"):
             setattr(self, name, bool(getattr(self, name)))
         if self.captions_only:
             # The whole video, captioned and nothing else. Captions cannot be
@@ -454,6 +457,8 @@ class LayoutSpec:
             bits.append("title on top")
         elif not self.hook_line:
             bits.append("no hook line")
+        if not self.caption_box:
+            bits.append("no box behind the text")
         return ", ".join(bits)
 
     def _describe_layout(self) -> str:
@@ -810,6 +815,13 @@ _STYLE_WORD = "(" + "|".join(caption_styles.PRESETS) + ")"
 # pauses" would otherwise switch on the exact-span parser, and "zoom in on
 # emphasis" would tighten the webcam crop.
 _EDIT_PHRASES = [
+    # Before "no captions", which would read "no caption box" as captions off.
+    # "Black bars" alone is left out: that usually means the letterbox.
+    (rf"\b(?:no|without|remove|hide|drop|turn off) (?:the |a |any |that )?(?:(?:black|dark) )?"
+     rf"(?:(?:{_CAPTION_WORD}|text) (?:box(?:es)?|bars?|background)\b"
+     rf"|(?:box(?:es)?|bars?|background) (?:behind|around|under) (?:the |my )?(?:{_CAPTION_WORD}|text|words|hook|title)\b)"
+     r"|\b(?:no|without|remove|hide|drop) (?:the |a |any |that )?(?:black|dark) box(?:es)?\b",
+     "caption_box", False),
     (rf"\b(?:no|without|turn off|remove the|hide the)\s+{_CAPTION_WORD}\b"
      rf"|\b{_CAPTION_WORD}\s+off\b", "captions", caption_styles.OFF),
     (rf"\b{_STYLE_WORD}\s+{_CAPTION_WORD}\b", "captions", None),
@@ -918,7 +930,8 @@ def _parse_edit(p: str, spec: LayoutSpec) -> tuple:
                      "music": "background music", "sfx": "sound effects",
                      "reactions": "reactions from your library",
                      "action_zooms": "zooms on the action",
-                     "hook_line": "hook line"}[name]
+                     "hook_line": "hook line",
+                     "caption_box": "box behind the text"}[name]
             spec.notes.append(f"{label} → {'on' if value else 'off'}")
         found.add(name)
         p = p[:m.start()] + " " + p[m.end():]
@@ -1104,6 +1117,7 @@ a choice they made somewhere else in the app.
 - "caption_text_color": colour of the other caption words, as RRGGBB
 - "caption_position": "top" | "middle" | "bottom"
 - "caption_size": "s" | "m" | "l" | "xl" (small / normal / big / huge captions)
+- "caption_box": false when they want no black/dark box or bar behind the text
 - "cut_pauses", "punch_ins", "emoji", "broll": true | false
   (cut silences / zoom on emphasis / pop emoji / stock footage)
 - "music": true | false (background music from their music folder)

@@ -126,6 +126,8 @@ class Options:
     caption_text_color: str = ""
     caption_position: str = "auto"
     caption_size: str = "m"
+    # The dark box behind the hook line, the title and the Clean style.
+    caption_box: bool = True
     cut_pauses: bool = False
     punch_ins: bool = False
     emoji: bool = False
@@ -204,6 +206,7 @@ def options_from_spec(spec, kind: Optional[str] = None) -> Options:
         caption_text_color=captions.normalise_colour(getattr(spec, "caption_text_color", "")),
         caption_position=captions.normalise_position(getattr(spec, "caption_position", "auto")),
         caption_size=captions.normalise_size(getattr(spec, "caption_size", "m")),
+        caption_box=bool(getattr(spec, "caption_box", True)),
         cut_pauses=bool(getattr(spec, "cut_pauses", False)),
         punch_ins=bool(getattr(spec, "punch_ins", False)),
         emoji=bool(getattr(spec, "emoji", False)),
@@ -721,6 +724,13 @@ def analyse(path: str, highlight: Dict, opts: Options,
         # The hook line rides with the captions; a title asked for by name is
         # shown even with captions off.
         plan.hook = str(seo.get("hook_text") or "").strip() if opts.captions != captions.OFF and opts.hook_line else ""
+        # The same words twice on one screen read as a mistake: testers called
+        # it "two captions". Words a person typed are theirs to repeat.
+        if plan.hook and not seo.get("edited") and captions.repeats_opening(
+                plan.hook, plan.caption_words):
+            print(f"[edit] no hook line on this clip - \"{plan.hook}\" is what the "
+                  f"captions already say", flush=True)
+            plan.hook = ""
         if opts.title_on_screen:
             # Hashtags belong in the description, not burned into the picture.
             title = re.sub(r"\s+", " ", re.sub(r"#\w+", "", str(
@@ -1088,6 +1098,7 @@ def render(plan: Plan, opts: Options) -> Dict:
                                         font=opts.caption_font, colour=opts.caption_color,
                                         text_colour=opts.caption_text_color,
                                         size=opts.caption_size,
+                                        box=opts.caption_box,
                                         layers=plan.text_layers,
                                         length=plan.new_duration)
             if script:

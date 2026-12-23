@@ -246,8 +246,11 @@ def caption_y(layout: str, aspect_ratio: str, cam_panel_fraction: float,
 
 
 def look(style: str, font: str = "", colour: str = "", text_colour: str = "",
-         size: str = "m") -> Dict:
+         size: str = "m", box: bool = True) -> Dict:
     """A style's preset with the face and colours someone chose put over it.
+
+    `box` off takes the dark box off a boxed style and outlines its letters
+    instead, the way the other styles stay readable over a bright picture.
 
     A swapped face is sized by fit(). Dark text gets a light edge, and
     on the boxed style a light box, so it never sits black on black.
@@ -267,6 +270,9 @@ def look(style: str, font: str = "", colour: str = "", text_colour: str = "",
     if _dark(preset["primary"]):
         preset["edge"] = "FFFFFF"
         preset["box_colour"] = "F2F2F2"
+    if preset["box"] and not box:
+        # On the boxed style "outline" is the box's padding, not a letter edge.
+        preset.update(box=False, outline=0.0075, shadow=0.003)
     scale = SIZES[normalise_size(size)]
     if scale != 1.0:
         for k in ("size", "outline", "shadow"):
@@ -529,7 +535,8 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
               hook_windows: Sequence[Tuple[float, float]] = (),
               font: str = "", colour: str = "", text_colour: str = "",
               hook_chars: int = HOOK_CHARS, size: str = "m",
-              layers: Sequence[Dict] = (), length: float = 0.0) -> str:
+              layers: Sequence[Dict] = (), length: float = 0.0,
+              box: bool = True) -> str:
     """An ASS script that captions `words` in `style`. "" when there is nothing
     to say.
 
@@ -541,7 +548,7 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
     `font`, `colour` and `text_colour` swap the style's face, the spoken
     word's colour and the rest of the line's -- see look().
     """
-    preset = look(style, font, colour, text_colour, size)
+    preset = look(style, font, colour, text_colour, size, box)
     if not preset:
         return ""
 
@@ -629,6 +636,11 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
     if not events:
         return ""
 
+    # With the box off, the hook line gets a letter edge like the captions'.
+    hook_look = (f"3,{round(hook_size * 0.32, 1)},0" if box
+                 else f"1,{round(hook_size * 0.14, 1)},{round(hook_size * 0.05, 1)}")
+    hook_edge = _ass_colour("141414", 0x30) if box else _ass_colour("000000")
+
     header = (
         "[Script Info]\n"
         "ScriptType: v4.00+\n"
@@ -647,8 +659,8 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
         f"{edge if not preset['box'] else back},{back},0,0,0,0,100,100,"
         f"{preset['spacing']},0,{border_style},{outline},{shadow},5,{margin},{margin},0,1\n"
         f"Style: Hook,{preset['font']},{hook_size},{_ass_colour('FFFFFF')},"
-        f"{_ass_colour('FFFFFF')},{_ass_colour('141414', 0x30)},{_ass_colour('141414', 0x30)},"
-        f"0,0,0,0,100,100,0,0,3,{round(hook_size * 0.32, 1)},0,8,{margin},{margin},"
+        f"{_ass_colour('FFFFFF')},{hook_edge},{hook_edge},"
+        f"0,0,0,0,100,100,0,0,{hook_look},8,{margin},{margin},"
         f"{int(round(height * 0.06))},1\n"
         f"Style: Txt,Montserrat Black,{max(12, int(round(base * 0.06)))},"
         f"{_ass_colour('FFFFFF')},{_ass_colour('FFFFFF')},{_ass_colour('000000')},"
@@ -664,6 +676,37 @@ def build_ass(words: List[Dict], style: str, width: int, height: int,
 
 def _key(word: str) -> str:
     return re.sub(r"[^\w']+", "", str(word or "").lower())
+
+
+# How far into the clip speech is compared with the hook line. Longer than the
+# line is up for, because the sentence it repeats can still be going.
+_REPEAT_WITHIN = HOOK_SECONDS + 3.0
+
+
+def repeats(line: str, said: str) -> bool:
+    """Is `line` just the words of `said`? Punctuation and case don't count.
+
+    Most of its words, in order, is enough: a model copying the opening line
+    often tidies a word or two on the way.
+    """
+    a = [k for k in map(_key, (line or "").split()) if k]
+    b = [k for k in map(_key, (said or "").split()) if k]
+    if not a or not b:
+        return False
+    if len(a) < 3:
+        # One or two words prove little unless they are the whole of both.
+        # Languages written without spaces land here as one long "word".
+        whole = "".join(a)
+        return a == b or (len(whole) >= 6 and not whole.isascii() and whole in "".join(b))
+    same = sum(m.size for m in
+               difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks())
+    return same / len(a) >= 0.75
+
+
+def repeats_opening(line: str, words: List[Dict]) -> bool:
+    """Would a hook line show the same words as the captions under it?"""
+    early = [w for w in words or [] if float(w.get("start") or 0.0) < _REPEAT_WITHIN]
+    return repeats(line, plain_text(early)) if early else False
 
 
 def plain_text(words: List[Dict]) -> str:
