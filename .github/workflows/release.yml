@@ -168,17 +168,30 @@ jobs:
           # page, and died unpacking it. So unpacking is part of the attempt --
           # an archive that will not open, or has no ffmpeg.exe in it, is
           # thrown away and fetched again like any other failure.
-          $url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          #
+          # Two hosts, tried in turn, as in the other two jobs, which wait for
+          # this one: if it can't get ffmpeg, nothing ships at all. The second
+          # is the same author's copy on GitHub, a fixed version held to its
+          # checksum.
+          $primary = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          $backup = "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip"
+          $backupSum = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
           $ok = $false
           foreach ($attempt in 1..5) {
+            $url = if ($attempt % 2) { $primary } else { $backup }
             try {
               Write-Host "downloading $url (attempt $attempt of 5)"
               # Bounded, so a transfer that stalls fails this attempt instead
               # of waiting out the job's whole time limit.
               Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip -UseBasicParsing -TimeoutSec 600
+              if ($url -eq $backup -and (Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash -ne $backupSum) {
+                throw "the backup does not match its checksum"
+              }
               Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp -Force
-              if (-not (Get-ChildItem ffmpeg-tmp -Recurse -Filter ffmpeg.exe)) {
-                throw "the archive has no ffmpeg.exe in it"
+              foreach ($tool in "ffmpeg.exe", "ffprobe.exe") {
+                if (-not (Get-ChildItem ffmpeg-tmp -Recurse -Filter $tool)) {
+                  throw "the archive has no $tool in it"
+                }
               }
               $ok = $true
               break
@@ -189,7 +202,7 @@ jobs:
               if ($attempt -lt 5) { Start-Sleep -Seconds (15 * $attempt) }
             }
           }
-          if (-not $ok) { throw "could not download a working ffmpeg after 5 attempts" }
+          if (-not $ok) { throw "could not download a working ffmpeg from $primary or $backup" }
           New-Item -ItemType Directory -Force -Path bin | Out-Null
           Get-ChildItem ffmpeg-tmp -Recurse -Include ffmpeg.exe, ffprobe.exe |
             ForEach-Object { Copy-Item $_.FullName -Destination bin }

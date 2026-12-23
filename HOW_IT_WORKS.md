@@ -3666,8 +3666,9 @@ Retrying one host doesn't help when that host stays broken. For v1.40.1
 johnvansickle.com answered all five attempts with a web page, and the release
 went out without its Linux download until the job was run again. So the Linux
 job now takes turns between it and a fixed, checksummed copy on GitHub
-(eugeneware/ffmpeg-static), and the Mac job already alternates with
-ffmpeg.martin-riedl.de. Windows still has gyan.dev alone.
+(eugeneware/ffmpeg-static). The Mac job alternates with ffmpeg.martin-riedl.de,
+and the Windows job with the gyan.dev author's own GitHub copy (GyanD/codexffmpeg),
+also checksummed. Windows matters most: the other two jobs wait for it.
 
 **Every fetched ffmpeg has to burn a caption.** Captions need ffmpeg built with
 libass, and a build without it fails quietly: the edit keeps each plain clip
