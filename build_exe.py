@@ -137,7 +137,8 @@ def _stamp_bundle(app: Path) -> None:
     data["CFBundleVersion"] = APP_VERSION
     data["CFBundleDisplayName"] = "ClipMint"
     data["NSHumanReadableCopyright"] = (
-        "MIT licence. Source: github.com/klez799/clipmint")
+        "Copyright (c) 2026 Parth Bhadana. PolyForm Shield 1.0.0. "
+        "Source: github.com/kleZ799/clipmint")
 
     # The window is a view onto a server this app runs itself, on 127.0.0.1
     # over plain http, and App Transport Security blocks that by default --
@@ -335,6 +336,11 @@ def main() -> int:
 
         # The UI files are read from disk at runtime, so they must ship.
         "--add-data", f"{ROOT / 'webapp' / 'static'}{sep}webapp/static",
+
+        # Both licences travel with the app: each one requires its notice to
+        # go with every copy.
+        "--add-data", f"{ROOT / 'LICENSE'}{sep}.",
+        "--add-data", f"{ROOT / 'LICENSE-MIT.txt'}{sep}.",
 
         # YuNet, the face detector. faces.py looks for it under the bundle's
         # assets/models and falls back to Haar if it is missing, so a build

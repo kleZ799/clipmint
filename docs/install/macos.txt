@@ -174,8 +174,9 @@ Nothing is installed anywhere else, and nothing was added to your login
 items or your system.
 
 
-MIT licensed. Fork it, ship it, build on it -- the licence asks one thing:
-keep the copyright notice.
+Free to use, paid work included. Licensed under PolyForm Shield 1.0.0:
+ask me before you offer a competing product built from it.
+https://github.com/kleZ799/clipmint/blob/main/LICENSE
 
 Built by Parth Bhadana.
 youtube.com/@ParthBhadana799 | github.com/kleZ799 | discord.gg/jnMrGbBz3m

@@ -29,7 +29,7 @@ the places where another tool does more than ClipMint are listed too.
 | Free plan limits | None. No credits, no watermark, no expiry | Media deleted after 3 days | No free plan listed | 60 minutes a month, 720p, watermark, 3-day storage |
 | Where it runs | Your PC (Windows; Mac and Linux in beta) | Their servers | Their servers | Their servers |
 | Your video is uploaded to them | **No**. Transcription runs locally; only the transcript text goes to the AI provider you choose | Yes | Yes | Yes |
-| Open source | **Yes, MIT** | No | No | No |
+| Public source code | **Yes** (PolyForm Shield) | No | No | No |
 | Account needed | No | Yes | Yes | Yes |
 
 Sources: [Opus Clip pricing](https://www.opus.pro/pricing) ·
@@ -44,7 +44,7 @@ nothing.
 
 | | What it is | Pick it over ClipMint if you want |
 |---|---|---|
-| **ClipMint** | Desktop app, MIT, one file to download | (see below) |
+| **ClipMint** | Desktop app, one file to download. Its source is public, but the licence bars competing products, so it isn't open source | (see below) |
 | [Clips Kitty](https://github.com/mozzie49/clips-studio) | Local desktop app | AI dubbing into 19 languages, posting to several platforms, an AI edit chat, an MCP server, Twitch and Kick VODs |
 | [OpenShorts](https://www.openshorts.app/alternatives) | Self-hosted with Docker (MIT), or a hosted plan | A server you run yourself, or dubbing |
 | [ViralMint](https://viralmint.net/alternatives/opus-clip/) | Desktop app, AGPL-3.0 | A different take on the same local pipeline |

@@ -2,7 +2,7 @@
 
 _Last updated: 19 December 2026_
 
-ClipMint is a free, open-source desktop app that turns long videos into Shorts.
+ClipMint is a free desktop app that turns long videos into Shorts.
 It is made by Parth Bhadana. This policy covers the ClipMint app for Windows,
 macOS and Linux, the source code at
 [github.com/kleZ799/clipmint](https://github.com/kleZ799/clipmint), and the

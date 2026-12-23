@@ -219,7 +219,7 @@ uploads can be public.
 - The privacy policy: `https://clipmint.dev/privacy.html`
 - The source code: `https://github.com/kleZ799/clipmint`
 - **How it uses the API**, in plain words. For example:
-  > ClipMint is a free, open-source desktop app for creators. It cuts their own
+  > ClipMint is a free desktop app for creators. It cuts their own
   > long videos, such as stream VODs and podcasts, into vertical Shorts.
   > When a user presses "Upload to YouTube" on a clip, it calls videos.insert
   > once for that clip with the title, description, tags, category, audience

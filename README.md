@@ -12,7 +12,7 @@
 
 <sub>▶ ClipMint in 60 seconds, on YouTube</sub>
 
-A free, open-source AI clip generator for podcasts, interviews, vlogs,
+A free AI clip generator, with public source code, for podcasts, interviews, vlogs,
 tutorials, gaming videos and stream VODs. It works out what kind of video it is, finds the moments
 worth posting, cuts them to 9:16, burns in word-by-word captions, cuts the dead
 air, and writes the title, captions and hashtags for **YouTube Shorts,
@@ -31,7 +31,7 @@ your reactions ranked, your webcam over the gameplay, clipped the same day.
 
 
 [![Download](https://img.shields.io/badge/⬇_Download_for_Windows-224_MB-ff0033?style=for-the-badge)](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe)
-[![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/license-PolyForm_Shield-green?style=for-the-badge)](LICENSE)
 
 [![Download for Mac](https://img.shields.io/badge/⬇_Download_for_Mac-BETA_·_Apple_Silicon-f59e0b?style=for-the-badge)](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-macOS-arm64.zip)
 
@@ -1912,12 +1912,23 @@ Conflicts, when they happen, land almost entirely in `highlights.py` — upstrea
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Upstream work © Anil Chandra Naidu Matcha; modifications © Parth Bhadana.
+[PolyForm Shield 1.0.0](LICENSE), © Parth Bhadana. In short (the licence itself is what counts):
+
+- **Use ClipMint freely**, monetised channels and paid client work included.
+- **Read the source, change it and share it**, as long as you pass on the licence and the copyright notice.
+- **Don't offer a competing product built from it**, paid or free, on any platform, without my
+  permission. [Ask me first](https://github.com/kleZ799/clipmint/issues/new).
+
+The licence doesn't cover the ClipMint name or logo. Please don't present your own version as ClipMint, or
+ClipMint as your own work.
+
+This makes ClipMint source-available, not open source. v1.40.3 and earlier came out under the MIT licence and
+stay under it. So do the upstream code, © Anil Chandra Naidu Matcha, and what other people contributed
+while the project was MIT. That notice is in [LICENSE-MIT.txt](LICENSE-MIT.txt).
 
 The published `ClipMint.exe` also carries ffmpeg and ffprobe (the
-[gyan.dev](https://www.gyan.dev/ffmpeg/builds/) essentials build), which are licensed under the
-GPL v3 — not MIT. That covers the bundled binaries only; this repository's own
-source stays MIT, and building from source pulls in no ffmpeg at all.
+[gyan.dev](https://www.gyan.dev/ffmpeg/builds/) essentials build). Those programs are licensed under the
+GPL v3, not under ClipMint's licence.
 
 ---
 
@@ -1937,8 +1948,8 @@ this app still runs on, and the one the Groq fallback was later built beside.
 highlight JSON parsing survive bad model output, plus the VAD-off default and a
 CUDA fallback in `local/transcriber.py`. The VAD default is still what ships.
 
-Their work is in this repository because it earned its place, and the MIT
-licence keeps their names on it. Everything else — the desktop application, the
+Their work is in this repository because it earned its place, and the
+[MIT licence](LICENSE-MIT.txt) it came under keeps their names on it. Everything else — the desktop application, the
 stream-aware ranking, the renderers, the job runner, the interface, the
 packaging — is mine.
 
@@ -1965,8 +1976,8 @@ The cars are on Instagram at [@carvibesverse](https://www.instagram.com/carvibes
 ClipMint is free, and stays free. If it saves you time,
 [buy me a coffee](https://buymeacoffee.com/parthbhadana) — it pays for the hours that keep it working.
 
-Built and maintained by me. If you use it, fork it, or ship anything based on
-it, the MIT licence asks one thing in return: keep the copyright notice.
+Built and maintained by me. Use it freely, paid work included. Before you offer a
+competing product built from it, [the licence](LICENSE) says to ask me.
 
 How it's built, what was hard and what I'd change is in the
 [engineering case study](docs/case-study.md). I'm open to software engineering

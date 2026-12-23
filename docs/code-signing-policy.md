@@ -1,17 +1,13 @@
 # Code signing policy
 
 **The Windows build is not code-signed yet.** This page is the policy it will
-be signed under, written before applying to
-[SignPath Foundation](https://signpath.org/) for the free certificate it issues
-to open-source projects. Nothing here claims a signature that does not exist:
-until the application is accepted and a signed release is out, `ClipMint.exe`
-is unsigned, and Windows will say so. Progress is tracked in
+be signed under once it has a certificate. The first plan was the free one
+[SignPath Foundation](https://signpath.org/) issues to open-source projects.
+ClipMint's source is public but its licence is no longer an open-source one, so
+it needs a certificate from somewhere else. Nothing here claims a signature that
+does not exist: until a signed release is out, `ClipMint.exe` is unsigned, and
+Windows will say so. Progress is tracked in
 [#19](https://github.com/kleZ799/clipmint/issues/19).
-
-<!-- Once the application is accepted, replace the paragraph above with:
-Free code signing provided by [SignPath.io](https://about.signpath.io/),
-certificate by [SignPath Foundation](https://signpath.org/).
--->
 
 ## What gets signed
 
@@ -50,7 +46,7 @@ repository and is not signed by this project:
 
 One thing goes into the published build that is not in the repository: the
 Google client ID used to connect a YouTube channel. YouTube's API policies do
-not allow it in open source, so the workflow reads it from a repository
+not allow it in public code, so the workflow reads it from a repository
 secret. A build made without it works the same, and asks you for your own.
 
 ## Who does what
@@ -65,7 +61,7 @@ ClipMint has one maintainer, so the three roles are one person.
 
 Changes from other people only arrive as pull requests, and nobody else can
 push to the repository or start a release. Under this policy the maintainer's
-GitHub and SignPath accounts must both use two-factor sign-in.
+GitHub and code-signing accounts must both use two-factor sign-in.
 
 ## Privacy
 

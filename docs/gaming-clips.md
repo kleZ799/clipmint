@@ -1,6 +1,6 @@
 # Turn GTA 6 streams into YouTube Shorts, free
 
-**ClipMint is a free, open-source app that turns a GTA 6 (GTA VI) stream or
+**ClipMint is a free app that turns a GTA 6 (GTA VI) stream or
 gameplay recording into captioned vertical Shorts, Reels and TikToks on your own
 PC.** Give it the VOD. It finds the moments worth posting, stacks your webcam
 over the gameplay at 9:16, burns in captions, cuts the dead air, writes the
@@ -120,7 +120,7 @@ including where they do more, is [here](compare.md).
 ## Questions
 
 **Is there a free GTA 6 clip maker?**
-ClipMint is free and open source (MIT). It has no credits, no watermark and
+ClipMint is free, and its source code is public. It has no credits, no watermark and
 no account. You need an AI key for the ranking, and a
 [Gemini key is free](https://aistudio.google.com/apikey). Or run a model
 on your own PC through [Ollama](https://ollama.com) with no key at all.

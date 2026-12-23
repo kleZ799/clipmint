@@ -5080,7 +5080,7 @@ how every clip is packaged — and needs no release to reach people.
 ClipMint is free, and stays free. If it saves you time,
 [buy me a coffee](https://buymeacoffee.com/parthbhadana) — it pays for the hours that keep it working.
 
-Built and maintained by me. If you use it, fork it, or ship anything based on
-it, the MIT licence asks one thing in return: keep the copyright notice.
+Built and maintained by me. Use it freely, paid work included. Before you offer a
+competing product built from it, [the licence](LICENSE) says to ask me.
 
 Repository: <https://github.com/kleZ799/clipmint>

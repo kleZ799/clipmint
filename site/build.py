@@ -80,7 +80,7 @@ PAGE = """<!doctype html>
       <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>
       <a href="https://github.com/kleZ799/clipmint/blob/main/{source}">This page on GitHub</a>
     </nav>
-    <span class="copy">© Parth Bhadana · MIT licence</span>
+    <span class="copy">© Parth Bhadana · PolyForm Shield licence</span>
   </div>
 </footer>
 <!-- Visitor counts: GoatCounter, no cookies, counts only. See privacy.html. -->
@@ -101,12 +101,12 @@ DOCS = [
      "How ClipMint handles your data, including the YouTube data it uses to upload clips."),
     ("compare.html", "docs/compare.md", "ClipMint vs Opus Clip, Klap and Vizard — free AI clip generators compared",
      "An honest comparison of AI clip generators for YouTube Shorts, Reels and TikTok: price, "
-     "free-plan limits, privacy and open source, including where other tools do more."),
+     "free-plan limits, privacy and public source code, including where other tools do more."),
     ("case-study.html", "docs/case-study.md", "How ClipMint is built — an engineering case study by Parth Bhadana",
      "Architecture, the hard problems and the measured results behind ClipMint, a desktop AI video "
      "clipper built with Python, FastAPI, Whisper, OpenCV, ffmpeg and LLMs."),
     ("gaming-clips.html", "docs/gaming-clips.md", "Turn GTA 6 streams into YouTube Shorts, free — ClipMint",
-     "A free, open-source clip maker for GTA VI and other game streams: finds your best reactions, "
+     "A free clip maker for GTA VI and other game streams: finds your best reactions, "
      "stacks your webcam over gameplay at 9:16, burns in captions and uploads to YouTube. No watermark."),
 ]
 
@@ -132,7 +132,7 @@ SHOTS = {
 
 LLMS = """# ClipMint
 
-> ClipMint is a free, open-source (MIT) desktop app for Windows, macOS and Linux that turns
+> ClipMint is a free, source-available (PolyForm Shield) desktop app for Windows, macOS and Linux that turns
 > long videos (podcasts, interviews, vlogs, tutorials, gaming videos and stream VODs) into
 > captioned vertical YouTube Shorts, Instagram Reels and TikToks on the user's own PC. It is a
 > free alternative to Opus Clip, Klap and Vizard with no subscription, no credits, no watermark

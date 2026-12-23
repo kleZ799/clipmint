@@ -26,7 +26,7 @@ VSVersionInfo(
           StringStruct('FileVersion', '1.40.3'),
           StringStruct('InternalName', 'ClipMint'),
           StringStruct('LegalCopyright',
-                       'Copyright (c) 2026 Parth Bhadana. MIT licensed. '
+                       'Copyright (c) 2026 Parth Bhadana. PolyForm Shield 1.0.0. '
                        'github.com/kleZ799/clipmint'),
           StringStruct('OriginalFilename', 'ClipMint.exe'),
           StringStruct('ProductName', 'ClipMint'),
