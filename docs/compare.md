@@ -121,3 +121,7 @@ built is written up in the [engineering case study](case-study.md).
 
 Something here out of date, or unfair to another tool?
 [Open an issue](https://github.com/kleZ799/clipmint/issues/new) and I'll fix it.
+
+*Opus Clip, Klap, Vizard, Submagic and the other product names here are trademarks
+of their owners. ClipMint is an independent project and isn't affiliated with or
+endorsed by any of them.*
