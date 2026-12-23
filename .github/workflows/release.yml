@@ -699,10 +699,10 @@ jobs:
       # would ship an app that runs on Ubuntu and nowhere else. These carry no
       # dependencies at all, not even libc.
       #
-      # Not pinned, unlike the mac job's, because this host publishes only its
-      # current release under a stable name. The version that arrived is
-      # printed here and carried into the release summary, so what shipped is
-      # on the record even though it was not chosen.
+      # The first host isn't pinned, unlike the mac job's, because it publishes
+      # only its current release under a stable name. The version that arrived
+      # is printed here and carried into the release summary, so what shipped
+      # is on the record even though it was not chosen.
       - name: Fetch ffmpeg
         run: |
           set -e
@@ -712,41 +712,62 @@ jobs:
           # briefly serving an error page -- and died in tar, with the Windows
           # and mac builds already published. So each attempt is tested as a
           # whole xz archive before it counts, and fetched again if not.
-          url=https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
-          ok=""
-          for attempt in 1 2 3 4 5; do
-            echo "downloading $url (attempt $attempt of 5)"
-            # And bounded. v1.11.1's first build sat in this step for over
-            # forty minutes on a transfer that stalled rather than failed: with
-            # no limit curl waits forever, and the loop never gets its turn. A
+          #
+          # Two hosts, tried in turn, as on the mac: for v1.40.1 the first one
+          # answered all five attempts with a web page, and the release went
+          # out without its Linux download until the job was run again. The
+          # second is a fixed copy on GitHub, so it is held to its checksums.
+          primary=https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
+          backup=https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1
+          get() {
+            # Bounded. v1.11.1's first build sat in this step for over forty
+            # minutes on a transfer that stalled rather than failed: with no
+            # limit curl waits forever, and the loop never gets its turn. A
             # stall -- under 100 KB/s for a minute -- or ten minutes in total
             # is now a failed attempt like any other.
-            if curl -fsSL --retry 3 --retry-delay 10 --connect-timeout 30 --max-time 600 \
-                    --speed-limit 100000 --speed-time 60 -o ffmpeg.tar.xz "$url" \
-               && xz -t ffmpeg.tar.xz; then
-              ok=1
-              break
+            echo "downloading $1 (attempt $attempt of 5)"
+            curl -fsSL --retry 3 --retry-delay 10 --connect-timeout 30 --max-time 600 \
+                 --speed-limit 100000 --speed-time 60 -o "$2" "$1"
+          }
+          from_primary() {
+            get "$primary" ffmpeg-tmp/all.tar.xz || return 1
+            if ! xz -t ffmpeg-tmp/all.tar.xz; then
+              echo "  not a usable archive: $(head -c 200 ffmpeg-tmp/all.tar.xz | tr -dc '[:print:]' | head -c 80)"
+              return 1
             fi
-            echo "  not a usable archive: $(head -c 200 ffmpeg.tar.xz 2>/dev/null | tr -dc '[:print:]' | head -c 80)"
-            rm -f ffmpeg.tar.xz
+            tar -xf ffmpeg-tmp/all.tar.xz -C ffmpeg-tmp || return 1
+            for tool in ffmpeg ffprobe; do
+              found=$(find ffmpeg-tmp -mindepth 2 -type f -name "$tool" | head -1)
+              if [ -z "$found" ]; then echo "  $tool was not in the archive"; return 1; fi
+              mv "$found" "bin/$tool" || return 1
+            done
+          }
+          from_backup() {
+            get "$backup/ffmpeg-linux-x64.gz" ffmpeg-tmp/ffmpeg.gz || return 1
+            get "$backup/ffprobe-linux-x64.gz" ffmpeg-tmp/ffprobe.gz || return 1
+            sha256sum -c - <<'SUMS' || return 1
+          bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa  ffmpeg-tmp/ffmpeg.gz
+          25d9b6ccb05e3d9de9e04e31e2506d8dd7f9f0418981965ac6df12e8d3afd067  ffmpeg-tmp/ffprobe.gz
+          SUMS
+            for tool in ffmpeg ffprobe; do
+              gzip -dc "ffmpeg-tmp/$tool.gz" > "bin/$tool" || return 1
+            done
+          }
+          ok=""
+          for attempt in 1 2 3 4 5; do
+            rm -rf ffmpeg-tmp bin/ffmpeg bin/ffprobe
+            mkdir -p ffmpeg-tmp
+            if [ $((attempt % 2)) -eq 1 ]; then src=from_primary; else src=from_backup; fi
+            if $src; then ok=1; break; fi
+            echo "  attempt $attempt failed"
             if [ "$attempt" -lt 5 ]; then sleep $((20 * attempt)); fi
           done
+          rm -rf ffmpeg-tmp
           if [ -z "$ok" ]; then
-            echo "::error::could not download a working ffmpeg archive after 5 attempts"
+            echo "::error::could not download a working ffmpeg from $primary or $backup"
             exit 1
           fi
-          mkdir -p ffmpeg-tmp
-          tar -xf ffmpeg.tar.xz -C ffmpeg-tmp
-          for tool in ffmpeg ffprobe; do
-            found=$(find ffmpeg-tmp -type f -name "$tool" | head -1)
-            if [ -z "$found" ]; then
-              echo "::error::$tool was not in the archive"
-              exit 1
-            fi
-            mv "$found" "bin/$tool"
-            chmod +x "bin/$tool"
-          done
-          rm -rf ffmpeg.tar.xz ffmpeg-tmp
+          chmod +x bin/ffmpeg bin/ffprobe
 
           # A dynamically linked ffmpeg here is not a build failure. It is a
           # user finding out, on their first clip, that it cannot start.

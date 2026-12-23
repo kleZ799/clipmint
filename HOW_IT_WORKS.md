@@ -3662,6 +3662,13 @@ in `tar` on an error page served in place of the archive — which curl's own
 `--retry` never saw, because the response looked like success — and v1.11.1's
 sat for forty minutes on a transfer that had stalled without failing.
 
+Retrying one host doesn't help when that host stays broken. For v1.40.1
+johnvansickle.com answered all five attempts with a web page, and the release
+went out without its Linux download until the job was run again. So the Linux
+job now takes turns between it and a fixed, checksummed copy on GitHub
+(eugeneware/ffmpeg-static), and the Mac job already alternates with
+ffmpeg.martin-riedl.de. Windows still has gyan.dev alone.
+
 **Every fetched ffmpeg has to burn a caption.** Captions need ffmpeg built with
 libass, and a build without it fails quietly: the edit keeps each plain clip
 and says so in a log nobody reads. So each job runs
