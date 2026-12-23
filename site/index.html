@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClipMint — free AI clip generator: long videos into Shorts, on your own PC</title>
-<meta name="description" content="ClipMint is a free desktop app that turns long videos and GTA 6 streams into captioned YouTube Shorts, Reels and TikToks on your own PC, and can upload them to your YouTube channel.">
+<title>ClipMint: Free AI Clip Generator for PC, No Watermark</title>
+<meta name="description" content="Turn podcasts, streams and long videos into captioned Shorts, Reels and TikToks on your own PC. A free Opus Clip alternative: no credits, no watermark, no account.">
 <meta name="theme-color" content="#050506">
 <link rel="canonical" href="{base}">
 <meta property="og:type" content="website">
@@ -18,6 +18,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- Tells search engines what this is and who made it, in a form they read
      directly rather than infer. -->
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "WebSite", "name": "ClipMint", "url": "{base}" }
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -517,25 +520,26 @@
       <div class="head">
         <p class="eyebrow rv"><svg aria-hidden="true"><use href="#i-rank"/></svg>Compare</p>
         <h2 class="rv">ClipMint vs the subscription clippers</h2>
-        <p class="sub rv">Opus Clip, Klap and Vizard are good tools that run in the browser. Here is
-          where they differ, from each tool's own pricing page on 2 October 2026.</p>
+        <p class="sub rv">Opus Clip, Klap, Vizard and Submagic are good tools that run in the browser. Here is
+          where they differ, from each tool's own pricing page on 23 December 2026.</p>
       </div>
       <div class="table-scroll rv">
         <table class="cmp">
           <thead>
-            <tr><th></th><th class="us">ClipMint</th><th>Opus Clip</th><th>Klap</th><th>Vizard</th></tr>
+            <tr><th></th><th class="us">ClipMint</th><th><a href="opus-clip-alternative.html">Opus Clip</a></th><th><a href="klap-alternative.html">Klap</a></th><th><a href="vizard-alternative.html">Vizard</a></th><th><a href="submagic-alternative.html">Submagic</a></th></tr>
           </thead>
           <tbody>
-            <tr><th>Price</th><td class="us"><b>Free</b></td><td>Free plan; $15–29/mo</td><td>From $14/mo</td><td>Free plan; paid billed yearly</td></tr>
-            <tr><th>Free plan limits</th><td class="us"><b>None</b>. No credits, no watermark</td><td>Media deleted after 3 days</td><td>No free plan</td><td>60 min a month, 720p, watermark</td></tr>
-            <tr><th>Your video is uploaded</th><td class="us"><span class="yes">No</span>, it stays on your PC</td><td><span class="no">Yes</span></td><td><span class="no">Yes</span></td><td><span class="no">Yes</span></td></tr>
-            <tr><th>Public source code</th><td class="us"><span class="yes">Yes</span></td><td>No</td><td>No</td><td>No</td></tr>
-            <tr><th>Account needed</th><td class="us"><span class="yes">No</span></td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><th>Price, month to month</th><td class="us"><b>Free</b></td><td>$15 or $29</td><td>$29, $59 or $189</td><td>$29 or $39</td><td>$19, $39 or $69</td></tr>
+            <tr><th>Without paying</th><td class="us"><b>Everything</b>. No credits, no watermark</td><td>60 min a month, watermark, no editing</td><td>One video to preview, no downloads</td><td>60 min a month, 720p, watermark</td><td>No free plan listed</td></tr>
+            <tr><th>Your video is uploaded</th><td class="us"><span class="yes">No</span>, it stays on your PC</td><td><span class="no">Yes</span></td><td><span class="no">Yes</span></td><td><span class="no">Yes</span></td><td><span class="no">Yes</span></td></tr>
+            <tr><th>Public source code</th><td class="us"><span class="yes">Yes</span></td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+            <tr><th>Account needed</th><td class="us"><span class="yes">No</span></td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
           </tbody>
         </table>
       </div>
       <p class="fine">Where they win: nothing to install, and their servers do the work, so a slow
-        laptop doesn't matter. They also do dubbing, which ClipMint doesn't yet.
+        laptop doesn't matter. They can post to TikTok and Instagram for you, and some do dubbing,
+        which ClipMint doesn't yet. Most cost less if you pay for a year up front.
         <a href="compare.html">The full comparison</a>, open-source tools included, says where each one is the better pick.</p>
     </div>
   </section>
@@ -636,6 +640,14 @@
             works, or a local model through Ollama with no key at all.</p></div>
         </details>
         <details>
+          <summary>Can it replace Opus Clip, Klap, Vizard or Submagic?</summary>
+          <div class="ans"><p>For finding moments, reframing, captions and YouTube uploads, yes. They're still the
+            better pick if you need a browser tool, a team plan or automatic posting to TikTok. Each has
+            its own page: <a href="opus-clip-alternative.html">Opus Clip</a>,
+            <a href="klap-alternative.html">Klap</a>, <a href="vizard-alternative.html">Vizard</a> and
+            <a href="submagic-alternative.html">Submagic</a>.</p></div>
+        </details>
+        <details>
           <summary>Does my video get uploaded anywhere?</summary>
           <div class="ans"><p>No. The video stays on your PC. Only the transcript text goes to the AI provider
             you choose, and with Ollama not even that leaves. Nothing goes to YouTube until you press
@@ -645,7 +657,8 @@
           <summary>What kinds of videos can I use?</summary>
           <div class="ans"><p>Podcasts, interviews, vlogs, tutorials, gaming videos, stream VODs and sports. You
             pick the kind of video, and it changes what counts as a good moment: a reaction in a stream,
-            the useful step in a tutorial, the quotable line in an interview.</p></div>
+            the useful step in a tutorial, the quotable line in an interview. There are guides for
+            <a href="podcast-clips.html">podcasts</a> and <a href="gaming-clips.html">game streams</a>.</p></div>
         </details>
         <details>
           <summary>Do I need a powerful PC or a GPU?</summary>
@@ -721,7 +734,7 @@
             <a href="https://github.com/kleZ799/clipmint/issues">open an issue</a>.</p>
           <ul class="stats">
             <li><b data-count>690+</b><span>commits</span></li>
-            <li><b data-count>65</b><span>releases</span></li>
+            <li><b data-count>78</b><span>releases</span></li>
             <li><b>33k</b><span>lines of code</span></li>
             <li><b>Apr 2026</b><span>first commit</span></li>
           </ul>
@@ -772,6 +785,11 @@
       <a href="privacy.html">Privacy policy</a>
       <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>
       <a href="compare.html">Compare</a>
+      <a href="opus-clip-alternative.html">Opus Clip alternative</a>
+      <a href="klap-alternative.html">Klap alternative</a>
+      <a href="vizard-alternative.html">Vizard alternative</a>
+      <a href="submagic-alternative.html">Submagic alternative</a>
+      <a href="podcast-clips.html">Podcast clips</a>
       <a href="gaming-clips.html">Game streams</a>
       <a href="case-study.html">Case study</a>
       <a href="https://github.com/kleZ799/clipmint">GitHub</a>
