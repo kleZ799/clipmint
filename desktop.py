@@ -294,7 +294,12 @@ def _claim_after_update(timeout: float = UPDATE_HANDOVER_SECONDS) -> Optional[ob
     # The name is webapp.updater.AFTER_UPDATE_ENV, spelled out because nothing
     # from webapp is imported before the lock is held. Popped so that nothing
     # this app starts inherits it.
+    #
+    # Versions up to 1.40.1 set no such name, but leave PyInstaller's stock
+    # one behind. This build uses its own instead (build_exe.py), so finding
+    # the stock one means an old version started us.
     updated = os.environ.pop("CLIPMINT_AFTER_UPDATE", None)
+    updated = os.environ.pop("_PYI_ARCHIVE_FILE", None) or updated
     lock = _claim_single_instance()
     deadline = time.monotonic() + timeout
     while lock is None and updated and time.monotonic() < deadline:

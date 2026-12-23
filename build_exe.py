@@ -226,6 +226,38 @@ def _youtube_client() -> Optional[Path]:
     return out
 
 
+# The bootloader hands this variable to the process it unpacks for, and a build
+# that finds its own path in it takes itself for that process. Versions up to
+# 1.40.1 started an update with it still set, so the new build believed it was
+# part of the old one and died. Those versions do the restarting and cannot be
+# changed, but the new build can stop listening for the name they use.
+STOCK_MARK = b"_PYI_ARCHIVE_FILE"
+OWN_MARK = b"_CMI_ARCHIVE_FILE"
+
+
+def _use_own_mark(exe: Path) -> None:
+    """Rename the bootloader's variable inside a finished one-file build.
+
+    Same length, so nothing in the file moves. Anything but exactly one match
+    means the bootloader has changed and this needs looking at again, so the
+    build stops rather than shipping an update that does not reopen.
+    """
+    data = exe.read_bytes()
+    found = data.count(STOCK_MARK)
+    if found != 1:
+        raise SystemExit(f"expected {STOCK_MARK.decode()} once in {exe.name}, "
+                         f"found it {found} times; see _use_own_mark")
+    at = data.index(STOCK_MARK)
+    with open(exe, "r+b") as f:
+        f.seek(at)
+        f.write(OWN_MARK)
+    if sys.platform == "win32":
+        # The header carries a checksum of the whole file.
+        from PyInstaller.utils.win32 import winutils
+        winutils.update_exe_pe_checksum(str(exe))
+    print(f"{exe.name}: reopens when an older version updates to it")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Build the ClipMint executable")
     ap.add_argument("--onefile", action="store_true",
@@ -465,6 +497,9 @@ def main() -> int:
     result = subprocess.run(cmd, cwd=ROOT)
     if result.returncode != 0:
         return result.returncode
+
+    if args.onefile:
+        _use_own_mark(ROOT / "dist" / (NAME if LINUX else f"{NAME}.exe"))
 
     if MAC:
         out = ROOT / "dist" / f"{NAME}.app"

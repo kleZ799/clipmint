@@ -4153,8 +4153,16 @@ installed and nothing reopened. `relaunch_env()` sets
 `PYINSTALLER_RESET_ENVIRONMENT=1` so it starts fresh, and
 `CLIPMINT_AFTER_UPDATE=1` so `desktop.py` waits up to 30 seconds for the old
 copy to release the single-instance lock instead of saying "already running".
-The old version does the relaunching, so the fix takes effect from the update
-after the one that installs it.
+
+That alone leaves out everyone on an older version, because the old version
+does the relaunching and its code cannot be changed. So since v1.40.3 the new
+build defends itself. The bootloader decides it is a helper when
+`_PYI_ARCHIVE_FILE` names its own path; `_use_own_mark()` in `build_exe.py`
+renames that variable inside the finished exe to `_CMI_ARCHIVE_FILE`, same
+length, and a mark left by an old version means nothing to it. `desktop.py`
+reads a leftover stock name as "an old version started me" and waits for the
+lock the same way. If a PyInstaller update changes the bootloader so the name
+is not there exactly once, the build stops.
 
 ### What cannot self-update
 

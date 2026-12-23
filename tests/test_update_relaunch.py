@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import build_exe
 import desktop
 from webapp import updater
 
@@ -36,6 +37,7 @@ class HandoverTest(unittest.TestCase):
                                side_effect=results) as claim:
             if not env:
                 os.environ.pop(updater.AFTER_UPDATE_ENV, None)
+                os.environ.pop("_PYI_ARCHIVE_FILE", None)
             lock = desktop._claim_after_update(timeout)
             self.assertNotIn(updater.AFTER_UPDATE_ENV, os.environ)
         return lock, claim.call_count
@@ -44,12 +46,38 @@ class HandoverTest(unittest.TestCase):
         self.assertEqual(self.claim([None, None, "lock"],
                                     {updater.AFTER_UPDATE_ENV: "1"}), ("lock", 3))
 
+    def test_waits_when_an_old_version_did_the_restarting(self):
+        self.assertEqual(self.claim([None, "lock"],
+                                    {"_PYI_ARCHIVE_FILE": "ClipMint.exe"}), ("lock", 2))
+        self.assertNotIn("_PYI_ARCHIVE_FILE", os.environ)
+
     def test_an_ordinary_second_launch_is_still_refused_at_once(self):
         self.assertEqual(self.claim([None], {}), (None, 1))
 
     def test_gives_up_when_the_old_copy_never_leaves(self):
         self.assertEqual(self.claim([None], {updater.AFTER_UPDATE_ENV: "1"},
                                     timeout=0), (None, 1))
+
+
+class OwnMarkTest(unittest.TestCase):
+    """The build ignores the mark old versions leave in the environment."""
+
+    def patch(self, data):
+        with tempfile.TemporaryDirectory() as d, \
+             mock.patch.object(build_exe.sys, "platform", "linux"):
+            exe = Path(d) / "ClipMint"
+            exe.write_bytes(data)
+            build_exe._use_own_mark(exe)
+            return exe.read_bytes()
+
+    def test_renames_in_place(self):
+        out = self.patch(b"ab\0_PYI_ARCHIVE_FILE\0cd")
+        self.assertEqual(out, b"ab\0_CMI_ARCHIVE_FILE\0cd")
+
+    def test_a_changed_bootloader_stops_the_build(self):
+        for data in (b"nothing here", build_exe.STOCK_MARK * 2):
+            with self.assertRaises(SystemExit):
+                self.patch(data)
 
 
 if __name__ == "__main__":
