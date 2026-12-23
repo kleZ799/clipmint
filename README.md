@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://clipmint.dev/"><img src="assets/readme/banner.jpg" alt="ClipMint: turn any long video into viral Shorts for free. Free forever, no watermark, open source, runs on your PC. The clipmint.dev home page on a laptop and a phone, showing clips ranked best first with their scores" width="880"></a>
+<a href="https://clipmint.dev/"><img src="assets/readme/banner.jpg" alt="ClipMint: turn any long video into viral Shorts for free. Free forever, no watermark, no account, runs on your PC. The clipmint.dev home page on a laptop and a phone, showing clips ranked best first with their scores" width="880"></a>
 
 # ✂️ ClipMint
 
