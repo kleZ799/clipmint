@@ -1,8 +1,7 @@
 # A free Opus Clip alternative that runs on your PC
 
-**ClipMint is a free desktop app that does the job most people pay Opus Clip
-for: give it a long video and get back ranked vertical clips with captions burned
-in.** No subscription, no credits, no watermark and no account. The work happens
+**ClipMint is a free desktop app that turns a long video into ranked vertical
+clips with captions burned in.** No subscription, no credits, no watermark and no account. The work happens
 on your own computer, so there is no meter to run out.
 
 It's made by one developer, who also wrote this page, so read it with that in

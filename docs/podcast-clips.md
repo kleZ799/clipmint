@@ -34,7 +34,7 @@ is.
 
 ## Two people, one vertical frame
 
-A wide two-shot doesn't fit in 9:16. Many tools crop to the biggest face, which
+A wide two-shot doesn't fit in 9:16. A simple crop follows the biggest face, which
 is whoever sits nearer the camera, even while the other person is talking.
 ClipMint watches each person's mouth and cuts to the one speaking.
 

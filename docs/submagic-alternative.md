@@ -1,8 +1,8 @@
 # A free Submagic alternative for captions and clips
 
 **ClipMint is a free desktop app that adds animated, word-by-word captions to
-your videos and cuts long ones into vertical clips.** It does both of the jobs
-people buy Submagic for, on your own PC, with no credits, no watermark and no
+your videos and cuts long ones into vertical clips.** It does both
+on your own PC, with no credits, no watermark and no
 limit on how many videos you caption.
 
 ClipMint's developer wrote this page. Submagic's prices and limits come from
