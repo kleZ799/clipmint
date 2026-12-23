@@ -512,6 +512,11 @@ operator does:
   delaying real moves, which a moving average would smear.
 - **Dead zone with hysteresis** — the window only moves when the face leaves
   the middle 24% of it, so a head nodding in place produces no motion at all.
+  On its own that leaves a **steady-state error**: a face that comes to rest
+  just inside the zone stays off-centre for good. So there is a second, slower
+  rule: an offset that holds to the same side for 1.5 seconds is corrected.
+  Noise changes sides and a real offset doesn't, which is how the two are told
+  apart. It does the job the integral term does in a PID controller.
 - **Zero-phase Gaussian smoothing** — convolving the whole path forward *and*
   centred, possible because the path is known in advance. An online filter
   (like the old exponential blend) always lags behind the face; a centred one

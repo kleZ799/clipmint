@@ -484,6 +484,10 @@ stranger what they are about to see before the moment arrives. When the clip
 opens on a replay of its loudest moment, the line is on that too, so it is up
 from the very first frame. Don't want it? Untick **Show the hook line over the
 first seconds**, or write *"no hook line"* in the prompt; the captions stay.
+Since v1.40.1 the line is also left off when it would only repeat the captions,
+and you can lose the dark box: untick **Dark box behind the hook line, the title
+and the Clean captions**, or write *"no black box"*. The letters get an outline
+instead.
 
 Want the title on screen instead? Tick **Keep the clip's title across the top**
 under the edit, or write *"title at the top"* in the prompt, and the clip's
@@ -1730,6 +1734,7 @@ The knobs that change output quality most, in order:
 | `MAX_PER_CLIP` | `shorts_generator/broll.py` | Most B-roll cutaways per clip, `2` |
 | `CONTEXT_SECONDS` | `local/gaming_layout.py` | How far either side of a clip to look when locating your webcam overlay, `240s` by default. Lower it if your layout changes often mid-stream |
 | `DEAD_ZONE` / `EASE_SECONDS` | `local/clipper.py` | Face-follow: how far you can move before the frame follows (`12%` of it), and how gently it eases after you (`0.45s`) |
+| `SETTLE_ZONE` / `SETTLE_SECONDS` | `local/clipper.py` | Face-follow: a face that stays more than `3%` to one side for `1.5s` is centred again |
 | `SWITCH_MARGIN` / `MIN_SHOT_SECONDS` | `local/speaker.py` | Two people in shot: how much more one has to be talking before the frame cuts to them (`1.15×`), and the shortest a shot may be (`2s`). Raise either for fewer cuts |
 | `FRAMES_PER_CLIP` | `shorts_generator/vision.py` | Frames shown to the vision model per clip, `4` by default |
 | `TITLE_OPTIONS` | `shorts_generator/seo.py` | Titles written per clip for you to choose from, `5` by default |

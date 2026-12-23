@@ -1419,6 +1419,10 @@ crop that is always moving a little reads as a shaky camera. So the path is now
    median.
 3. **Operate** (`_operate`): the window does not move while the face stays inside
    a `DEAD_ZONE` of 12% of the window; when it leaves, the window re-centres on it.
+   Since v1.40.1 it also re-centres on a face that has stayed more than
+   `SETTLE_ZONE` (3%) to the same side for `SETTLE_SECONDS` (1.5s). Before that,
+   someone who leaned and stayed there sat about 10% off-centre for the rest of
+   the clip. Swaying from side to side still moves nothing.
    A jump larger than `CUT_JUMP` between samples is a cut in the source.
 4. **Ease**: a zero-lag Gaussian (`EASE_SECONDS` 0.45) over each stretch between
    cuts, so every move eases in and out and a cut stays a cut.
@@ -1726,6 +1730,19 @@ field like the others: a box in the edit panel, or *"no hook line"* / *"remove
 the hook text"* in the prompt, where the words win. Off, `plan()` leaves
 `plan.hook` empty, so `hook_windows()` returns nothing and `build_ass()` writes
 no `Hook` line. A title asked for with `title_on_screen` still shows.
+
+**Not saying it twice** (v1.40.1). `captions.repeats_opening()` compares the
+hook line with the words spoken in the clip's first seconds, and `analyse()`
+drops the line when three quarters of it is already in the captions. Testers
+reported "two captions", and this is the likely cause. A hook a person typed
+(`seo.edited`) is never dropped.
+
+**The dark box** (`caption_box`, v1.40.1). Default on. Off, `captions.look()`
+turns the Clean style's box into a letter outline and `build_ass()` does the same
+for the `Hook` style, so no text on the clip has a box. *"No black box"* in the
+prompt sets it; *"no black bars"* doesn't, because that usually means the
+letterbox. It is matched before *"no captions"*, or *"no caption box"* would
+turn the captions off.
 
 **The title instead** (`title_on_screen`, v1.29.0). A tester wanted "a sort of
 title at the front" and the prompt had no way to ask. With it on, `plan()` puts
@@ -2285,6 +2302,11 @@ share, so on a long stream they are the step that meets a free tier's daily
 limit — a test run on v1.20.0 got 0 of 3 that way. Asking again clip by clip
 only hears the same answer, so the log says instead that the fallback titles
 will not be uploaded as they are, and what to do.
+
+**What the fallback says** (v1.40.1). It used to be the clip's opening line,
+which is what the captions already show. `_own_title()` now takes the title
+the ranking model gave the clip, and the opening line is only used when that
+title is missing or says the same thing.
 
 ### The title is also the filename
 
@@ -3400,6 +3422,11 @@ gemini (key 1 → key 2 → …)  →  groq  →  openrouter  →  ollama  →  
 configured, and `_next_provider()` walks it and returns `None` when nothing is
 left — which is what stops `call_local_llm()` recursing forever when there is no
 fallback to reach.
+
+Gemini was missing from `_LADDER` until v1.40.1. Someone who had chosen Groq, ran
+out, and added a Gemini key had it saved and never tried. Replacing a Gemini key
+also calls `usage.forget()`, since "spent for today" was said of the old key.
+Each Groq call now times out after two minutes instead of the SDK's ten.
 
 It fires on **two** distinct conditions, and telling them apart is the point:
 

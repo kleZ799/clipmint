@@ -122,10 +122,10 @@ Since v1.32.0 you can turn off just the hook line and keep the captions: untick
 **Show the hook line over the first seconds** under the edit, or write *"no hook
 line"* or *"remove the hook text"* in the prompt.
 
-The hook line is left off a clip when it would only repeat what the captions
+Since v1.40.1 the hook line is left off a clip when it would only repeat what the captions
 are already saying. A hook line you typed yourself always shows.
 
-To keep the words and lose the dark box behind them, untick **Dark box behind
+Also since v1.40.1: to keep the words and lose the dark box behind them, untick **Dark box behind
 the hook line, the title and the Clean captions**, or write *"no black box"*.
 The letters get an outline instead.
 
@@ -346,6 +346,7 @@ change it, change the words.
 | `add my logo` / `no logo` | your logo on or off |
 | `title at the top`, `title card` / `no title on screen` | the clip's title across the top, all the way through, or not |
 | `no hook line`, `remove the hook text` | no hook line over the first seconds; captions stay |
+| `no black box`, `no caption box` | an outline instead of the dark box behind the text |
 | `big captions`, `small subtitles`, `huge captions` | caption size |
 | `add background music`, `quiet music`, `loud music` / `no music` | music from your folder, and how loud |
 | `sound effects`, `meme sounds`, `sfx` / `no sound effects` | sound effects on or off |
