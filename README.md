@@ -374,8 +374,7 @@ SHA-256 GitHub publishes for that file, the running exe is replaced in place,
 and the app reopens on the new version. Same folder, same filename, and the
 build it replaced is deleted rather than left sitting on your disk. Nothing is
 touched until the checksum matches, so a failed download leaves the working
-app exactly as it was. Updating from v1.40.1 or older, open the app yourself
-once afterwards: those versions close without reopening.
+app exactly as it was.
 
 There is a **Check for updates** button in the top bar and in the sidebar, and
 the version you are running is shown in all three places, for when something
