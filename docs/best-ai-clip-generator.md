@@ -1,4 +1,4 @@
-# Which AI clip generator is best? It depends on five things
+# Which AI clip generator is best? It depends on what you need
 
 **No AI clip generator is best for everyone.** For free clips made on your own
 PC, with no watermark or monthly limit, pick ClipMint. If you'd rather install
