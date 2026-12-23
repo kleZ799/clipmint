@@ -2,7 +2,7 @@
 
 <a href="https://clipmint.dev/"><img src="assets/readme/banner.jpg" alt="ClipMint: turn any long video into viral Shorts for free. Free forever, no watermark, no account, runs on your PC. The clipmint.dev home page on a laptop and a phone, showing clips ranked best first with their scores" width="880"></a>
 
-# ✂️ ClipMint
+# ✂️ ClipMint: free AI clip generator and Opus Clip alternative
 
 ### Turn any long video into Shorts, Reels and TikToks — on your own PC
 
@@ -23,10 +23,18 @@ uploaded unless you press Upload — transcription runs on your PC, and only the
 transcript text goes to the AI that ranks it. When you do press Upload, a clip
 goes straight to your YouTube channel, now or on a schedule.
 
-A free alternative to Opus Clip, Klap and Vizard —
-**[see how it compares](docs/compare.md)**, including where they do more.
+**Paying for a clipping tool?** ClipMint is a free alternative to
+[Opus Clip](https://clipmint.dev/opus-clip-alternative.html),
+[Klap](https://clipmint.dev/klap-alternative.html),
+[Vizard](https://clipmint.dev/vizard-alternative.html) and
+[Submagic](https://clipmint.dev/submagic-alternative.html). Each page has the prices
+and limits side by side, and says when the paid tool is the better choice.
+**[All of them in one table](https://clipmint.dev/compare.html)**.
 
-Streaming GTA VI? **[Turn GTA 6 streams into Shorts](docs/gaming-clips.md)**:
+Have a podcast? **[Turn episodes into Shorts](https://clipmint.dev/podcast-clips.html)**,
+with whoever is talking kept in the frame.
+
+Streaming GTA VI? **[Turn GTA 6 streams into Shorts](https://clipmint.dev/gaming-clips.html)**:
 your reactions ranked, your webcam over the gameplay, clipped the same day.
 
 
