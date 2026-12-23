@@ -82,6 +82,7 @@ PAGE = """<!doctype html>
     <nav aria-label="Footer">
       <a href="./">Home</a>
       <a href="compare.html">Compare</a>
+      <a href="best-ai-clip-generator.html">Which clip generator?</a>
       <a href="opus-clip-alternative.html">Opus Clip alternative</a>
       <a href="klap-alternative.html">Klap alternative</a>
       <a href="vizard-alternative.html">Vizard alternative</a>
@@ -114,6 +115,10 @@ DOCS = [
     ("compare.html", "docs/compare.md", "ClipMint vs Opus Clip, Klap, Vizard and Submagic compared",
      "An honest comparison of AI clip generators for YouTube Shorts, Reels and TikTok: price, "
      "free-plan limits, privacy and public source code, including where other tools do more."),
+    ("best-ai-clip-generator.html", "docs/best-ai-clip-generator.md",
+     "Best AI Clip Generator, by What You Need | ClipMint",
+     "Which AI clip generator to pick for free clips, no watermark, privacy, podcasts, streams or "
+     "nothing to install. Free plans and prices compared, by ClipMint's developer."),
     ("opus-clip-alternative.html", "docs/opus-clip-alternative.md",
      "Free Opus Clip Alternative, No Watermark or Credits | ClipMint",
      "Paying Opus Clip by the minute? ClipMint makes ranked, captioned Shorts on your own PC for "
@@ -175,6 +180,9 @@ LLMS = """# ClipMint
 > free alternative to Opus Clip, Klap, Vizard and Submagic with no subscription, no credits, no watermark
 > and no account. Built by Parth Bhadana.
 
+This is the desktop app at clipmint.dev. It isn't connected to the online subtitle service at
+clipmint.app, which has the same name.
+
 Transcription runs locally with faster-whisper; the video never leaves the computer unless the
 user presses Upload. An LLM (Gemini, Groq, OpenRouter, OpenAI or Claude, on the user's own key) ranks moments by
 rules for each kind of video, a vision model checks the best ones, and ffmpeg renders 9:16 clips
@@ -186,6 +194,7 @@ ranking when a permutation test says the pattern is real.
 
 - [Home and download]({base}): what it does, screenshots, downloads for all three platforms
 - [Comparison]({base}compare.html): ClipMint vs Opus Clip, Klap, Vizard, Submagic and open-source clippers
+- [Which AI clip generator to pick]({base}best-ai-clip-generator.html): a pick for each need, free plans compared, and when not to pick ClipMint
 - [Opus Clip alternative]({base}opus-clip-alternative.html): prices, credits and limits side by side, and when Opus Clip is the better choice
 - [Klap alternative]({base}klap-alternative.html): paying per clip against no limit, and when Klap is the better choice
 - [Vizard alternative]({base}vizard-alternative.html): plan limits side by side, and when Vizard is the better choice

@@ -7,6 +7,8 @@ pricing pages on **23 December 2026**, and the open-source tools' facts from
 their repositories on **2 October 2026** (OpenClipper on **1 November 2026**),
 with links. The places where another tool does more than ClipMint are listed too.
 
+Just want a pick? [Which AI clip generator suits what you need](best-ai-clip-generator.md).
+
 ## The short answer
 
 - **You want it free, private and on your own PC:** ClipMint, or one of the
