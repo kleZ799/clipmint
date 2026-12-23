@@ -15,9 +15,7 @@ on:
       - "site/**"
       - "PRIVACY.md"
       - "shorts_generator/version.py"   # SITE_URL: the site's own address
-      - "docs/compare.md"
-      - "docs/case-study.md"
-      - "docs/gaming-clips.md"
+      - "docs/*.md"
       - "assets/social-preview.png"
       - "assets/icon.png"
       - "assets/screenshots/**"
@@ -41,6 +39,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # the sitemap's dates come from each page's last commit
 
       - uses: actions/setup-python@v5
         with:
@@ -64,3 +64,17 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+      # IndexNow: asks Bing, Yandex and others to read the site's pages again,
+      # rather than waiting for their next visit. Google doesn't take part. It
+      # sends the public page addresses and nothing else, and a failure here
+      # doesn't fail the deploy: the site is already up.
+      - name: Tell search engines the pages changed
+        continue-on-error: true
+        env:
+          KEY: b41f7c0e92d84a6fa3157be26d90c8f4   # INDEXNOW_KEY in site/build.py
+        run: |
+          curl -sSf --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null "https://clipmint.dev/$KEY.txt"
+          curl -sSf https://clipmint.dev/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' \
+            | jq -Rn --arg key "$KEY" '{host: "clipmint.dev", key: $key, urlList: [inputs]}' \
+            | curl -sS --fail-with-body -H 'Content-Type: application/json' --data-binary @- https://api.indexnow.org/indexnow

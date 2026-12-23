@@ -6,11 +6,12 @@
 The home page is written by hand. The privacy page is rendered from PRIVACY.md
 at the repo root, so the policy Google's consent screen links to can never
 drift from the one in the repo -- there is only one copy of the words. The
-comparison page and the engineering case study are rendered from docs/ the same
-way, so GitHub and the site always say the same thing.
+comparison pages, the guides and the engineering case study are rendered from
+docs/ the same way, so GitHub and the site always say the same thing.
 
 It also writes robots.txt, sitemap.xml and llms.txt, the files search engines
-and AI assistants read first.
+and AI assistants read first, and the IndexNow key that lets the deploy tell
+Bing and others which pages to read again.
 
 Google's OAuth consent screen and YouTube's API audit both link to these pages,
 which is why they live on clipmint.dev rather than github.com: Google only
@@ -18,9 +19,11 @@ accepts links on a domain the app's owner has verified, and it refused
 github.io as a third-party host.
 """
 import html
+import json
 import re
 import runpy
 import shutil
+import subprocess
 from pathlib import Path
 
 import markdown
@@ -44,6 +47,7 @@ PAGE = """<!doctype html>
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{base}og.png">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{schema}</script>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -54,6 +58,7 @@ PAGE = """<!doctype html>
     <nav class="links" aria-label="Pages">
       <a href="./#features">Features</a>
       <a href="compare.html">Compare</a>
+      <a href="podcast-clips.html">Podcasts</a>
       <a href="gaming-clips.html">Game streams</a>
       <a href="case-study.html">Case study</a>
       <a href="privacy.html">Privacy</a>
@@ -76,6 +81,13 @@ PAGE = """<!doctype html>
     <span class="brand small"><img src="icon.png" alt="" width="20" height="20">ClipMint</span>
     <nav aria-label="Footer">
       <a href="./">Home</a>
+      <a href="compare.html">Compare</a>
+      <a href="opus-clip-alternative.html">Opus Clip alternative</a>
+      <a href="klap-alternative.html">Klap alternative</a>
+      <a href="vizard-alternative.html">Vizard alternative</a>
+      <a href="submagic-alternative.html">Submagic alternative</a>
+      <a href="podcast-clips.html">Podcast clips</a>
+      <a href="gaming-clips.html">Game streams</a>
       <a href="privacy.html">Privacy policy</a>
       <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>
       <a href="https://github.com/kleZ799/clipmint/blob/main/{source}">This page on GitHub</a>
@@ -99,9 +111,29 @@ BASE = runpy.run_path(str(ROOT / "shorts_generator" / "version.py"))["SITE_URL"]
 DOCS = [
     ("privacy.html", "PRIVACY.md", "Privacy policy — ClipMint",
      "How ClipMint handles your data, including the YouTube data it uses to upload clips."),
-    ("compare.html", "docs/compare.md", "ClipMint vs Opus Clip, Klap and Vizard — free AI clip generators compared",
+    ("compare.html", "docs/compare.md", "ClipMint vs Opus Clip, Klap, Vizard and Submagic compared",
      "An honest comparison of AI clip generators for YouTube Shorts, Reels and TikTok: price, "
      "free-plan limits, privacy and public source code, including where other tools do more."),
+    ("opus-clip-alternative.html", "docs/opus-clip-alternative.md",
+     "Free Opus Clip Alternative, No Watermark or Credits | ClipMint",
+     "Paying Opus Clip by the minute? ClipMint makes ranked, captioned Shorts on your own PC for "
+     "free: no credits, no watermark, no account. Prices and limits compared."),
+    ("klap-alternative.html", "docs/klap-alternative.md",
+     "Free Klap Alternative, No Monthly Clip Limit | ClipMint",
+     "Klap starts at $29 a month for 100 clips. ClipMint is a free desktop app with no monthly "
+     "limit and no watermark. How they compare, and when Klap is worth it."),
+    ("vizard-alternative.html", "docs/vizard-alternative.md",
+     "Free Vizard Alternative, No Watermark or 720p Cap | ClipMint",
+     "Vizard's free plan stops at 60 minutes, 720p and a watermark. ClipMint turns long videos "
+     "into captioned clips on your own PC, free, with none of those limits."),
+    ("submagic-alternative.html", "docs/submagic-alternative.md",
+     "Free Submagic Alternative for Captions and Clips | ClipMint",
+     "Word-by-word animated captions and AI clips, free on your own PC. No monthly video limit, "
+     "no watermark, no 2-minute cap. ClipMint and Submagic compared."),
+    ("podcast-clips.html", "docs/podcast-clips.md",
+     "Free Podcast Clip Maker: Episodes Into Shorts | ClipMint",
+     "Turn a podcast into captioned Shorts, Reels and TikToks for free. Finds the best lines, "
+     "keeps whoever is talking in frame, and the recording stays on your PC."),
     ("case-study.html", "docs/case-study.md", "How ClipMint is built — an engineering case study by Parth Bhadana",
      "Architecture, the hard problems and the measured results behind ClipMint, a desktop AI video "
      "clipper built with Python, FastAPI, Whisper, OpenCV, ffmpeg and LLMs."),
@@ -130,12 +162,17 @@ SHOTS = {
     "shot-zoom.webp": "19-zoom.png",
 }
 
+# Published at /<key>.txt, so a search engine told "these pages changed" (pages.yml
+# does that after each deploy) can check the message came from this site. It is
+# meant to be public, not a secret.
+INDEXNOW_KEY = "b41f7c0e92d84a6fa3157be26d90c8f4"
+
 LLMS = """# ClipMint
 
 > ClipMint is a free, source-available (PolyForm Shield) desktop app for Windows, macOS and Linux that turns
 > long videos (podcasts, interviews, vlogs, tutorials, gaming videos and stream VODs) into
 > captioned vertical YouTube Shorts, Instagram Reels and TikToks on the user's own PC. It is a
-> free alternative to Opus Clip, Klap and Vizard with no subscription, no credits, no watermark
+> free alternative to Opus Clip, Klap, Vizard and Submagic with no subscription, no credits, no watermark
 > and no account. Built by Parth Bhadana.
 
 Transcription runs locally with faster-whisper; the video never leaves the computer unless the
@@ -148,7 +185,12 @@ ranking when a permutation test says the pattern is real.
 ## Pages
 
 - [Home and download]({base}): what it does, screenshots, downloads for all three platforms
-- [Comparison]({base}compare.html): ClipMint vs Opus Clip, Klap, Vizard and open-source clippers
+- [Comparison]({base}compare.html): ClipMint vs Opus Clip, Klap, Vizard, Submagic and open-source clippers
+- [Opus Clip alternative]({base}opus-clip-alternative.html): prices, credits and limits side by side, and when Opus Clip is the better choice
+- [Klap alternative]({base}klap-alternative.html): paying per clip against no limit, and when Klap is the better choice
+- [Vizard alternative]({base}vizard-alternative.html): plan limits side by side, and when Vizard is the better choice
+- [Submagic alternative]({base}submagic-alternative.html): captions and clips compared, and when Submagic is the better choice
+- [Podcast clips]({base}podcast-clips.html): turning a podcast episode into Shorts, with whoever is talking kept in frame
 - [Clipping game streams]({base}gaming-clips.html): GTA VI and other game streams into Shorts, webcam over gameplay
 - [Engineering case study]({base}case-study.html): architecture, hard problems, measured results
 - [Privacy policy]({base}privacy.html)
@@ -167,6 +209,30 @@ ranking when a permutation test says the pattern is real.
 
 - Parth Bhadana: [GitHub](https://github.com/kleZ799), [LinkedIn](https://www.linkedin.com/in/parth-bhadana-530014202/), parthbhadana57@gmail.com
 """
+
+
+def last_changed(source: str) -> str:
+    """The day a page's source was last committed, or "" when git can't say."""
+    try:
+        return subprocess.run(["git", "log", "-1", "--format=%cs", "--", source], cwd=ROOT,
+                              capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def page_schema(out: str, title: str, description: str, changed: str) -> str:
+    """Who wrote a page, when it changed and where it sits, for search engines."""
+    article = {"@type": "Article", "headline": title, "description": description,
+               "url": BASE + out, "image": BASE + "og.png",
+               "author": {"@type": "Person", "name": "Parth Bhadana",
+                          "url": "https://github.com/kleZ799"}}
+    if changed:
+        article["dateModified"] = changed
+    crumbs = {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "ClipMint", "item": BASE},
+        {"@type": "ListItem", "position": 2, "name": title, "item": BASE + out}]}
+    return json.dumps({"@context": "https://schema.org", "@graph": [article, crumbs]},
+                      ensure_ascii=False)
 
 
 def render_doc(source: str) -> str:
@@ -225,18 +291,24 @@ def main() -> None:
     for out, source, title, description in DOCS:
         page = PAGE
         for key, value in (("{title}", html.escape(title)), ("{description}", html.escape(description)),
-                           ("{url}", BASE + out), ("{base}", BASE), ("{source}", source)):
+                           ("{url}", BASE + out), ("{base}", BASE), ("{source}", source),
+                           ("{schema}", page_schema(out, title, description, last_changed(source)))):
             page = page.replace(key, value)
         (OUT / out).write_text(page.replace("{body}", render_doc(source)), encoding="utf-8")
 
     (OUT / "llms.txt").write_text(LLMS.replace("{base}", BASE), encoding="utf-8")
     # Every crawler is welcome, AI ones included: being read is the point.
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8")
-    urls = [BASE] + [BASE + out for out, *_ in DOCS]
+    (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
+    entries = []
+    for url, source in [(BASE, "site/index.html")] + [(BASE + out, src) for out, src, *_ in DOCS]:
+        changed = last_changed(source)
+        lastmod = f"<lastmod>{changed}</lastmod>" if changed else ""
+        entries.append(f"  <url><loc>{url}</loc>{lastmod}</url>\n")
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls)
+        + "".join(entries)
         + "</urlset>\n", encoding="utf-8")
 
     # Serve the files as they are; nothing here is a Jekyll site.
