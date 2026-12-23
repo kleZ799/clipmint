@@ -1975,6 +1975,13 @@ ordering gives you the property you want — every failure leaves a working app,
 because nothing is disturbed until the hash matches, and a failed second move
 puts the original back.
 
+**A child process inherits more than you meant to give it.** Environment
+variables pass from parent to child by default. PyInstaller uses that to tell
+its own helper processes "you are part of me", and the freshly installed
+version, started by the old one, received the same message and acted on it.
+The swap was right and the relaunch still died. Starting an independent program
+means choosing its environment, not passing on yours.
+
 **Where the same design does not port.** A macOS `.app` is a directory signed
 as one unit, so "replace the file" has no single file to replace, and a
 half-swapped bundle is worse than no update: its signature no longer matches

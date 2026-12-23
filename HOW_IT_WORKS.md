@@ -4145,7 +4145,7 @@ the move to consume it. `os.replace` is documented to rename, and was observed
 on one volume to satisfy the request by copying and leaving the source — which
 stranded a full-size duplicate next to the exe it had just become.
 
-The relaunch had its own trap. A one-file PyInstaller build marks its
+The relaunch had its own trap, fixed in v1.40.2. A one-file PyInstaller build marks its
 environment so that the same exe, started from inside it, acts as a helper and
 shares the parent's unpacked folder. The new build sits at the same path, so it
 inherited those marks and died before running any of its code: the update
