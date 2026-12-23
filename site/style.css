@@ -95,8 +95,8 @@ nav.links a:hover { color: var(--text); background: var(--raised-2); }
 .icon-btn svg { width: 19px; height: 19px; }
 .icon-btn:hover { color: var(--text); background: var(--raised-2); }
 @media (max-width: 980px) { .maker-chip span { display: none; } .maker-chip { padding: 3px; } }
-/* On a phone the section links get their own row and scroll sideways inside it. */
-@media (max-width: 760px) {
+/* On a phone or small tablet the section links get their own row and scroll sideways inside it. */
+@media (max-width: 900px) {
   .bar { flex-wrap: wrap; gap: 0 12px; padding-top: 8px; }
   nav.links { order: 3; width: calc(100% + 32px); margin: 4px -16px 0; padding: 0 10px 8px; overflow-x: auto; scrollbar-width: none; }
   nav.links::-webkit-scrollbar { display: none; }
