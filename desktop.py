@@ -284,6 +284,25 @@ def _claim_single_instance() -> Optional[object]:
     return _claim_lock_port()
 
 
+# How long a copy started by an update waits for the old one to leave. The old
+# one exits about 1.5 seconds after starting it; the rest is for a slow PC.
+UPDATE_HANDOVER_SECONDS = 30.0
+
+
+def _claim_after_update(timeout: float = UPDATE_HANDOVER_SECONDS) -> Optional[object]:
+    """Claim the lock, waiting for the outgoing copy if an update started us."""
+    # The name is webapp.updater.AFTER_UPDATE_ENV, spelled out because nothing
+    # from webapp is imported before the lock is held. Popped so that nothing
+    # this app starts inherits it.
+    updated = os.environ.pop("CLIPMINT_AFTER_UPDATE", None)
+    lock = _claim_single_instance()
+    deadline = time.monotonic() + timeout
+    while lock is None and updated and time.monotonic() < deadline:
+        time.sleep(0.25)
+        lock = _claim_single_instance()
+    return lock
+
+
 def _claim_windows_mutex() -> Optional[object]:
     try:
         import ctypes
@@ -404,7 +423,7 @@ def main() -> int:
     _prepare_environment()
     _attach_streams()   # after the chdir, so the log lands in the app's folder
 
-    lock = _claim_single_instance()
+    lock = _claim_after_update()
     if lock is None:
         _alert(f"{APP_NAME} is already running.\n\n"
                f"Look for its window — if you just clicked the icon, the "

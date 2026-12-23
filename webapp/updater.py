@@ -56,6 +56,7 @@ from pathlib import Path
 from typing import Optional
 
 from shorts_generator.version import APP_VERSION, UPDATE_REPO
+from webapp.opener import host_env
 
 API_LATEST = f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest"
 
@@ -86,6 +87,26 @@ NETWORK_TIMEOUT = 20
 
 # The file the previous version was renamed to, cleaned up on next launch.
 BACKUP_SUFFIX = ".old-version"
+
+# Tells the relaunched app that the copy it replaces is still on its way out,
+# so it waits for the single-instance lock instead of giving up on it.
+AFTER_UPDATE_ENV = "CLIPMINT_AFTER_UPDATE"
+
+
+def relaunch_env() -> dict:
+    """The environment for starting the new build from inside the old one.
+
+    A one-file build marks its own environment (_PYI_*) so that a copy of the
+    same exe started from it knows it is a helper, and shares the parent's
+    unpacked folder instead of unpacking its own. The new build sits at the
+    same path, so it took itself for a helper of the old one and died before
+    running any of its own code: the update installed and nothing reopened.
+    PYINSTALLER_RESET_ENVIRONMENT says this is a fresh start.
+    """
+    env = host_env()
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    env[AFTER_UPDATE_ENV] = "1"
+    return env
 
 
 # --- what kind of build is this -------------------------------------------
@@ -453,7 +474,7 @@ class Install:
             # signal ends the old one on its way out does not reach it too.
             detach["start_new_session"] = True
         subprocess.Popen([str(exe)], cwd=str(exe.parent), close_fds=True,
-                         **detach)
+                         env=relaunch_env(), **detach)
 
         # Let the reply reach the browser before the window disappears.
         threading.Timer(1.5, lambda: os._exit(0)).start()

@@ -4145,6 +4145,17 @@ the move to consume it. `os.replace` is documented to rename, and was observed
 on one volume to satisfy the request by copying and leaving the source — which
 stranded a full-size duplicate next to the exe it had just become.
 
+The relaunch had its own trap. A one-file PyInstaller build marks its
+environment so that the same exe, started from inside it, acts as a helper and
+shares the parent's unpacked folder. The new build sits at the same path, so it
+inherited those marks and died before running any of its code: the update
+installed and nothing reopened. `relaunch_env()` sets
+`PYINSTALLER_RESET_ENVIRONMENT=1` so it starts fresh, and
+`CLIPMINT_AFTER_UPDATE=1` so `desktop.py` waits up to 30 seconds for the old
+copy to release the single-instance lock instead of saying "already running".
+The old version does the relaunching, so the fix takes effect from the update
+after the one that installs it.
+
 ### What cannot self-update
 
 Only the one-file build. The one-folder build is hundreds of files, and
