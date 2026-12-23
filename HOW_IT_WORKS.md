@@ -462,7 +462,7 @@ back to the old order rather than to approximate:
   `None`, and the run downloads first as it always did. So does any error.
 - **The same samples.** When the video lands, `transcriber.same_sound()`
   hashes every sample transcription would read from each file, read exactly
-  the way it reads them: a short source decoded whole by faster-whisper, a
+  the way it reads them: a short source decoded whole by `read_audio()`, a
   long one slice by slice through `_read_slice()`. The two must be the same
   length and the hashes equal. Spot checks were tried first and were not
   enough: a seek into AAC lands a few hundred samples differently in an
@@ -2457,8 +2457,15 @@ finished slice goes into `<video>.partial.json` beside the cache, so a crash or
 a stop resumes at the next slice. The file is deleted once the `.srt` is
 written, and it is ignored if the slice length, model or duration differ. On
 that stream, a 30-minute slice from hour 20 peaked at **1.6 GB** for the whole
-process, and the run took 169s on the CPU with `small`. Shorter sources keep the
-single-pass path unchanged.
+process, and the run took 169s on the CPU with `small`. Shorter sources go
+through in a single pass.
+
+**ffmpeg reads the sound, never PyAV.** Given a file name, faster-whisper opens
+it with PyAV, whose wheels carry x264 and x265. Those are GPL and can't go inside
+the app under its licence. So `read_audio()` has ffmpeg, a separate program,
+decode the track, and Whisper is handed the samples. faster-whisper still imports
+`av` as it loads, so `whisper_model_class()` puts an empty module in its place.
+The builds exclude the real one.
 
 **The cache** is an `.srt` written next to the video, validated by modification
 time (`cache_mtime >= source_mtime`). SRT rather than JSON because it's a format
@@ -3646,6 +3653,7 @@ is what makes the published build need nothing installed. Hidden imports cover
 everything PyInstaller's static analysis can't see:
 `webview.platforms.edgechromium`, `faster_whisper`, `ctranslate2`, `cv2`,
 `google.genai`, `yt_dlp`, and the uvicorn loop/protocol/lifespan modules.
+`av` is excluded for its licence (see Transcription), and
 `torch`, `matplotlib`, `tkinter` and `pytest` are excluded to keep size down
 (about 224 MB with ffmpeg as of v1.19.1; ffmpeg is roughly 67 MB of that). The webview backend is the one hidden
 import that differs per platform, and each is unavailable on the others.

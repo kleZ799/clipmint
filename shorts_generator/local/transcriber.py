@@ -246,6 +246,36 @@ def _resolve_device() -> str:
 SLICE_SECONDS = 1800
 
 
+def whisper_model_class():
+    """faster-whisper's WhisperModel, imported without PyAV.
+
+    faster-whisper imports PyAV (`av`) as it loads, and uses it only to open a
+    file it is given by name. PyAV's wheels carry x264 and x265, which are GPL
+    and cannot ship inside this app under its licence, so the builds leave it
+    out. Every caller hands Whisper samples decoded by ffmpeg instead
+    (read_audio), and an empty module stands in for the import. It stands in
+    when running from source too, so both read sound the same way.
+    """
+    import types
+    sys.modules.setdefault("av", types.ModuleType("av"))
+    from faster_whisper import WhisperModel  # type: ignore
+    return WhisperModel
+
+
+def read_audio(media_path: str):
+    """The whole first audio track, as Whisper's float32 16 kHz mono."""
+    import numpy as np
+    r = proc.run(["ffmpeg", "-nostdin", "-v", "error", "-i", media_path,
+                  "-map", "0:a:0", "-vn",
+                  "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                 capture_output=True)
+    if r.returncode != 0:
+        said = (r.stderr or b"").decode("utf-8", "replace").strip().splitlines()
+        raise RuntimeError(f"ffmpeg could not read the audio: "
+                           f"{said[-1] if said else f'exit status {r.returncode}'}")
+    return np.frombuffer(r.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def _source_seconds(media_path: str) -> float:
     """How long the source is, or 0 when ffprobe cannot say.
 
@@ -289,13 +319,12 @@ def _sound_digest(media_path: str, total: float) -> Optional[str]:
 
     Not a sample of it: the reads themselves. A long source is read a slice at
     a time with ffmpeg seeking to each slice (_read_slice), a short one is
-    decoded whole by faster-whisper (decode_audio), and the two can disagree
+    decoded whole (read_audio), and the two can disagree
     where a plain decode would not -- a seek into AAC lands a few hundred
     samples differently in an .m4a than in the same track inside an .mp4,
     though decoded from the start the two are identical.
     """
     import hashlib
-    import numpy as np
     h = hashlib.sha256()
     try:
         if total > SLICE_SECONDS * 1.5:
@@ -305,8 +334,7 @@ def _sound_digest(media_path: str, total: float) -> Optional[str]:
                 h.update(_read_slice(media_path, start,
                                      min(SLICE_SECONDS, total - start)).tobytes())
         else:
-            from faster_whisper.audio import decode_audio  # type: ignore
-            h.update(np.ascontiguousarray(decode_audio(media_path)).tobytes())
+            h.update(read_audio(media_path).tobytes())
     except proc.Cancelled:
         raise
     except Exception:
@@ -393,8 +421,8 @@ def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
     the rest when Whisper is sure of it, so one quiet slice of music cannot
     switch a stream's transcript into another language halfway through.
     """
-    from faster_whisper import WhisperModel  # type: ignore
     from ..config import whisper_beam
+    WhisperModel = whisper_model_class()
 
     partial = _partial_path(media_path)
     state = _load_partial(partial, total)
@@ -481,7 +509,7 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
 
     try:
         _register_cuda_dlls()   # the import itself resolves CUDA libraries
-        from faster_whisper import WhisperModel  # type: ignore
+        WhisperModel = whisper_model_class()
     except ImportError as e:
         raise RuntimeError(
             "faster-whisper is required for --mode local. Install it with:\n"
@@ -519,6 +547,10 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
         except OSError:
             pass
         return transcript
+
+    # Read before the GPU is tried: a file ffmpeg cannot open is not the
+    # GPU's fault, and must not mark it broken.
+    transcribe_kwargs["audio"] = read_audio(media_path)
 
     def _run(dev: str, ct: str):
         """Transcribe end to end on one device, returning finished segments.

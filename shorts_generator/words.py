@@ -77,9 +77,9 @@ def _load(device: str, name: Optional[str] = None):
     if _model is not None and _model_device == device and _model_name == name:
         return _model
 
-    from .local.transcriber import _register_cuda_dlls
+    from .local.transcriber import _register_cuda_dlls, whisper_model_class
     _register_cuda_dlls()
-    from faster_whisper import WhisperModel  # type: ignore
+    WhisperModel = whisper_model_class()
 
     compute_type = "float16" if device == "cuda" else "int8"
     try:
@@ -116,7 +116,7 @@ def _device() -> str:
 _announced: set = set()
 
 
-def _listen(path: str, language: Optional[str], device: str) -> List[Dict]:
+def _listen(audio, language: Optional[str], device: str) -> List[Dict]:
     name = caption_model(language, device)
     if (name, language) not in _announced:
         _announced.add((name, language))
@@ -125,7 +125,7 @@ def _listen(path: str, language: Optional[str], device: str) -> List[Dict]:
     from .config import whisper_beam
     model = _load(device, name)
     segments, _info = model.transcribe(
-        path,
+        audio,
         language=language,
         beam_size=whisper_beam(device),
         word_timestamps=True,
@@ -165,13 +165,24 @@ def transcribe_words(path: str, language: Optional[str] = None) -> List[Dict]:
     if lang == "auto":
         lang = None
 
+    from .local.transcriber import read_audio
     with _lock:
+        # Read before the GPU is tried, so a clip with no sound, or a run
+        # stopped here, is not taken for a GPU that failed.
+        try:
+            audio = read_audio(path)
+        except proc.Cancelled:
+            raise
+        except Exception as e:
+            print(f"[words] could not listen to the clip ({str(e).splitlines()[0][:140]})",
+                  flush=True)
+            return []
         try:
             device = _device()
         except Exception:
             device = "cpu"
         try:
-            return _listen(path, lang, device)
+            return _listen(audio, lang, device)
         except ImportError:
             print("[words] faster-whisper is not installed - no captions or cuts",
                   flush=True)
@@ -186,7 +197,7 @@ def transcribe_words(path: str, language: Optional[str] = None) -> List[Dict]:
             print(f"[words] the GPU stopped ({str(e).splitlines()[0][:120]}) - "
                   f"listening on the CPU instead", flush=True)
         try:
-            return _listen(path, lang, "cpu")
+            return _listen(audio, lang, "cpu")
         except Exception as e:
             print(f"[words] could not listen to the clip ({str(e).splitlines()[0][:140]})",
                   flush=True)

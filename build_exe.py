@@ -394,6 +394,10 @@ def main() -> int:
         # CTranslate2, which is collected above. Torch adds ~2GB and buys
         # nothing here, so it stays out.
         "--exclude-module", "torch",
+        # PyAV's wheels carry x264 and x265, which are GPL and can't go inside
+        # this app under its licence. Nothing here uses it: ffmpeg, a separate
+        # program, reads the sound (transcriber.whisper_model_class).
+        "--exclude-module", "av",
         "--exclude-module", "matplotlib",
         "--exclude-module", "tkinter",
         "--exclude-module", "pytest",
