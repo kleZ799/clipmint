@@ -1,19 +1,20 @@
-# ClipMint vs Opus Clip, Klap, Vizard and the open-source alternatives
+# ClipMint vs Opus Clip, Klap, Vizard, Submagic and the open-source alternatives
 
 An honest comparison of AI clip generators for turning long videos into
 YouTube Shorts, Instagram Reels and TikToks. Written by ClipMint's developer,
-so read it with that in mind; every competitor fact below was taken from that
-tool's own pricing page or repository on **2 October 2026** (OpenClipper on
-**1 November 2026**), with links, and
-the places where another tool does more than ClipMint are listed too.
+so read it with that in mind. The hosted tools' prices come from their own
+pricing pages on **23 December 2026**, and the open-source tools' facts from
+their repositories on **2 October 2026** (OpenClipper on **1 November 2026**),
+with links. The places where another tool does more than ClipMint are listed too.
 
 ## The short answer
 
 - **You want it free, private and on your own PC:** ClipMint, or one of the
   open-source tools further down.
-- **You want nothing to install and don't mind a subscription:** Opus Clip, Klap
-  or Vizard run in the browser.
-- **You need dubbing or posting to TikTok and Instagram from the app:** Clips
+- **You want nothing to install and don't mind a subscription:** Opus Clip, Klap,
+  Vizard and Submagic run in the browser.
+- **You need dubbing or posting to TikTok and Instagram from the app:** Opus
+  Clip's Pro plan does both. Free, Clips
   Kitty or OpenShorts do that today, and OpenClipper posts to TikTok; ClipMint
   gets you to the upload page in one click with the caption copied, and
   reminds you when to post, but the last click is yours.
@@ -23,17 +24,21 @@ the places where another tool does more than ClipMint are listed too.
 
 ## Hosted clippers
 
-| | ClipMint | Opus Clip | Klap | Vizard |
-|---|---|---|---|---|
-| Price | **Free** | Free plan; Starter $15/mo, Pro $29/mo | From $14/mo (100 clips) | Free plan; paid plans billed yearly |
-| Free plan limits | None. No credits, no watermark, no expiry | Media deleted after 3 days | No free plan listed | 60 minutes a month, 720p, watermark, 3-day storage |
-| Where it runs | Your PC (Windows; Mac and Linux in beta) | Their servers | Their servers | Their servers |
-| Your video is uploaded to them | **No**. Transcription runs locally; only the transcript text goes to the AI provider you choose | Yes | Yes | Yes |
-| Public source code | **Yes** (PolyForm Shield) | No | No | No |
-| Account needed | No | Yes | Yes | Yes |
+| | ClipMint | Opus Clip | Klap | Vizard | Submagic |
+|---|---|---|---|---|---|
+| Price, billed monthly | **Free** | Starter $15, Pro $29 | $29, $59 or $189 | Creator $29, Business $39 | $19, $39 or $69 |
+| Price, billed yearly | **Free** | Pro $174 | $174, $354 or $1,134 | $174 or $234 | $144, $276 or $492 |
+| Without paying | Everything. No credits, no watermark, no expiry | 60 minutes a month, watermark, no editing, 3-day export limit | One video to preview; downloading needs a plan | 60 minutes a month, 720p, watermark, 3-day storage | No free plan listed |
+| What a plan counts | Nothing | Minutes of video | Clips made | Minutes of video | Videos captioned and clipped |
+| Where it runs | Your PC (Windows; Mac and Linux in beta) | Their servers | Their servers | Their servers | Their servers |
+| Your video is uploaded to them | **No**. Transcription runs locally; only the transcript text and a few still frames go to the AI provider you choose | Yes | Yes | Yes | Yes |
+| Public source code | **Yes** (PolyForm Shield) | No | No | No | No |
+| Account needed | No | Yes | Yes | Yes | Yes |
+| In detail | | [vs Opus Clip](opus-clip-alternative.md) | [vs Klap](klap-alternative.md) | [vs Vizard](vizard-alternative.md) | [vs Submagic](submagic-alternative.md) |
 
 Sources: [Opus Clip pricing](https://www.opus.pro/pricing) ·
-[Klap pricing](https://klap.app/pricing) · [Vizard pricing](https://vizard.ai/pricing)
+[Klap pricing](https://klap.app/pricing) · [Vizard pricing](https://vizard.ai/pricing) ·
+[Submagic pricing](https://www.submagic.co/pricing)
 
 The hosted tools' advantage is real: nothing to download, and their servers do
 the work, so a slow laptop doesn't matter. ClipMint's is that there is no meter
@@ -90,9 +95,10 @@ source too.
 
 **Can I turn a podcast into Shorts without uploading it anywhere?**
 Yes. ClipMint transcribes on your computer, and the video never leaves it unless
-you press Upload. The transcript text is sent to the AI provider you pick
-(Gemini, Groq, OpenRouter, OpenAI or Claude) to rank the moments, or, with
-Ollama, to a model on your own computer, so nothing leaves it at all.
+you press Upload. The transcript text and a few still frames are sent to the AI
+provider you pick (Gemini, Groq, OpenRouter, OpenAI or Claude) to rank the
+moments, or, with Ollama, to a model on your own computer, so nothing leaves it
+at all. More on [turning a podcast into Shorts](podcast-clips.md).
 
 **Does it work for Twitch streams and gaming videos?**
 Yes, from a downloaded file or a YouTube link. It finds the webcam overlay and

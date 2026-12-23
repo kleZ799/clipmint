@@ -114,7 +114,7 @@ transcribing on the CPU.
 - **It posts to YouTube only.** Reels and TikToks come out ready to upload, with
   their captions written, but you post those yourself.
 
-A full comparison with Opus Clip, Klap, Vizard and the open-source clippers,
+A full comparison with Opus Clip, Klap, Vizard, Submagic and the open-source clippers,
 including where they do more, is [here](compare.md).
 
 ## Questions

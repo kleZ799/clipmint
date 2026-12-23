@@ -14,7 +14,7 @@ technology it uses, and *why* each piece is shaped the way it is.
 
 The [README](README.md) is the pitch. This is the map.
 The [case study](docs/case-study.md) is the five-minute version, and
-[docs/compare.md](docs/compare.md) sets ClipMint beside Opus Clip, Klap and Vizard.
+[docs/compare.md](docs/compare.md) sets ClipMint beside Opus Clip, Klap, Vizard and Submagic.
 [CONCEPTS.md](CONCEPTS.md) is the theory — the same system described in terms of
 the AI/ML and CS concepts behind it, for explaining the project rather than
 navigating it. Everything here was read
