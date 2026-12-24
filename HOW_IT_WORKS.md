@@ -3229,11 +3229,21 @@ instant a render finishes would come before they know the answer. Picking any
 way to answer sets `done` and it never asks again. The app cannot tell whether
 the form was submitted, and asking someone who just tried is how you lose them.
 
-**The strip.** Between asks, a row above the clips (`#fbStrip`) stays until the
-user answers; its x snoozes it for a week. People who had clips before this
-version are counted as having used it (`feedbackHadClips()`, from
-`loadLibrary()`), so the existing installs see the strip without waiting for
-another run.
+**The card.** `#fbStrip` sits above the clips after *every* run that made some,
+whether or not the user has answered before: a run that went wrong is news
+each time. It asks what crashed, looked off or annoyed them, or what they would
+add. They pick *Something went wrong*, *I have a suggestion* or *They came out
+good*, type, and the form opens with their words in the matching question
+(`FEEDBACK_TEXT_FIELDS`). The x, or answering, hides it until the next run.
+*Buy me a coffee* sits beside the three. People who had clips before are
+counted as having used it (`feedbackHadClips()`, from `loadLibrary()`).
+
+A run that fails makes no clips to sit above, so `askAboutFailure()` moves the
+same card into `#fbFail`, under the error, with the error already typed and
+the account name taken out of any path in it. A run the user stopped does not
+ask. Links stop opening on Windows a little past 2,000 characters, so
+`feedback_url()` shortens what will not fit, and the page then copies the whole
+text and says so.
 
 **One tap.** The dialog leads with five stars. A star calls
 `/api/open-feedback?rating=N`, and `feedback_url()` builds a Google Forms

@@ -1228,8 +1228,9 @@ went. Good or bad, that is what decides what gets built next.
   unless you leave an email.
 - **[On GitHub](https://github.com/kleZ799/clipmint/issues/new/choose)**: leave a review, report a bug or suggest a
   feature, with a template for each.
-- **In the app:** **Send feedback** in the sidebar, or the stars it shows after
-  a run. A star opens the form with that rating already filled in.
+- **In the app:** **Send feedback** in the sidebar, or the card above your clips
+  after each run (under the error if a run fails). Type what went wrong or what
+  you'd add, and the form opens with it filled in.
 - **Quick poll** (in **Send feedback**): one question, answered on the GitHub issue.
 
 The app asks on its own after your 1st, 4th and 10th runs that make clips,

@@ -2479,6 +2479,25 @@ body.player-on .player-body { transform: none; }
   border: 1px solid var(--line); border-radius: var(--r);
   background: var(--raised);
 }
+/* The question after a run: meant to be seen, so it carries colour. */
+.fb-ask {
+  margin: 0 0 16px; padding: 16px;
+  border: 1px solid var(--ok); border-radius: var(--r);
+  background: var(--raised);
+}
+.fb-ask.failed { margin: 14px 0; border-color: var(--warn); }
+.fb-ask.failed .fb-strip-ico { color: var(--warn); }
+.fb-ask.failed .fb-coffee { display: none; }
+.fb-ask-head { display: flex; align-items: flex-start; gap: 12px; }
+.fb-ask .fb-strip-txt b { font-size: 16px; }
+.fb-ask .fb-strip-txt i { display: block; font-size: 13px; color: var(--text-2); }
+.fb-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.fb-coffee { margin-left: auto; }
+.fb-coffee svg { color: var(--red); }
+.fb-write { margin-top: 12px; }
+.fb-write textarea { width: 100%; }
+.fb-write-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.fb-write-foot .btn { flex: 0 0 auto; }
 .fb-strip-ico { color: var(--ok); display: grid; place-items: center; }
 .fb-strip-ico svg { width: 20px; height: 20px; }
 .fb-strip-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.35; }

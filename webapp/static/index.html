@@ -540,6 +540,7 @@ addEventListener("load", function () {
         </div>
         <span class="phint" id="keyFixMsg"></span>
       </div>
+      <div id="fbFail"></div>
       <details class="logwrap">
         <summary>Show the log</summary>
         <div class="log" id="log"></div>
@@ -558,13 +559,29 @@ addEventListener("load", function () {
       <p class="lead">Ranked best first — #1 is the one to post today. Click any clip to
         play it, trim it, or copy the title, description and tags to upload it with.</p>
 
-      <!-- Stays until the user has given feedback once; the x snoozes it a week. -->
-      <div class="fb-strip hidden" id="fbStrip">
-        <span class="fb-strip-ico"><svg><use href="#i-chat"/></svg></span>
-        <span class="fb-strip-txt"><b>How did these come out?</b>
-          <i>Two minutes, no account. I read every answer, and it decides what gets built next.</i></span>
-        <button class="btn primary sm" id="fbStripGo">Rate your clips</button>
-        <button class="ibtn sm" id="fbStripX" title="Hide for a week"><svg><use href="#i-close"/></svg></button>
+      <!-- After every run that made clips; a failed run shows it in #fbFail. -->
+      <div id="fbHome">
+        <div class="fb-ask hidden" id="fbStrip">
+          <div class="fb-ask-head">
+            <span class="fb-strip-ico"><svg><use href="#i-chat"/></svg></span>
+            <span class="fb-strip-txt"><b id="fbAskTitle">How did these come out?</b>
+              <i id="fbAskSub">Did anything crash, look off or annoy you? Got an idea? Tell me, I read every one.</i></span>
+            <button class="ibtn sm" id="fbStripX" title="Hide until the next run"><svg><use href="#i-close"/></svg></button>
+          </div>
+          <div class="fb-kinds">
+            <button class="chip" data-kind="wrong" aria-pressed="false">Something went wrong</button>
+            <button class="chip" data-kind="idea" aria-pressed="false">I have a suggestion</button>
+            <button class="chip" data-kind="good" aria-pressed="false">They came out good</button>
+            <button class="btn ghost sm fb-coffee" id="fbCoffee"><svg><use href="#i-heart"/></svg><span>Buy me a coffee</span></button>
+          </div>
+          <div class="fb-write hidden" id="fbWrite">
+            <textarea id="fbText" rows="3" maxlength="1000" placeholder="Say it in your own words" aria-label="Your feedback"></textarea>
+            <div class="fb-write-foot">
+              <span class="phint">Opens a short form in your browser with this filled in. Press Submit there to send it.</span>
+              <button class="btn primary sm" id="fbSend">Continue</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Asked once the app has earned it; see the follow block in app.js. -->

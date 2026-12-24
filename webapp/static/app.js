@@ -2066,15 +2066,18 @@ $("wDonate").onclick = () => openExternal("donate");
 // link. The moment is right after a run that made clips, when the user closes
 // the player: they have just watched what it made, so the answer is about
 // something real. It asks after the 1st, 4th and 10th such runs, and stops for
-// good the first time the user picks any way to answer. Between asks, a strip
-// above the clips stays put until they answer (its x hides it for a week).
+// good the first time the user picks any way to answer.
+//
+// The card above the clips is separate, and comes back after every run: a run
+// that went wrong is news even from someone who has answered before. Their own
+// words go into the form's matching question. A run that failed outright has
+// no clips to sit above, so the same card moves under the error instead.
 //
 // The stars are the shortest path there is: one tap opens the form with that
 // rating and this OS already chosen, so the person only has to press Submit.
 
 const FB_KEY = "clipmint.feedback";
 const FB_ASK_AT = [1, 4, 10];            // runs that made clips
-const FB_SNOOZE_MS = 7 * 24 * 3600e3;
 let feedbackDue = false;
 
 function fbState() {
@@ -2114,19 +2117,64 @@ function feedbackGiven() {
   toast(I18N.t("Opened in your browser. Thank you!"));
 }
 
-async function openFeedbackForm(rating) {
+async function openFeedbackForm(rating, kind, text) {
   try {
-    await api(`/api/open-feedback?rating=${rating || 0}`, json("POST", {}));
+    const d = await api(`/api/open-feedback?rating=${rating || 0}`,
+      json("POST", { kind: kind || "", text: text || "" }));
+    askHide();
     feedbackGiven();
+    // A browser address only holds so much. Nothing they typed is dropped
+    // without saying so.
+    if (d.shortened) copy(text, "Too long to fill in whole. All of it is copied, so you can paste it in.");
   } catch (e) {
     toast(e.message, true);
   }
 }
 
+// `hidden` lasts until the next run. Someone who answered on an older version
+// has only `done`, which means the same until then.
 function showFeedbackStrip() {
   const s = fbState();
-  const on = ((s.runs || 0) >= 1 || s.had) && !s.done && !(s.snoozed && Date.now() - s.snoozed < FB_SNOOZE_MS);
-  $("fbStrip").classList.toggle("hidden", !on);
+  const hidden = s.hidden === undefined ? !!s.done : s.hidden;
+  const on = ((s.runs || 0) >= 1 || s.had) && !hidden;
+  if ($("fbStrip").parentNode === $("fbHome")) $("fbStrip").classList.toggle("hidden", !on);
+}
+
+let askKind = "";
+function askPick(kind) {
+  askKind = kind;
+  $("fbStrip").querySelectorAll("[data-kind]").forEach((b) => {
+    b.classList.toggle("on", b.dataset.kind === kind);
+    b.setAttribute("aria-pressed", String(b.dataset.kind === kind));
+  });
+  $("fbWrite").classList.toggle("hidden", !kind);
+}
+function askPlace(failed) {
+  $(failed ? "fbFail" : "fbHome").appendChild($("fbStrip"));
+  $("fbStrip").classList.toggle("failed", failed);
+  $("fbAskTitle").textContent = I18N.t(failed ? "This run went wrong. Tell me about it?" : "How did these come out?");
+  $("fbAskSub").textContent = I18N.t(failed
+    ? "The error is filled in below. Add what you were doing, and change anything you like."
+    : "Did anything crash, look off or annoy you? Got an idea? Tell me, I read every one.");
+  $("fbText").value = "";
+  askPick("");
+}
+function askHide() {
+  const s = fbState();
+  s.hidden = true;
+  fbSave(s);
+  askPlace(false);
+  showFeedbackStrip();
+}
+// The account name in a Windows, Mac or Linux path is nobody's business.
+function withoutUserName(text) {
+  return String(text || "").replace(/([\\/](?:Users|home)[\\/]+)[^\\/\r\n]+/gi, "$1…");
+}
+function askAboutFailure(error) {
+  askPlace(true);
+  $("fbText").value = withoutUserName(error).slice(0, 400);
+  askPick("wrong");
+  $("fbStrip").classList.remove("hidden");
 }
 
 function feedbackHadClips() {
@@ -2142,7 +2190,9 @@ function feedbackCountRun() {
   const s = fbState();
   s.runs = (s.runs || 0) + 1;
   if (!s.done && FB_ASK_AT.includes(s.runs)) feedbackDue = true;
+  s.hidden = false;       // new clips, new question
   fbSave(s);
+  askPlace(false);
   showFeedbackStrip();
   showFollowStrip();
 }
@@ -2168,13 +2218,15 @@ $("fbForm").onclick = () => openFeedbackForm(0);
 $("feedback").querySelectorAll("[data-open]").forEach((b) => {
   b.addEventListener("click", feedbackGiven);
 });
-$("fbStripGo").onclick = () => openFeedback(true);
-$("fbStripX").onclick = () => {
-  const s = fbState();
-  s.snoozed = Date.now();
-  fbSave(s);
-  showFeedbackStrip();
-};
+$("fbStrip").querySelectorAll("[data-kind]").forEach((b) => {
+  b.onclick = () => {
+    askPick(askKind === b.dataset.kind ? "" : b.dataset.kind);
+    if (askKind) $("fbText").focus();
+  };
+});
+$("fbSend").onclick = () => openFeedbackForm(0, askKind, $("fbText").value.trim());
+$("fbCoffee").onclick = () => openExternal("donate");
+$("fbStripX").onclick = askHide;
 showFeedbackStrip();
 
 // ---------------------------------------------------------------- follow
@@ -3693,6 +3745,7 @@ function follow(id) {
   jobId = id;
   finished = null;
   $("retryRow").classList.add("hidden");
+  if ($("fbStrip").parentNode === $("fbFail")) { askPlace(false); showFeedbackStrip(); }
   listen(id, 0);
 }
 
@@ -3947,6 +4000,7 @@ async function finish(s) {
   offerRetry(s, made);
   if (s.error && !made) {
     showErr(s.error);
+    askAboutFailure(s.error);
     return;
   }
 

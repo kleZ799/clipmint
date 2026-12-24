@@ -21,7 +21,7 @@ from typing import Optional
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from shorts_generator import captions as caption_styles
 from shorts_generator import framing
@@ -1587,33 +1587,77 @@ async def open_upload(what: str = "upload") -> dict:
 # ignores its stale ID, so a mismatch costs the pre-fill, nothing more.
 FEEDBACK_RATING_FIELD = "entry.1388483266"
 FEEDBACK_OS_FIELD = "entry.873151512"
+# What someone typed in the app goes into the question it answers.
+FEEDBACK_TEXT_FIELDS = {
+    "good": "entry.406212668",      # What worked?
+    "wrong": "entry.441834072",     # What broke, annoyed you or got in the way?
+    "idea": "entry.1253016224",     # One thing you'd add or change
+}
+# Windows stops opening links a little past 2,000 characters.
+FEEDBACK_URL_MAX = 2000
 
 
-def feedback_url(rating: int = 0) -> str:
-    """The feedback form, with the tapped rating and this OS already chosen."""
+def feedback_url(rating: int = 0, kind: str = "", text: str = "") -> str:
+    """The feedback form, with what the app already knows filled in."""
     import sys
     from urllib.parse import urlencode
+
+    from shorts_generator.version import APP_VERSION
 
     params = {"usp": "pp_url"}
     if 1 <= rating <= 5:
         params[FEEDBACK_RATING_FIELD] = str(rating)
     params[FEEDBACK_OS_FIELD] = {"win32": "Windows", "darwin": "Mac"}.get(sys.platform, "Linux")
-    return EXTERNAL_LINKS["feedback-form"] + "?" + urlencode(params)
+    base = EXTERNAL_LINKS["feedback-form"] + "?"
+    field = FEEDBACK_TEXT_FIELDS.get(kind)
+    text = text.strip()
+    if not field or not text:
+        return base + urlencode(params)
+
+    # A report about a fault is hard to act on without the version.
+    tail = f"\n(ClipMint {APP_VERSION})" if kind == "wrong" else ""
+
+    def build(length: int) -> str:
+        cut = text if length >= len(text) else text[:length] + "…"
+        return base + urlencode({**params, field: cut + tail})
+
+    # Hindi or Japanese takes nine characters of link per letter, so the
+    # length that fits has to be measured, not guessed.
+    if len(build(len(text))) <= FEEDBACK_URL_MAX:
+        return build(len(text))
+    low, high = 0, len(text) - 1
+    while low < high:
+        mid = (low + high + 1) // 2
+        if len(build(mid)) <= FEEDBACK_URL_MAX:
+            low = mid
+        else:
+            high = mid - 1
+    return build(low)
+
+
+class FeedbackNote(BaseModel):
+    kind: str = Field("", max_length=10)
+    text: str = Field("", max_length=1000)
 
 
 @app.post("/api/open-feedback")
-async def open_feedback(rating: int = 0) -> dict:
+async def open_feedback(note: FeedbackNote, rating: int = 0) -> dict:
     """Open the feedback form with the star the user tapped already chosen.
 
-    The page sends a number, never a URL, so this is as unsteerable as
-    open-upload. The app sends nothing anywhere itself: the form opens in the
+    The page sends a number and the user's own words, never a URL, so this is
+    as unsteerable as open-upload. The app sends nothing anywhere itself: the form opens in the
     browser and the person presses Submit, or doesn't.
     """
     from webapp import opener
 
-    url = feedback_url(rating)
+    from urllib.parse import parse_qs, urlsplit
+
+    url = feedback_url(rating, note.kind, note.text)
     ok = await asyncio.to_thread(opener.open_url, url)
-    return {"opened": ok, "url": url}
+    field = FEEDBACK_TEXT_FIELDS.get(note.kind)
+    filled = parse_qs(urlsplit(url).query).get(field, [""])[0] if field else ""
+    return {"opened": ok, "url": url,
+            "shortened": bool(field) and note.text.strip() not in filled}
 
 
 # --- uploading to YouTube -------------------------------------------------

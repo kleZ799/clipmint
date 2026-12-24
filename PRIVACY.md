@@ -199,8 +199,13 @@ ClipMint enough to keep building it. Nothing else is measured.
 - **Feedback, only if you choose to give it.** The app asks how your clips
   came out after some runs. If you tap a star or **Quick form**, a Google
   Form opens in your browser with that rating and your operating system
-  (Windows, Mac or Linux) already filled in; nothing is sent until you press
-  **Submit** there. The form is anonymous unless you type an email, and the
+  (Windows, Mac or Linux) already filled in; no answer reaches the developer until you press
+  **Submit** there. If you type a message in the card above your clips, or
+  under a run that failed, the form opens with that message filled in too. A
+  failed run's error is typed there for you, and a report of a problem ends
+  with the ClipMint version; you can change or delete any of it first. As with
+  any pre-filled form, Google receives what is filled in when the page opens,
+  even if you never press Submit. The form is anonymous unless you type an email, and the
   answers go to the developer through Google Forms, under the
   [Google Privacy Policy](https://policies.google.com/privacy). **On GitHub**
   opens GitHub's issue page instead, where what you write is public.
