@@ -74,6 +74,7 @@
 <link rel="stylesheet" href="home.css">
 <script>document.documentElement.classList.add("js")</script>
 <script src="home.js" defer></script>
+<script src="dither.js" defer></script>
 </head>
 <body>
 
@@ -130,6 +131,9 @@
 
   <!-- ============ HERO ============ -->
   <section class="hero">
+    <!-- A dithered red sun that rises from behind the app (dither.js). -->
+    <div class="hero-top">
+    <div class="dither" aria-hidden="true"></div>
     <div class="wrap hero-copy">
       <p class="eyebrow rv"><span class="dot"></span>Free AI clip generator · runs on your PC</p>
       <h1 class="rv" style="--d:.06s">
@@ -162,7 +166,8 @@
         <li><b>Public</b> source code</li>
         <li><b>11,000+</b> downloads</li>
       </ul>
-      <a class="byline rv" style="--d:.28s" href="#maker"><img src="avatar.jpg" alt="" width="30" height="30">Built by <b>Parth Bhadana</b></a>
+      <a class="byline rv" style="--d:.76s" href="#maker"><img src="avatar.jpg" alt="" width="30" height="30">Built by <b>Parth Bhadana</b></a>
+    </div>
     </div>
 
     <!-- Sliding tour of the app: each chip below jumps to its screen. -->
@@ -773,6 +778,7 @@
   <section class="final-sec">
     <div class="wrap">
       <div class="final rv">
+        <div class="dither" aria-hidden="true"></div>
         <h2>Get started with ClipMint</h2>
         <p class="sub">Your next long video is already ten Shorts. Free, on your own PC.</p>
         <div class="btns">

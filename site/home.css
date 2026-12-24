@@ -125,6 +125,19 @@ section { position: relative; padding: 110px 0; }
     radial-gradient(500px 300px at 15% 10%, rgba(255, 77, 109, .10), transparent 70%),
     radial-gradient(500px 300px at 85% 15%, rgba(120, 0, 30, .25), transparent 70%);
 }
+/* The dithered light (dither.js). It fades in over the CSS glow, which is all
+   that shows without WebGL. */
+.dither { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.dither canvas { position: absolute; top: 0; left: 0; max-width: none; opacity: 0; image-rendering: pixelated; transition: opacity 1.2s; }
+.dither.ready canvas { opacity: 1; }
+/* The sun's horizon sits behind the top of the app window. */
+.hero-top { position: relative; }
+.hero-top .dither { --sink: clamp(70px, 19.5vw, 280px); top: -70px; bottom: calc(-1 * var(--sink)); -webkit-mask: linear-gradient(#000 calc(100% - var(--sink) * .64), transparent); mask: linear-gradient(#000 calc(100% - var(--sink) * .64), transparent); }
+/* The small print sits closest to the sun, so it gets darker ground and lighter ink. */
+.hero .trust { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding: 9px 22px; border-radius: 22px; background: rgba(5, 5, 6, .78); color: var(--text-2); }
+.hero .byline { background: rgba(5, 5, 6, .78); }
+.hero .cta-bar, .hero .btn.ghost, .final .btn:not(.primary) { background: rgba(5, 5, 6, .78); }
+.hero .btn.ghost:hover, .final .btn:not(.primary):hover { background: rgba(38, 38, 44, .9); }
 .hero-copy { text-align: center; }
 .hero h1 { font-size: clamp(40px, 7.4vw, 92px); letter-spacing: -.045em; line-height: 1.02; }
 .hero h1 .line { display: block; }
@@ -439,7 +452,7 @@ html:not(.js) .marquee ul { flex-wrap: wrap; width: auto; justify-content: cente
 
 /* ---------- final cta ---------- */
 .final {
-  position: relative; overflow: hidden; border-radius: 34px; padding: clamp(56px, 9vw, 120px) 24px; text-align: center;
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 34px; padding: clamp(56px, 9vw, 120px) 24px; text-align: center;
   background:
     radial-gradient(700px 360px at 50% 120%, rgba(255, 0, 51, .55), transparent 70%),
     radial-gradient(500px 300px at 10% 0%, rgba(255, 77, 109, .18), transparent 70%),
@@ -447,7 +460,7 @@ html:not(.js) .marquee ul { flex-wrap: wrap; width: auto; justify-content: cente
   border: 1px solid rgba(255, 77, 109, .22);
 }
 .final h2 { font-size: clamp(36px, 6vw, 72px); }
-.final .sub { max-width: 560px; margin-left: auto; margin-right: auto; }
+.final .sub { color: #d2d2d8; max-width: 560px; margin-left: auto; margin-right: auto; }
 .final .btns { justify-content: center; margin-top: 34px; }
 
 /* ---------- footer ---------- */
