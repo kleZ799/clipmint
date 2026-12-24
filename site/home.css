@@ -472,6 +472,14 @@ footer { padding: 50px 0 120px; border-top: 1px solid var(--line); margin-top: 1
 .foot .copy { margin-left: auto; color: var(--text-3); font-size: 13.5px; }
 .brand.small { font-size: 16px; }
 
+/* ---------- progressive blur along the bottom edge (home.js) ---------- */
+/* It slides rather than fades: opacity on the parent would switch the blur off. */
+.edge-blur { position: fixed; inset: auto 0 0; z-index: 40; height: clamp(84px, 15vh, 140px); pointer-events: none;
+  transform: translateY(101%); visibility: hidden; transition: transform .6s var(--ease), visibility 0s .6s; }
+.edge-blur.show { transform: none; visibility: visible; transition-delay: 0s; }
+.edge-blur i { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: reduce) { .edge-blur { transition: none; } }
+
 /* ---------- floating download bar ---------- */
 .dock {
   position: fixed; left: 50%; bottom: 22px; z-index: 70; display: flex; align-items: center; gap: 12px; padding: 7px 7px 7px 18px;

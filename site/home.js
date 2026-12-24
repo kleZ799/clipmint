@@ -62,7 +62,25 @@
     const past = hero.getBoundingClientRect().bottom < 0;
     const near = [dl, finalCta].some((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
     dock.classList.toggle("show", past && !near);
+    // Leaves at the closing panel, so its buttons and the footer stay sharp.
+    edge.classList.toggle("show", scrollY > 60 && finalCta.getBoundingClientRect().top > innerHeight * 0.75);
   };
+  // The page melts into a progressive blur at the bottom edge of the screen
+  // once you scroll. Each layer blurs a lower band twice as hard as the last.
+  // After Magic UI's Progressive Blur (MIT, Copyright (c) Magic UI; the full
+  // licence text is in dither.js).
+  const edge = document.createElement("div");
+  edge.className = "edge-blur";
+  edge.setAttribute("aria-hidden", "true");
+  const levels = [0.5, 1, 2, 4, 8, 16], band = 100 / levels.length;
+  levels.forEach((px, i) => {
+    const layer = document.createElement("i"), at = (n) => (i + n) * band + "%";
+    const mask = "linear-gradient(transparent " + at(0) + ", #000 " + at(1) +
+      (i < levels.length - 1 ? ", #000 " + at(2) + ", transparent " + at(3) : "") + ")";
+    layer.style.cssText = `-webkit-backdrop-filter:blur(${px}px);backdrop-filter:blur(${px}px);-webkit-mask-image:${mask};mask-image:${mask}`;
+    edge.appendChild(layer);
+  });
+  document.body.appendChild(edge);
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
