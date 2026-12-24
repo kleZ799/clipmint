@@ -42,11 +42,11 @@ that before they do, not after.
 
 And `ClipMint-linux-x86_64`, built inside an Ubuntu 22.04 container so
 the glibc floor is chosen rather than inherited. **Say in the notes that it
-has not been tested on a desktop distribution.** The workflow does more for
+is tested by users, not by me.** The workflow does more for
 this one than for either of the others — it starts the binary, fetches the
 interface out of it, and measures what glibc the unpacked payload actually
-needs — but a container is not a desktop, and nobody has yet made clips with
-it on one.
+needs — but a container is not a desktop, and the only desktop reports so far
+come from a tester on CachyOS.
 
 ## The old StreamToShorts names
 

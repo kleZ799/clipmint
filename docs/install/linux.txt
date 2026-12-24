@@ -6,12 +6,12 @@ github.com/kleZ799/clipmint
 
 READ THIS FIRST
 ---------------
-NOBODY HAS RUN THIS ON A DESKTOP DISTRIBUTION YET.
+I HAVE NOT RUN THIS ON A LINUX DESKTOP MYSELF.
 
-It is built and exercised under WSL, and every published build is started by
+A tester runs it on CachyOS, and the first bug they reported is fixed. It is
+also built and exercised under WSL, and every published build is started by
 the release workflow and asked for its interface before the release exists --
-so it does unpack, import, bind a port and serve you the app. That is not the
-same thing as somebody sitting in front of Fedora and making a Short with it.
+so it does unpack, import, bind a port and serve you the app.
 
 If something goes wrong, that is a bug here and not something you did. There
 are instructions at the bottom, and I would like to hear about it.
@@ -166,7 +166,7 @@ Open an issue with what you saw, that log, and which distribution you are on:
 
     github.com/kleZ799/clipmint/issues/new
 
-Nobody has used this on a desktop yet, so the first few reports are worth a
+Few people have used this on a desktop yet, so each report is worth a
 great deal. "It printed this and stopped" is enough to act on.
 
 
