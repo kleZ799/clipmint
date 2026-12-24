@@ -577,6 +577,36 @@ footer { padding: 50px 0 120px; border-top: 1px solid var(--line); margin-top: 1
 /* ---------- scroll reveals (only when the script runs) ---------- */
 .js .rv { opacity: 0; transform: translateY(22px); transition: opacity .5s var(--ease), transform .6s var(--ease); transition-delay: var(--d, 0s); }
 .js .rv.in { opacity: 1; transform: none; }
+/* ---------- headlines that rise ---------- */
+.js h2.rises.rv { opacity: 1; transform: none; transition: none; }
+/* The padding leaves room for descenders inside each word's mask. */
+.rises .word-mask { padding: .06em .05em .16em; margin: -.06em -.05em -.16em; vertical-align: top; }
+
+/* ---------- smooth scrolling (home.js adds .smooth) ---------- */
+.smooth .nav { position: fixed; left: 0; right: 0; }
+
+/* ---------- the pinned workflow (home.js pins it and adds .fly) ---------- */
+#workflow.fly { padding: 0; height: 100vh; }
+.fly > .wrap { position: relative; height: 100%; max-width: none; padding: 0; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(900px 520px at 50% 50%, rgba(255, 0, 51, .16), transparent 70%); }
+.fly .head { width: 100%; max-width: 1180px; margin: 0; padding: 0 20px; }
+.fly .head h2 { font-size: clamp(44px, 8.4vw, 124px); line-height: .98; }
+.fly .flow { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 0; background: none; opacity: 1; transform: none; }
+.fly .steps { display: flex; gap: clamp(60px, 15vw, 260px); width: max-content; height: 100%; padding: 92px 0 112px 84vw; will-change: transform; }
+.fly .step { width: min(390px, 76vw, 50vh); padding: 14px 14px 22px; text-align: left; border-radius: 26px; background: var(--card);
+  border: 1px solid var(--line-2); box-shadow: 0 50px 110px -40px #000, 0 30px 90px -50px var(--red-glow); }
+.fly .step:nth-child(4n + 1) { align-self: flex-start; }
+.fly .step:nth-child(4n + 2) { align-self: flex-end; }
+.fly .step:nth-child(4n + 3) { align-self: center; }
+.fly .step:nth-child(4n + 4) { align-self: flex-start; }
+.fly .step h3, .fly .step p { padding: 0 8px; }
+/* The row spans the screen; only its cards take the pointer, so the link in the
+   headline behind them still works. */
+.fly .flow { pointer-events: none; }
+.fly .step { pointer-events: auto; }
+.fly .step .shot img { scale: 1.16; }
+.fly .flow .fine { position: absolute; left: 0; right: 0; bottom: 118px; margin: 0; padding: 0 20px; z-index: -1; }
+
 /* ---------- the opening ---------- */
 /* The page arrives in order: the words drop into place one line at a time, the
    nav follows, then the app window tips up with the sun lighting behind it and a

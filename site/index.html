@@ -74,6 +74,10 @@
 <link rel="stylesheet" href="home.css">
 <link rel="stylesheet" href="buttons.css">
 <script>document.documentElement.classList.add("js")</script>
+<script src="gsap/gsap.min.js" defer></script>
+<script src="gsap/ScrollTrigger.min.js" defer></script>
+<script src="gsap/ScrollSmoother.min.js" defer></script>
+<script src="gsap/SplitText.min.js" defer></script>
 <script src="home.js" defer></script>
 <script src="dither.js" defer></script>
 </head>
@@ -106,6 +110,9 @@
   <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3c3 3 3 15 0 18M3 12h18M5.5 6c4 2 9 2 13 0M5.5 18c4-2 9-2 13 0" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
   <symbol id="i-yt" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 9v6l5-3z" fill="#050506"/></symbol>
 </svg>
+
+<!-- GSAP's ScrollSmoother moves this pair; see home.js. -->
+<div id="smooth-wrapper"><div id="smooth-content">
 
 <a class="announce" href="https://github.com/kleZ799/clipmint/releases/latest">ClipMint 1.41.0 is out: it opens again after an update, and telling me what went wrong takes seconds. <span>See what's new →</span></a>
 
@@ -824,6 +831,8 @@
     <span class="copy">© Parth Bhadana · PolyForm Shield licence</span>
   </div>
 </footer>
+
+</div></div>
 
 <!-- Follows you down the page, like a dock. -->
 <div class="dock" aria-hidden="true">

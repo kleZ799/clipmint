@@ -9,51 +9,13 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-  /* ---- smooth scrolling: the wheel eases toward where it was sent ---- */
-  // The ease is per millisecond, not per frame, so it settles in ~0.3s on a
-  // 60Hz or a 144Hz screen alike.
-  let scrollTarget = scrollY, scrollNow = scrollY, scrollRaf = 0, lastT = 0;
-  const maxScroll = () => root.scrollHeight - innerHeight;
-  const tick = (t) => {
-    const dt = Math.min(lastT ? t - lastT : 16.7, 50);
-    lastT = t;
-    scrollNow += (scrollTarget - scrollNow) * (1 - Math.pow(0.78, dt / 16.7));
-    if (Math.abs(scrollTarget - scrollNow) < 0.6) scrollNow = scrollTarget;
-    scrollTo(0, scrollNow);
-    scrollRaf = scrollNow === scrollTarget ? 0 : requestAnimationFrame(tick);
-  };
-  const glideTo = (y) => {
-    if (!scrollRaf) { scrollNow = scrollY; lastT = 0; }
-    scrollTarget = clamp(y, 0, maxScroll());
-    if (reduce) { scrollTo(0, scrollTarget); return; }
-    if (!scrollRaf) scrollRaf = requestAnimationFrame(tick);
-  };
-  const smooth = !reduce && matchMedia("(pointer: fine)").matches;
-  if (smooth) {
-    root.classList.add("smooth");
-    addEventListener("wheel", (e) => {
-      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      // Let anything that scrolls on its own (the compare table) keep the wheel.
-      for (let el = e.target; el && el !== document.body; el = el.parentElement) {
-        if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
-      }
-      e.preventDefault();
-      const unit = e.deltaMode === 1 ? 36 : e.deltaMode === 2 ? innerHeight : 1;
-      if (!scrollRaf) scrollTarget = scrollY;
-      glideTo(scrollTarget + e.deltaY * unit);
-    }, { passive: false });
-  }
-  // In-page links glide too, and land below the sticky bar.
-  document.addEventListener("click", (e) => {
-    const a = e.target.closest('a[href^="#"]');
-    if (!a || a.getAttribute("href").length < 2) return;
-    const el = document.getElementById(a.getAttribute("href").slice(1));
-    if (!el) return;
-    e.preventDefault();
-    if (!scrollRaf) scrollTarget = scrollY;
-    glideTo(el.getBoundingClientRect().top + scrollY - 80);
-    history.replaceState(null, "", a.getAttribute("href"));
-  });
+  /* ---- GSAP drives the scroll motion ---- */
+  // Its files are served from this site (gsap/), so nothing loads from elsewhere.
+  // If they are missing, the page scrolls natively and the steps stay a grid.
+  // The motion follows the reader's own scrolling, so it runs with reduced
+  // motion too; only the glide to in-page links is dropped there.
+  const motion = window.gsap && window.ScrollTrigger && window.ScrollSmoother && window.SplitText;
+  if (motion) gsap.registerPlugin(ScrollTrigger, ScrollSmoother, SplitText);
 
   /* ---- nav turns solid, floating bar shows between hero and download ---- */
   const nav = $(".nav"), dock = $(".dock"), hero = $(".hero"), dl = $("#download"), finalCta = $(".final");
@@ -83,6 +45,42 @@
   document.body.appendChild(edge);
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+
+  /* ---- smooth scrolling, with a mouse or trackpad; touch keeps its own ---- */
+  let smoother = null;
+  if (motion && matchMedia("(pointer: fine)").matches) {
+    // The smoothed page is moved by a transform, where a sticky bar can't stick.
+    // So the bar steps outside it, leaves its space behind, and is held under the
+    // announcement until that has scrolled away.
+    const bar = $(".nav"), space = document.createElement("div"), news = $(".announce");
+    root.classList.add("smooth");
+    bar.before(space);
+    $("#smooth-wrapper").before(bar);
+    const hang = () => (bar.style.top = Math.max(0, (news ? news.offsetHeight : 0) - (smoother ? smoother.scrollTop() : scrollY)) + "px");
+    const fitBar = () => { space.style.height = bar.offsetHeight + "px"; hang(); };
+    fitBar();
+    smoother = ScrollSmoother.create({ smooth: 1.15, onUpdate: () => { hang(); onScroll(); } });
+    addEventListener("resize", fitBar);
+  }
+  // In-page links glide too, and land below the bar.
+  const land = (el, glide) => {
+    if (smoother) smoother.scrollTo(el, glide, "top 80px");
+    else scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: glide ? "smooth" : "instant" });
+  };
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || a.getAttribute("href").length < 2) return;
+    const el = document.getElementById(a.getAttribute("href").slice(1));
+    if (!el) return;
+    e.preventDefault();
+    land(el, !reduce);
+    history.replaceState(null, "", a.getAttribute("href"));
+  });
+  // A link from another page to a section: go once everything is measured.
+  if (motion && location.hash.length > 1) addEventListener("load", () => {
+    const el = document.getElementById(location.hash.slice(1));
+    if (el) requestAnimationFrame(() => { ScrollTrigger.refresh(); land(el, false); });
+  });
 
   /* ---- reveals and count-ups ---- */
   const count = (el) => {
@@ -118,6 +116,46 @@
   }, { threshold: 0, rootMargin: "0px 0px 8% 0px" });
   $$("[data-stagger]").forEach((g) => [...g.children].forEach((c, i) => { c.classList.add("rv"); c.style.setProperty("--d", i * 0.05 + "s"); }));
   $$(".rv").forEach((el) => io.observe(el));
+
+  if (motion) {
+    /* ---- the workflow: its headline holds still while the steps fly past ---- */
+    // The section is pinned and scrolling moves the row of steps sideways, while
+    // each picture drifts inside its frame. After the pinned gallery on
+    // studiomarcar.com. Short screens keep the plain grid. This comes before the
+    // headlines, as pinning makes the page below it longer.
+    const flow = $("#workflow");
+    gsap.matchMedia().add("(min-height: 620px)", () => {
+      const row = $(".steps", flow), cards = [...row.children], end = cards[cards.length - 1];
+      flow.classList.add("fly");
+      // Stops with the last step in the middle of the screen.
+      const travel = () => Math.max(0, end.offsetLeft + end.offsetWidth / 2 - innerWidth / 2);
+      const fly = gsap.to(row, {
+        x: () => -travel(), ease: "none",
+        scrollTrigger: { trigger: flow, start: "top top", end: () => "+=" + travel(), pin: true, scrub: 0.5, invalidateOnRefresh: true },
+      });
+      cards.forEach((card) => gsap.fromTo($("img", card), { xPercent: -6 }, {
+        xPercent: 6, ease: "none",
+        scrollTrigger: { trigger: card, containerAnimation: fly, start: "left right", end: "right left", scrub: true },
+      }));
+      return () => flow.classList.remove("fly");
+    });
+
+    /* ---- section headlines rise into place letter by letter ---- */
+    // Each word masks its letters. SplitText labels the heading with its plain
+    // text, so screen readers get whole words.
+    $$("main section:not(.hero) h2").forEach((h) => {
+      h.classList.add("rises");
+      SplitText.create(h, {
+        type: "words,chars", mask: "words", wordsClass: "word", autoSplit: true,
+        onSplit: (s) => gsap.from(s.chars, {
+          yPercent: 125, rotation: 7, transformOrigin: "0 100%", duration: 1.1, ease: "power4.out", stagger: 0.02,
+          scrollTrigger: { trigger: h, start: "top 86%", once: true },
+        }),
+      });
+    });
+    // An opened answer pushes everything below it down.
+    $$(".faq details").forEach((d) => d.addEventListener("toggle", () => ScrollTrigger.refresh()));
+  }
 
   /* ---- the hero's rotating word ---- */
   const pill = $(".pill");
