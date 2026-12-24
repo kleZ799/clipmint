@@ -2,7 +2,7 @@
 
 <a href="https://clipmint.dev/"><img src="assets/readme/banner.jpg" alt="ClipMint: turn any long video into viral Shorts for free. Free forever, no watermark, no account, runs on your PC. The clipmint.dev home page on a laptop and a phone, showing clips ranked best first with their scores" width="880"></a>
 
-# ✂️ ClipMint: free AI clip generator and Opus Clip alternative
+# ✂️ ClipMint: free AI clipping tool and Opus Clip alternative
 
 ### Turn any long video into Shorts, Reels and TikToks — on your own PC
 
@@ -36,6 +36,9 @@ with whoever is talking kept in the frame.
 
 Streaming GTA VI? **[Turn GTA 6 streams into Shorts](https://clipmint.dev/gaming-clips.html)**:
 your reactions ranked, your webcam over the gameplay, clipped the same day.
+
+New to clipping? **[How to start clipping for free](https://clipmint.dev/how-to-start-clipping.html)**:
+your first clip step by step, what campaigns pay, and which footage you can use.
 
 
 [![Download](https://img.shields.io/badge/⬇_Download_for_Windows-224_MB-ff0033?style=for-the-badge)](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe)
