@@ -3229,7 +3229,7 @@ instant a render finishes would come before they know the answer. Picking any
 way to answer sets `done` and it never asks again. The app cannot tell whether
 the form was submitted, and asking someone who just tried is how you lose them.
 
-**The card.** `#fbStrip` sits above the clips after *every* run that made some,
+**The card.** Since v1.41.0 `#fbStrip` sits above the clips after *every* run that made some,
 whether or not the user has answered before: a run that went wrong is news
 each time. It asks what crashed, looked off or annoyed them, or what they would
 add. They pick *Something went wrong*, *I have a suggestion* or *They came out
@@ -4767,6 +4767,16 @@ the overlay was smaller than five face-widths the cam panel filled with
 gameplay and letterbox bars. It now samples eight minutes around the clip,
 takes the face the samples agree on, and fits the crop inside a border found
 from persistent edges. [§7.2](#72-stacked--the-webcam-over-gameplay-layout).
+
+**The update installed, and the app came back invisible.** `proc.py` starts
+every child with `SW_HIDE` so ffmpeg flashes no console, and the updater's
+relaunch went through the same patch. Windows applies that flag to a program's
+first window, so the new build ran with its window hidden, and each click on
+the icon said "already running". Fixed in v1.41.0 in three places: `_hidden()`
+leaves a caller's own `STARTUPINFO` alone and the updater passes one; the new
+build shows its window a second time (`_reveal_window`), because the old version
+does the relaunching; and a second launch brings up the running window instead
+of a message.
 
 **A 16:9 clip was split in two and stretched.** A tester's screenshot showed a
 blurry close-up over a squashed picture, with the caption across the middle. A

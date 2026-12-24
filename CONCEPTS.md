@@ -2077,13 +2077,17 @@ mitigations here. The first ask comes to *everyone* who got clips, not only to
 people who go looking for a link, which widens the sample. And the lowest
 rating is labelled "didn't get any clips out", so a failure has somewhere
 honest to go. What it cannot reach is the person whose first run failed and
-never came back. That gap is why the bug template and the strip exist too.
+never came back. Since v1.41.0 a failed run asks too, under its own error and
+with that error already typed, so the person who got nothing has the shortest
+path of all.
 
 **Why not force it.** A modal that blocks the app until answered produces
 answers, but they are noise, typed to make it go away, and it costs users. A
 feedback system's output is only worth what its least-willing respondent puts
-in. So every ask can be dismissed, answering once stops them for good, and the
-app itself sends nothing, which keeps the privacy policy's promise intact.
+in. So every ask can be dismissed, answering once stops the pop-up for good,
+and the app itself sends nothing, which keeps the privacy policy's promise
+intact. The card above the clips does return with each run, since a new fault
+is news even from someone who has answered, but it blocks nothing.
 
 **Where it lands in the code.** `feedbackCountRun()` / `feedbackMaybeAsk()` in
 `webapp/static/app.js`; `feedback_url()` and `POST /api/open-feedback` in

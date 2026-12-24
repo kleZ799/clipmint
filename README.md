@@ -1233,8 +1233,9 @@ went. Good or bad, that is what decides what gets built next.
   you'd add, and the form opens with it filled in.
 - **Quick poll** (in **Send feedback**): one question, answered on the GitHub issue.
 
-The app asks on its own after your 1st, 4th and 10th runs that make clips,
-when you close the player, and stops the first time you pick a way to answer.
+The card comes back with each new run, and its x hides it until then. A star
+rating also pops up after your 1st, 4th and 10th runs that make clips, when you
+close the player, and stops the first time you pick a way to answer.
 It sends nothing itself: everything opens in your browser. See
 [PRIVACY.md](PRIVACY.md).
 
