@@ -577,6 +577,33 @@ footer { padding: 50px 0 120px; border-top: 1px solid var(--line); margin-top: 1
 /* ---------- scroll reveals (only when the script runs) ---------- */
 .js .rv { opacity: 0; transform: translateY(22px); transition: opacity .5s var(--ease), transform .6s var(--ease); transition-delay: var(--d, 0s); }
 .js .rv.in { opacity: 1; transform: none; }
+/* ---------- the opening ---------- */
+/* The page arrives in order: the words drop into place one line at a time, the
+   nav follows, then the app window tips up with the sun lighting behind it and a
+   red beam running round its edge. CSS only, so it never waits for a script, and
+   the download button is readable within a second. It plays with reduced motion
+   too, being short and happening once; only the beam stops after one lap. */
+@property --beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.js .hero .rv { opacity: 1; transform: none; transition: none; animation: drop-in 1s var(--ease) var(--d, 0s) backwards; }
+.js .hero .stage { animation: tip-up 1.5s var(--ease) var(--d) backwards; }
+.nav { animation: drop-in 1s var(--ease) .5s backwards; }
+.hero-top .dither canvas { transition: opacity 1.8s .7s; }
+.slide.on::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; padding: 2px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--beam), transparent 0 72%, rgba(255, 0, 51, .9) 90%, #ffb3c0 97%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: beam 7s linear 1.6s infinite, beam-on 1s 1.6s backwards;
+}
+@keyframes drop-in { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes tip-up { from { opacity: 0; transform: perspective(1800px) translateY(70px) rotateX(16deg); } to { transform: perspective(1800px); } }
+@keyframes beam { to { --beam: 360deg; } }
+@keyframes beam-on { from { opacity: 0; } }
+@keyframes beam-off { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .slide.on::after { animation: beam 7s linear 1.6s 1, beam-on 1s 1.6s backwards, beam-off 1s 7.6s forwards; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .js .rv { opacity: 1; transform: none; transition: none; }
   .js .marquee ul, .announce { animation: none; }
