@@ -23,7 +23,7 @@ strong enough. I designed, built, shipped and support it alone.
 
 | | |
 |---|---|
-| Releases | 80 since v1.0.0 on 31 Aug 2026, each built by CI for Windows, macOS and Linux |
+| Releases | 81 since v1.0.0 on 31 Aug 2026, each built by CI for Windows, macOS and Linux |
 | Code | ~28,500 lines of Python, ~10,700 of JavaScript, ~4,300 of CSS (app and site) |
 | Authorship | 91% of the lines in the tree by `git blame` (started as a fork of a 1,100-line CLI script) |
 | Install | One 204 MB file. No Python, no ffmpeg, nothing else to install |
