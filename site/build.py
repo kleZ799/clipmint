@@ -117,12 +117,12 @@ DOCS = [
      "free-plan limits, privacy and public source code, including where other tools do more."),
     ("best-ai-clip-generator.html", "docs/best-ai-clip-generator.md",
      "Best AI Clip Generator, by What You Need | ClipMint",
-     "Which AI clip generator to pick for free clips, no watermark, privacy, podcasts, streams or "
-     "nothing to install. Free plans and prices compared, by ClipMint's developer."),
+     "Which AI clipping tool to pick for free clips, no watermark, privacy, podcasts or streams. "
+     "Free plans and prices compared, by ClipMint's developer."),
     ("opus-clip-alternative.html", "docs/opus-clip-alternative.md",
-     "Free Opus Clip Alternative, No Watermark or Credits | ClipMint",
-     "Paying Opus Clip by the minute? ClipMint makes ranked, captioned Shorts on your own PC for "
-     "free: no credits, no watermark, no account. Prices and limits compared."),
+     "Free Opus Clip Alternative, No Watermark | ClipMint",
+     "Opus Clip pricing worked out per minute, next to ClipMint: a free app that makes ranked, "
+     "captioned Shorts on your own PC. No credits, no watermark."),
     ("klap-alternative.html", "docs/klap-alternative.md",
      "Free Klap Alternative, No Monthly Clip Limit | ClipMint",
      "Klap starts at $29 a month for 100 clips. ClipMint is a free desktop app with no monthly "

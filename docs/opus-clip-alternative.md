@@ -6,7 +6,7 @@ on your own computer, so there is no meter to run out.
 
 It's made by one developer, who also wrote this page, so read it with that in
 mind. Opus Clip's prices and limits below come from
-[its own pricing page](https://www.opus.pro/pricing), read on **23 December
+[its own pricing page](https://www.opus.pro/pricing), read on **24 December
 2026**. Where Opus Clip is the better choice, this page says so.
 
 [Download ClipMint free](https://clipmint.dev/#download) ·
@@ -27,6 +27,22 @@ mind. Opus Clip's prices and limits below come from
 
 Opus Clip counts one credit per minute of video it processes, so the plan's
 credits are its minutes.
+
+## Opus Clip pricing: what a minute costs
+
+These are the prices on 24 December 2026, in US dollars. One credit is one
+minute of the video you put in, not of the clips you get out.
+
+| Plan | Price | Credits | Cost per minute of video |
+|---|---|---|---|
+| Free | $0 | 60 a month | $0, with a watermark and no editing |
+| Starter | $15 a month | 150 a month | 10 cents |
+| Pro, paid yearly | $174 a year | 3,600 a year | About 5 cents |
+| Business | Custom | Custom | Ask their sales team |
+
+Starter is sold monthly only. Pro is $29 a month if you don't pay for the year.
+Pro's unused credits roll over for 2 months, and you can buy more when you run
+out.
 
 ## What the credits come to
 
@@ -88,6 +104,22 @@ If you choose a paid AI provider, you pay that provider.
 **Does Opus Clip's free plan have a watermark?**
 Yes. Its pricing page lists a watermark, no editing and a 3-day limit on
 exporting clips for the free plan. Starter and up remove the watermark.
+
+**Is there a free version of OpusClip?**
+Yes. It gives you 60 credits a month, enough for one hour of video, and renders
+up to 1080p. The clips carry a watermark, you can't edit them, and you have 3
+days to export them.
+
+**How much does Opus Clip cost?**
+$15 a month for Starter, or $29 a month for Pro, which drops to $14.50 a month if
+you pay $174 for the year. Business prices are custom.
+
+**Is CapCut or OpusClip better?**
+CapCut suits you if you want to edit by hand. It's a full video editor, and its
+[AI Clip Maker](https://www.capcut.com/tools/long-video-to-shorts) also cuts long
+videos into captioned clips. Opus Clip suits you if you want clips picked, scored
+and posted with little editing. Both of those clip makers have you upload the
+video. ClipMint picks and scores clips too, but does it on your own PC.
 
 **Are the clips as good?**
 That depends on your videos, and nobody has run an independent test. Trying both

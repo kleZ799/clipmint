@@ -3,7 +3,7 @@
 **No AI clip generator is best for everyone.** For free clips made on your own
 PC, with no watermark or monthly limit, pick ClipMint. If you'd rather install
 nothing, pick a browser tool such as Opus Clip. The table below matches each
-need to a tool.
+need to an AI clipping tool.
 
 This page is by ClipMint's developer, so ClipMint is one of the tools here and
 the picks aren't neutral. Nobody has run an independent test of clip quality
@@ -61,7 +61,7 @@ Your own video tells you more than any list, this one included.
 
 ## Questions
 
-**What is the best free AI clip generator with no watermark?**
+**What is the best free AI clipping tool with no watermark?**
 Among the tools on this page, ClipMint, Clips Kitty, OpenClipper, ViralMint and
 self-hosted OpenShorts are free. ClipMint adds no watermark and has no clip limit. Opus
 Clip's and Vizard's free plans both add a watermark.
