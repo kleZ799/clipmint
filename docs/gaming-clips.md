@@ -40,7 +40,9 @@ Counter-Strike 2, League of Legends, World of Warcraft and Roblox.
 - **Your webcam is found for you.** The vertical clip puts your webcam on top
   and the gameplay underneath. It finds the overlay in whichever corner you
   keep it, and the faces of in-game characters don't fool it, because they
-  never stay in one place across the stream.
+  never stay in one place across the stream. A 16:9 clip, or one from an
+  upright video, stays as one picture unless you mark your webcam under
+  **Frame** (since v1.40.4).
 - **No webcam? Say so.** *"gameplay only, no webcam"* gives you a plain centre
   crop of the game.
 - **It can zoom toward the action.** Tick **Zoom in on the action** (or say

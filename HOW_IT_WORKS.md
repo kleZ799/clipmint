@@ -1336,6 +1336,14 @@ crop asked for a window wider than the frame and ffmpeg refused the render.
        1080 × 1920
 ```
 
+Not every clip is split. Since v1.40.4 `framing.can_split` wants a wide source
+and an output no wider than it is tall: a 16:9 output would need panels three to
+four times wider than tall, and an upright recording is a camera, not a game
+with an overlay. Anything else goes to the face-follow crop whole, unless the
+webcam was marked by hand. Both panels are cut at their own shape, so neither is
+stretched, and `framing.shown_layout` tells the edit which layout a clip really
+got, so a caption is only put on the seam when there is one.
+
 The webcam is **not a hardcoded rectangle.** Each clip gets its overlay located
 from scratch. The first version of this took the median face in the corner and
 cropped five face-widths around it, and real streams broke it twice: it locked
@@ -4743,6 +4751,13 @@ the overlay was smaller than five face-widths the cam panel filled with
 gameplay and letterbox bars. It now samples eight minutes around the clip,
 takes the face the samples agree on, and fits the crop inside a border found
 from persistent edges. [§7.2](#72-stacked--the-webcam-over-gameplay-layout).
+
+**A 16:9 clip was split in two and stretched.** A tester's screenshot showed a
+blurry close-up over a squashed picture, with the caption across the middle. A
+wrong detection had been taken for a webcam, and `gameplay_window` always used
+the source's full height, clamping only the width, so any source narrower than
+the panel was pulled sideways. Fixed in v1.40.4 with `can_split` and a window
+that is always the panel's shape.
 
 **A variety stream's clips were all filed under one game.** The subject was
 named once per run, from the listing, so a stream titled after The Finals

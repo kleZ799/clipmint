@@ -484,7 +484,8 @@ Permanent Marker or Bungee), with the **spoken word and the rest of the line in
 any colour**, placed **at the top, in the middle or at the bottom**. The live
 preview shows all of it before you render.
 Left on Auto, on the webcam-over-gameplay layout the captions sit on the seam between the
-two panels, where they cover neither your face nor the game.
+two panels, where they cover neither your face nor the game. A clip that wasn't split in two
+has them lower down instead.
 
 Each clip's **hook line** goes across the top for its first couple of
 seconds, on a dark box in the same typeface: one short line that tells a
