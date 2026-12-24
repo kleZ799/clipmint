@@ -79,7 +79,9 @@ The live preview shows the style you picked, in the real typeface, at the
 size and in the place it will be on the clip. Left on **Auto**:
 
 - **Webcam-over-gameplay:** on the seam between the two panels, covering
-  neither your face nor the game.
+  neither your face nor the game. A clip that was not split in two (no
+  webcam found, or your camera fills the frame) has them where the next two
+  lines say.
 - **Face-following or gameplay-only, 9:16:** at about 70% of the height,
   above the band where TikTok, Reels and Shorts draw their own buttons.
 - **Square, 4:5 and 16:9:** a little lower.

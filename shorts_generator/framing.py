@@ -102,6 +102,19 @@ def can_split(src_w: int, src_h: int, out_w: int, out_h: int) -> bool:
     return out_w <= out_h and src_w >= src_h * 1.2
 
 
+def shown_layout(layout: str, info) -> str:
+    """The layout a clip really came out with, for placing things on it.
+
+    Webcam-over-gameplay falls back to a single picture when there is no
+    webcam to stack. A caption put on the seam then lands across the middle of
+    someone's face, because there is no seam.
+    """
+    if layout != "stacked" or not isinstance(info, dict) or info.get("panel") != PICTURE:
+        return layout
+    cam = info.get("cam")
+    return "facetrack" if isinstance(cam, dict) and cam.get("full_frame") else "center"
+
+
 def place(frame: Optional[Dict[str, float]], src_w: int, src_h: int,
           win_w: int, win_h: int, default: Tuple[int, int]) -> Tuple[int, int]:
     """The window's top-left corner: from `frame` where it says, else `default`."""

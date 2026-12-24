@@ -3,7 +3,7 @@ the picture stretched, and the caption across the split."""
 import unittest
 from unittest import mock
 
-from shorts_generator import framing
+from shorts_generator import autoedit, captions, framing
 from shorts_generator.local import gaming_layout
 
 
@@ -40,11 +40,29 @@ class SplitTest(unittest.TestCase):
     def test_a_wide_clip_is_kept_whole(self):
         info, looked, split, whole = self._render((810, 1080), (1920, 1080))
         self.assertEqual((looked, split, whole), (False, False, True))
+        self.assertEqual(framing.shown_layout("stacked", info), "facetrack")
 
     def test_a_webcam_marked_by_hand_still_splits(self):
         info, _, split, whole = self._render((1920, 1080), (1920, 1080),
                                              cam_mark={"x": 0, "y": .6, "w": .3, "h": .4})
         self.assertEqual((split, whole), (True, False))
+        self.assertEqual(framing.shown_layout("stacked", info), "stacked")
+
+
+class CaptionPlaceTest(unittest.TestCase):
+    def _height(self, layout_info):
+        seen = []
+        clip = {"clip_url": __file__, "layout": layout_info}
+        with mock.patch.object(autoedit, "analyse",
+                               side_effect=lambda p, r, o, *a: seen.append(o)):
+            autoedit.polish([clip], autoedit.Options(captions="bold", layout="stacked"))
+        o = seen[0]
+        return captions.caption_y(o.layout, o.aspect_ratio, o.cam_panel_fraction)
+
+    def test_on_the_seam_only_when_there_is_one(self):
+        self.assertEqual(self._height({"panel": "gameplay", "cam": {}}), .42)
+        self.assertEqual(self._height({"panel": "picture", "cam": {"full_frame": True}}), .70)
+        self.assertEqual(self._height({"panel": "picture", "cam": None}), .70)
 
 
 if __name__ == "__main__":

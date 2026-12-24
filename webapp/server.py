@@ -2531,7 +2531,8 @@ def _frame_geometry(job, clip: dict) -> dict:
     chosen = framing.normalise(clip.get("frame")) or {}
     x = chosen.get("x", saved.get("x"))
     y = chosen.get("y", saved.get("y"))
-    default_caption = caption_styles.caption_y(spec.layout, spec.aspect_ratio,
+    shown = framing.shown_layout(spec.layout, {"panel": panel})
+    default_caption = caption_styles.caption_y(shown, spec.aspect_ratio,
                                                spec.cam_panel_fraction,
                                                spec.caption_position)
     return {

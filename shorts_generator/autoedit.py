@@ -28,7 +28,7 @@ import os
 import re
 import shutil
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -1190,11 +1190,15 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
     # through both instead of filling once and then sitting still.
     steps = 2 * len(todo)
     plans: List[Tuple[Dict, Plan]] = []
+    # Each clip by the layout it came out with, not the one asked for: a clip
+    # that was not split in two has no seam to put its caption on.
+    def shown(r: Dict) -> Options:
+        return replace(opts, layout=framing.shown_layout(opts.layout, r.get("layout")))
     try:
         for i, r in enumerate(todo, 1):
             print(f"[edit] {i}/{steps}: listening to "
                   f"{os.path.basename(r['clip_url'])}", flush=True)
-            plan = analyse(r["clip_url"], r, opts, language, llm_fn)
+            plan = analyse(r["clip_url"], r, shown(r), language, llm_fn)
             if plan is not None:
                 plans.append((r, plan))
     finally:
@@ -1209,7 +1213,7 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
         name = os.path.basename(plan.path)
         try:
             print(f"[edit] {len(todo) + i}/{steps}: editing {name}", flush=True)
-            info = render(plan, opts)
+            info = render(plan, shown(r))
         except Exception as e:  # noqa: BLE001 - a plain clip beats no clip
             first = (str(e).strip().splitlines() or [e.__class__.__name__])[-1][:200]
             print(f"[edit] could not edit {name} ({first}) - keeping the plain cut",
