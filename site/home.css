@@ -559,3 +559,6 @@ footer { padding: 50px 0 120px; border-top: 1px solid var(--line); margin-top: 1
   .js .marquee ul { flex-wrap: wrap; width: auto; justify-content: center; }
   .track, .slide, .pill > span { transition: none; }
 }
+
+/* ---------- confetti on a download click (home.js) ---------- */
+.confetti { position: fixed; top: 0; left: 0; z-index: 100; pointer-events: none; }

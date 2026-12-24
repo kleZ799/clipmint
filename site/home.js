@@ -292,6 +292,65 @@
     box.classList.add("open");
   }));
 
+  /* ---- confetti from the button when a download starts ---- */
+  // Only on links to a file; the download itself is never touched. The idea is
+  // Magic UI's Confetti, drawn here so no library is needed. It flies with reduced
+  // motion too: it is short, and only ever answers a click.
+  const COLORS = ["#ff0033", "#ff4d6d", "#ff8fa3", "#c80029", "#ffffff"];
+  let sky = null, bits = [], confettiRaf = 0, confettiT = 0;
+  const paintConfetti = (t) => {
+    const dt = Math.min(confettiT ? (t - confettiT) / 16.7 : 1, 3), ctx = sky.getContext("2d");
+    confettiT = t;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const b of bits) {
+      b.age += dt;
+      b.x += (b.vx + Math.sin(b.age * 0.1 + b.phase) * 0.7) * dt;
+      b.y += (b.vy + 3) * dt;
+      b.vx *= Math.pow(0.92, dt);
+      b.vy *= Math.pow(0.92, dt);
+      b.turn += b.spin * dt;
+      ctx.save();
+      ctx.globalAlpha = clamp((b.life - b.age) / 40, 0, 1);
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.turn);
+      ctx.scale(1, Math.cos(b.turn * 1.7 + b.phase)); // the piece tumbles
+      ctx.fillStyle = b.color;
+      if (b.round) { ctx.beginPath(); ctx.arc(0, 0, b.size / 2, 0, 7); ctx.fill(); }
+      else ctx.fillRect(-b.size / 2, -b.size / 3, b.size, b.size / 1.5);
+      ctx.restore();
+    }
+    bits = bits.filter((b) => b.age < b.life && b.y < innerHeight + 30);
+    if (bits.length) { confettiRaf = requestAnimationFrame(paintConfetti); return; }
+    sky.remove();
+    sky = null;
+    confettiRaf = 0;
+  };
+  const confetti = (el) => {
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (!sky) {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      sky = document.createElement("canvas");
+      sky.className = "confetti";
+      sky.setAttribute("aria-hidden", "true");
+      sky.width = innerWidth * dpr;
+      sky.height = innerHeight * dpr;
+      sky.style.cssText = `width:${innerWidth}px;height:${innerHeight}px`;
+      sky.getContext("2d").scale(dpr, dpr);
+      document.body.appendChild(sky);
+    }
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const n = bits.length > 300 ? 0 : 120; // eager clicking stays light
+    for (let i = 0; i < n; i++) {
+      const angle = rand(-0.92, -0.08) * Math.PI, speed = rand(10, 34);
+      bits.push({
+        x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        turn: rand(0, 6.3), spin: rand(-0.18, 0.18), phase: rand(0, 6.3), age: 0, life: rand(110, 190),
+        size: rand(7, 13), round: Math.random() < 0.25, color: COLORS[i % COLORS.length],
+      });
+    }
+    if (!confettiRaf) { confettiT = 0; confettiRaf = requestAnimationFrame(paintConfetti); }
+  };
+  $$('a[href*="/releases/latest/download/"]').forEach((a) => a.addEventListener("click", () => confetti(a)));
 
   /* ---- one FAQ answer open at a time ---- */
   $$(".faq details").forEach((d) => d.addEventListener("toggle", () => {
