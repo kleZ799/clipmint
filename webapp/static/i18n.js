@@ -341,6 +341,8 @@ window.I18N = (function () {
       "Back to automatic framing.": "वापस ऑटोमैटिक फ़्रेमिंग पर।",
       // feedback
       "Send feedback": "फ़ीडबैक भेजें",
+      "Support ClipMint": "ClipMint को सपोर्ट करें",
+      "Pays for the hours that keep it working": "इसे चलता रखने वाले घंटों का खर्च उठाती है",
       "How were your clips?": "आपकी क्लिप कैसी रहीं?",
       "Good or bad, I read all of it. It decides what gets built next.": "अच्छा हो या बुरा, मैं सब पढ़ता हूँ। इसी से तय होता है कि आगे क्या बनेगा।",
       "Quick form": "छोटा फ़ॉर्म",
@@ -839,6 +841,8 @@ window.I18N = (function () {
       "Back to automatic framing.": "De vuelta al encuadre automático.",
       // feedback
       "Send feedback": "Enviar comentarios",
+      "Support ClipMint": "Apoyar ClipMint",
+      "Pays for the hours that keep it working": "Paga las horas que la mantienen en marcha",
       "How were your clips?": "¿Qué tal tus clips?",
       "Good or bad, I read all of it. It decides what gets built next.": "Bueno o malo, lo leo todo. Decide qué se construye después.",
       "Quick form": "Formulario rápido",
@@ -1337,6 +1341,8 @@ window.I18N = (function () {
       "Back to automatic framing.": "De volta ao enquadramento automático.",
       // feedback
       "Send feedback": "Enviar feedback",
+      "Support ClipMint": "Apoiar o ClipMint",
+      "Pays for the hours that keep it working": "Paga as horas que o mantêm funcionando",
       "How were your clips?": "Como ficaram seus clipes?",
       "Good or bad, I read all of it. It decides what gets built next.": "Bom ou ruim, eu leio tudo. Isso decide o que vem a seguir.",
       "Quick form": "Formulário rápido",
@@ -1835,6 +1841,8 @@ window.I18N = (function () {
       "Back to automatic framing.": "Retour au cadrage automatique.",
       // feedback
       "Send feedback": "Donner son avis",
+      "Support ClipMint": "Soutenir ClipMint",
+      "Pays for the hours that keep it working": "Paie les heures qui la font tenir",
       "How were your clips?": "Vos clips vous ont plu ?",
       "Good or bad, I read all of it. It decides what gets built next.": "Bon ou mauvais, je lis tout. C’est ce qui décide de la suite.",
       "Quick form": "Formulaire rapide",
@@ -2333,6 +2341,8 @@ window.I18N = (function () {
       "Back to automatic framing.": "Zurück zum automatischen Rahmen.",
       // feedback
       "Send feedback": "Feedback senden",
+      "Support ClipMint": "ClipMint unterstützen",
+      "Pays for the hours that keep it working": "Bezahlt die Stunden, die es am Laufen halten",
       "How were your clips?": "Wie waren deine Clips?",
       "Good or bad, I read all of it. It decides what gets built next.": "Gut oder schlecht, ich lese alles. Davon hängt ab, was als Nächstes kommt.",
       "Quick form": "Kurzes Formular",
@@ -2831,6 +2841,8 @@ window.I18N = (function () {
       "Back to automatic framing.": "自動フレームに戻しました。",
       // feedback
       "Send feedback": "フィードバックを送る",
+      "Support ClipMint": "ClipMint を支援する",
+      "Pays for the hours that keep it working": "開発を続ける時間を支えます",
       "How were your clips?": "クリップの出来はどうでしたか？",
       "Good or bad, I read all of it. It decides what gets built next.": "良くても悪くても、すべて読んでいます。次に何を作るかはそれで決まります。",
       "Quick form": "かんたんフォーム",
@@ -3329,6 +3341,8 @@ window.I18N = (function () {
       "Back to automatic framing.": "Снова автоматическое кадрирование.",
       // feedback
       "Send feedback": "Оставить отзыв",
+      "Support ClipMint": "Поддержать ClipMint",
+      "Pays for the hours that keep it working": "Оплачивает часы, которые поддерживают его работу",
       "How were your clips?": "Как вам клипы?",
       "Good or bad, I read all of it. It decides what gets built next.": "Хорошее или плохое — я читаю всё. От этого зависит, что появится дальше.",
       "Quick form": "Короткая форма",

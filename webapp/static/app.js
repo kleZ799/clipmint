@@ -2155,6 +2155,7 @@ function feedbackMaybeAsk() {
 }
 
 $("gFeedback").onclick = () => { body.classList.remove("drawer-on"); openFeedback(false); };
+$("gSupport").onclick = () => { body.classList.remove("drawer-on"); openExternal("donate"); };
 $("wFeedback").onclick = () => openFeedback(false);
 $("fbClose").onclick = closeFeedback;
 $("feedback").addEventListener("click", (e) => { if (e.target === $("feedback")) closeFeedback(); });
@@ -2253,6 +2254,12 @@ $("subGo").onclick = () => {
   f.done = true;
   followSave(f);
   showFollowStrip();
+  closeSubscribe();
+  toast(I18N.t("Opened in your browser. Thank you!"));
+};
+// A coffee is not a subscription, so this leaves both asks as they were.
+$("subCoffee").onclick = () => {
+  openExternal("donate");
   closeSubscribe();
   toast(I18N.t("Opened in your browser. Thank you!"));
 };

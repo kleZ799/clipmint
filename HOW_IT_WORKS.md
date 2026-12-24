@@ -3277,6 +3277,12 @@ fall due. It asks and offers nothing in return: every feature works whatever
 the person picks, which keeps it inside the promise in PRIVACY.md that the
 app never rewards subscribing.
 
+The same card has a second, quieter row, *Buy me a coffee* (`#subCoffee`). It
+opens `donate` and closes the card, but sets nothing: a coffee is not a
+subscription, so the subscribe ask carries on as before. **Support ClipMint**
+in the sidebar (`#gSupport`) opens the same page at any time. Until then the
+only ways to it were an unlabelled heart in the top bar and the welcome card.
+
 ---
 
 ## 13. Configuration and precedence

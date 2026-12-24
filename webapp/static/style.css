@@ -488,6 +488,7 @@ body.guide-off .guide { transform: translateX(-100%); }
 .g-item:hover  { background: var(--hover); }
 .g-item.active { background: var(--hover); font-weight: 500; }
 .g-item.active svg { color: var(--red); }
+.g-item.support svg { color: var(--red); }
 
 .g-count {
   margin-left: auto;
@@ -2445,6 +2446,7 @@ body.player-on .player-body { transform: none; }
 .w-ico.ml { color: var(--blue); }
 .w-ico.dc { color: #7d8cf6; }
 .w-ico.fb { color: var(--ok); }
+.w-ico.cf { color: var(--red); }
 
 /* Feedback: the same card as a confirm, with two link rows in place of text. */
 .fbk .c-box { width: min(420px, 100%); }
