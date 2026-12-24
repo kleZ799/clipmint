@@ -234,6 +234,36 @@
     [...ul.children].forEach((li) => { const c = li.cloneNode(true); c.setAttribute("aria-hidden", "true"); ul.appendChild(c); });
   });
 
+  /* ---- the strip of video kinds: Magic UI's Animated List, sideways ---- */
+  // It starts empty when it scrolls into view. Each card pops in on the left and
+  // pushes the row along; once all are in, the last one keeps coming back round
+  // to the front. After that it waits while the pointer is on it or someone has
+  // scrolled it by hand. It runs with reduced motion too: small, slow moves.
+  const strip = $(".strip");
+  if (strip) {
+    const row = $("ul", strip), hidden = [...row.children];
+    row.style.minHeight = row.offsetHeight + "px";
+    hidden.forEach((card) => (card.style.display = "none"));
+    let seen = false, timer = 0;
+    const next = () => {
+      const building = hidden.length > 0;
+      timer = setTimeout(next, building ? 750 : 2200);
+      if (document.hidden || (!building && (strip.matches(":hover") || strip.scrollLeft > 4))) return;
+      const card = hidden.pop() || row.lastElementChild;
+      card.style.display = "";
+      row.prepend(card);
+      const w = card.offsetWidth + 14, glide = { duration: building ? 700 : 1000, easing: "cubic-bezier(.3, .7, .1, 1)" };
+      row.animate([{ transform: `translateX(${-w}px)` }, { transform: "none" }], glide);
+      card.animate([{ transform: `translateX(${w}px) scale(0)`, opacity: 0 }, { transform: "none", opacity: 1 }], glide);
+    };
+    new IntersectionObserver(([en]) => {
+      if (en.isIntersecting === seen) return;
+      seen = en.isIntersecting;
+      clearTimeout(timer);
+      if (seen) timer = setTimeout(next, 250);
+    }, { threshold: 0.4 }).observe(strip);
+  }
+
   /* ---- cards catch a little light where the pointer is ---- */
   document.addEventListener("pointermove", (e) => {
     const c = e.target.closest && e.target.closest(".card");

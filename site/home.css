@@ -221,6 +221,10 @@ html:not(.js) .marquee ul { flex-wrap: wrap; width: auto; justify-content: cente
 .marquee.rev ul { animation-direction: reverse; }
 .marquee:hover ul { animation-play-state: paused; }
 @keyframes scroll-x { to { transform: translateX(calc(-50% - 7px)); } }
+.strip { overflow-x: auto; overflow-y: hidden; padding: 6px 0; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 78%, transparent); mask: linear-gradient(90deg, #000 78%, transparent); }
+.strip::-webkit-scrollbar { display: none; }
+.strip ul { display: flex; gap: 14px; width: max-content; padding-right: 22%; }
+.strip .kind { transform-origin: left center; }
 .kind {
   display: inline-flex; align-items: center; gap: 12px; padding: 10px 20px 10px 10px; border-radius: 999px;
   background: var(--card); border: 1px solid var(--line); white-space: nowrap; font-weight: 600; font-size: 15px;
