@@ -73,7 +73,7 @@ Reels or TikToks, each packaged for the app it is going to.**
 
 It downloads the source with **yt-dlp**, transcribes it locally with
 **faster-whisper** (starting on the sound while the video is still
-downloading), sends the transcript to an **LLM (Gemini, Groq, OpenRouter, OpenAI, Claude, or a local model through Ollama)**
+downloading), sends the transcript to an **LLM (Gemini, Groq, OpenRouter, OpenAI, Claude, any OpenAI-style service, or a local model through Ollama)**
 with a prompt tuned to find moments that travel (on a YouTube stream, with the
 chat replay's bursts marked in it, so it sees what the live audience reacted
 to), dedupes and scores the results,
@@ -1895,6 +1895,11 @@ frame. A clip whose `zooms` were set in the player (even to `[]`) is never
 given automatic ones; `GET …/action` runs `find()` on the clip as it is and
 returns zooms for the panel to show, without rendering.
 
+**Captions only** (`captions_only`, v1.38.0) reuses the exact-span path: the whole
+video becomes the one span, so nothing is transcribed for ranking and nothing is
+ranked, and every edit except the captions is off. The render reads the words
+itself, the same as for any clip.
+
 ### 7.8 Why it ranked — `scorecard.py`
 
 Every clip already carried the numbers it was ranked on: `hook_score` and
@@ -3446,7 +3451,7 @@ four minutes, more requests to Google will not help either. Somewhere else will,
 because its capacity has nothing to do with Google's. So there is a ladder:
 
 ```
-gemini (key 1 → key 2 → …)  →  groq  →  openrouter  →  ollama  →  openai  →  anthropic
+gemini (key 1 → key 2 → …)  →  groq  →  openrouter  →  ollama  →  custom  →  openai  →  anthropic
 ```
 
 **Free before paid**, so failing over cannot quietly start spending money.
@@ -3568,6 +3573,16 @@ Frames go to it as base64 image blocks, twenty to a request like Gemini and
 OpenAI. Adding it turned up a small old bug: `usage.daily_limit()` read
 OpenAI's cap for every provider that was not Gemini.
 
+**Custom** joined in v1.38.0: any service that speaks OpenAI's API, such as
+DeepSeek or a self-hosted server. `call_custom_llm()` is the `openai` client again,
+with the address, key and model the person typed (`CUSTOM_BASE_URL`,
+`CUSTOM_API_KEY`, `CUSTOM_MODEL`). It doesn't ask for JSON mode, because not every
+compatible service accepts it and every caller already pulls the JSON out of plain
+text. `_check_custom()` sends one tiny request before anything is saved, so a wrong
+address fails in Settings and not an hour into a run. It sits ahead of OpenAI on
+the ladder because the person set it up themselves, and it is asked about text
+only: frames go to the next provider that can see.
+
 **Ollama** joined in v1.31.0, asked for in [#20](https://github.com/kleZ799/clipmint/issues/20):
 open models on the user's own computer, with no key and nothing uploaded. It
 talks to Ollama's **native** API (`/api/chat`) with `requests`, not to its
@@ -3680,7 +3695,7 @@ everything PyInstaller's static analysis can't see:
 `google.genai`, `yt_dlp`, and the uvicorn loop/protocol/lifespan modules.
 `av` is excluded for its licence (see Transcription), and
 `torch`, `matplotlib`, `tkinter` and `pytest` are excluded to keep size down
-(about 224 MB with ffmpeg as of v1.19.1; ffmpeg is roughly 67 MB of that). The webview backend is the one hidden
+(about 204 MB with ffmpeg as of v1.41.0; ffmpeg is roughly 67 MB of that). The webview backend is the one hidden
 import that differs per platform, and each is unavailable on the others.
 
 **Where `./bin` comes from on a release.** Each release job downloads a static

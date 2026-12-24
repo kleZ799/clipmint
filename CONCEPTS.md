@@ -1455,7 +1455,7 @@ of something already known at the start, say so at the start.
 
 ### Provider fallback, and the ceiling on retrying
 
-Gemini (each spare key in turn) → Groq → OpenRouter → Ollama → OpenAI → Claude. A **fallback
+Gemini (each spare key in turn) → Groq → OpenRouter → Ollama → Custom → OpenAI → Claude. A **fallback
 chain**, with usage accounting to know when to switch. One exception: a run that
 *starts* on Ollama never falls over to the cloud, because the person chose Ollama
 to keep the transcript local, and a fallback must not break the reason for the choice.
