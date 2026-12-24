@@ -1104,15 +1104,16 @@ function paintYtuAccounts(s) {
   });
 }
 
-// Until Google verifies the app, its sign-in opens on a "Google hasn't
+// Google closed the verification request in December 2026: it won't verify an
+// app that also clips YouTube links. So sign-in opens on a "Google hasn't
 // verified this app" screen. Say so first, or it reads as a scam warning.
 function unverifiedNote(s) {
   const whose = s.client === "yours"
     ? "your own Google client isn't verified by Google"
-    : "ClipMint hasn't finished Google's app verification yet";
+    : "Google doesn't verify apps that can also make clips from YouTube links";
   return I18N.t(`Google will show a “Google hasn't verified this app” warning. That's because `
     + `${whose}, not because anything is wrong. Click Advanced, then Go to ClipMint (unsafe), `
-    + `to carry on. The app still only gets permission to upload.`);
+    + `to carry on. The app can upload videos and see your channel, but not delete or change anything.`);
 }
 
 function paintYtu() {
