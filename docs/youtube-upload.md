@@ -334,10 +334,23 @@ it, or the review can fail on a use of the scope nobody explained.
 2. Put the clipmint.dev home page, privacy policy and authorized domain on the
    **Branding** page (1.3). The site itself is already live.
 3. Record the demo video and submit the audit form (3.1).
-4. Before shipping to more than 100 people: OAuth verification (3.2). Google's
-   last review (8 Nov 2026) raised only the domain. The site moved to
-   clipmint.dev on 4 Dec 2026 and the reply went out the same day, so it is
-   back with Google.
+4. Before shipping to more than 100 people: OAuth verification (3.2). **Google
+   closed that request on 8 Dec 2026** (see the next section).
+
+### Where Google's review stands
+
+Google closed ClipMint's verification request on **8 December 2026**. It won't verify
+an app that can also make clips from YouTube links. A new request would need link
+downloads removed first, leaving files from your own computer. Whether to do that is
+[an open poll](https://github.com/kleZ799/clipmint/issues/44).
+
+Until then ClipMint's own sign-in stays unverified:
+
+- Connecting shows *"Google hasn't verified this app"*. **Advanced → Go to ClipMint**
+  gets past it.
+- A channel on a brand account may show *"This app is blocked"* instead, with no way
+  past. Upload those clips by hand.
+- YouTube can keep an upload private and drop its schedule.
 
 ### The risks, most serious first
 
