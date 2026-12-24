@@ -243,35 +243,55 @@
     c.style.setProperty("--my", e.clientY - r.top + "px");
   }, { passive: true });
 
-  /* ---- the YouTube player replaces its poster only when play is pressed ---- */
-  // Pressing play asks once: subscribe (YouTube's own prompt opens in a new
-  // tab) and the video starts here, or just play. Either way it plays.
+  /* ---- the YouTube video opens in a dialog over the page ---- */
+  // After Magic UI's Hero Video Dialog, on the browser's own <dialog>, which
+  // brings Escape, the focus trap and focus return. Pressing play asks once:
+  // subscribe (YouTube's own prompt opens in a new tab) or just play. Nothing
+  // loads from YouTube before that, and closing removes the player.
   $$(".yt-facade").forEach((b) => b.addEventListener("click", () => {
-    if (b.classList.contains("on") || b.parentNode.querySelector(".yt-ask")) return;
-    const ask = document.createElement("div");
-    ask.className = "yt-ask";
-    ask.setAttribute("role", "dialog");
-    ask.setAttribute("aria-label", "Subscribe before the video");
-    ask.innerHTML = '<p><b>Subscribe first?</b><span>Builds, streams and what ClipMint does next. It\'s free.</span></p>' +
+    const box = document.createElement("dialog");
+    box.className = "yt-dialog";
+    box.setAttribute("aria-label", b.getAttribute("aria-label").replace(/^Play the video: /, ""));
+    box.innerHTML = '<div class="yt-frame"><button type="button" class="yt-close" aria-label="Close video">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>' +
+      '<div class="yt-screen"><div class="yt-ask"><p><b>Subscribe first?</b><span>Builds, streams and what ClipMint does next. It\'s free.</span></p>' +
       '<a class="yt-sub" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-yt"/></svg>Subscribe and play</a>' +
-      '<button type="button" class="yt-skip">Just play</button>';
-    ask.querySelector("a").href = b.dataset.sub;
-    const go = () => { ask.remove(); playVideo(b); };
-    ask.querySelector("a").addEventListener("click", go);
-    ask.querySelector(".yt-skip").addEventListener("click", go);
-    b.parentNode.appendChild(ask);
-    ask.querySelector("a").focus();
+      '<button type="button" class="yt-skip">Just play</button></div></div></div>';
+    const screen = $(".yt-screen", box), sub = $(".yt-sub", box);
+    screen.prepend($("img", b).cloneNode());
+    sub.href = b.dataset.sub;
+    const play = () => {
+      const f = document.createElement("iframe");
+      f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0";
+      f.title = box.getAttribute("aria-label");
+      f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      f.allowFullscreen = true;
+      screen.replaceChildren(f);
+      f.focus();
+    };
+    let closing = false;
+    const close = () => {
+      if (closing) return;
+      closing = true;
+      box.classList.remove("open");
+      setTimeout(() => { box.close(); box.remove(); }, 260);
+    };
+    sub.addEventListener("click", play);
+    $(".yt-skip", box).addEventListener("click", play);
+    $(".yt-close", box).addEventListener("click", close);
+    box.addEventListener("click", (e) => { if (e.target === box) close(); });
+    box.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+    // The page behind stays where it is.
+    for (const type of ["wheel", "touchmove"]) {
+      box.addEventListener(type, (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    }
+    document.body.appendChild(box);
+    box.showModal();
+    sub.focus({ preventScroll: true });
+    box.getBoundingClientRect(); // so the opening has a start to move from
+    box.classList.add("open");
   }));
-  function playVideo(b) {
-    const f = document.createElement("iframe");
-    f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0";
-    f.title = b.getAttribute("aria-label").replace(/^Play the video: /, "");
-    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-    f.allowFullscreen = true;
-    b.replaceChildren(f);
-    b.classList.add("on");
-    b.removeAttribute("aria-label");
-  }
+
 
   /* ---- one FAQ answer open at a time ---- */
   $$(".faq details").forEach((d) => d.addEventListener("toggle", () => {

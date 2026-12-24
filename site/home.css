@@ -493,18 +493,44 @@ footer { padding: 50px 0 120px; border-top: 1px solid var(--line); margin-top: 1
 
 /* ---------- watch: a local poster until play is pressed, then the YouTube player ---------- */
 #watch { padding-top: 70px; }
-.yt-facade { position: relative; display: block; width: 100%; max-width: 980px; margin: 0 auto; padding: 0; aspect-ratio: 16 / 9;
+.yt-box { position: relative; max-width: 980px; margin: 0 auto; }
+.yt-facade { position: relative; display: block; width: 100%; padding: 0; aspect-ratio: 16 / 9;
   border: 1px solid var(--line-2); border-radius: var(--radius); overflow: hidden; background: #000; cursor: pointer;
   box-shadow: 0 40px 120px -40px var(--red-glow), 0 30px 80px -30px rgba(0, 0, 0, .9); }
-.yt-facade img, .yt-facade iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
-.yt-play { position: absolute; left: 50%; top: 50%; width: 92px; height: 64px; margin: -32px 0 0 -46px; display: grid; place-items: center;
-  border-radius: 18px; background: var(--red); color: #fff; box-shadow: 0 10px 40px -6px var(--red-glow); transition: transform .3s var(--ease); }
-.yt-play svg { width: 34px; height: 34px; }
-.yt-facade:hover .yt-play, .yt-facade:focus-visible .yt-play { transform: scale(1.08); }
-.yt-facade.on { cursor: default; }
-.yt-box { position: relative; max-width: 980px; margin: 0 auto; }
+.yt-facade img { width: 100%; height: 100%; object-fit: cover; transition: filter .3s, transform .8s var(--ease); }
+.yt-facade:hover img, .yt-facade:focus-visible img { filter: brightness(.78); transform: scale(1.02); }
+/* A red disc in a glass ring; the disc swells toward the pointer. */
+.yt-play { position: absolute; left: 50%; top: 50%; width: 116px; height: 116px; margin: -58px 0 0 -58px; display: grid; place-items: center;
+  border-radius: 50%; color: #fff; background: rgba(255, 0, 51, .16); border: 1px solid rgba(255, 255, 255, .14);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.yt-play::before { content: ""; position: absolute; inset: 17px; border-radius: 50%; background: linear-gradient(180deg, #ff4d6d, var(--red));
+  box-shadow: 0 12px 40px -6px var(--red-glow); transition: transform .35s var(--ease); }
+.yt-play svg { position: relative; width: 38px; height: 38px; margin-left: 3px; }
+.yt-facade:hover .yt-play::before, .yt-facade:focus-visible .yt-play::before { transform: scale(1.16); }
+@media (max-width: 560px) {
+  .yt-play { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+  .yt-play::before { inset: 12px; }
+  .yt-play svg { width: 28px; height: 28px; }
+}
+/* The dialog the video opens in. */
+.yt-dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: none; color: var(--text); overflow: hidden; }
+.yt-dialog[open] { display: grid; place-items: center; }
+.yt-dialog::backdrop { background: rgba(5, 5, 6, .66); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; transition: opacity .26s; }
+.yt-dialog.open::backdrop { opacity: 1; }
+.yt-frame { position: relative; width: min(1080px, 100vw - 32px, (100vh - 150px) * 16 / 9); aspect-ratio: 16 / 9;
+  opacity: 0; transform: scale(.5); transition: opacity .24s, transform .26s ease-in; }
+.yt-dialog.open .yt-frame { opacity: 1; transform: none; transition: opacity .3s, transform .6s cubic-bezier(.16, 1, .3, 1); }
+.yt-screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: var(--radius); background: #000;
+  border: 2px solid rgba(255, 77, 109, .55); box-shadow: 0 0 140px -30px var(--red-glow), 0 40px 120px -30px #000; }
+.yt-screen > img, .yt-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.yt-close { position: absolute; right: 0; top: -58px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  border-radius: 50%; border: 1px solid var(--line-2); background: rgba(24, 24, 28, .85); color: #fff; transition: background .2s; }
+.yt-close:hover { background: var(--red); }
+.yt-close svg { width: 19px; height: 19px; }
+@media (prefers-reduced-motion: reduce) { .yt-frame { transform: scale(.92); } }
 .yt-ask { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 18px; padding: 24px; text-align: center; border-radius: var(--radius); background: rgba(5, 5, 6, .78);
+  gap: clamp(8px, 2vw, 18px); padding: 16px 24px; text-align: center; background: rgba(5, 5, 6, .78);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: ytAsk .3s var(--ease); }
 .yt-ask p { margin: 0; display: grid; gap: 6px; }
 .yt-ask p b { font-size: clamp(22px, 3.2vw, 34px); color: #fff; }
