@@ -28,6 +28,8 @@ from pathlib import Path
 
 import markdown
 
+import downloads
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 OUT = ROOT / "_site"
@@ -50,6 +52,7 @@ PAGE = """<!doctype html>
 <script type="application/ld+json">{schema}</script>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="buttons.css">
 </head>
 <body>
 <header class="top">
@@ -67,7 +70,7 @@ PAGE = """<!doctype html>
     <div class="bar-end">
       <a class="maker-chip" href="./#maker" title="Built by Parth Bhadana"><img src="avatar.jpg" alt="" width="26" height="26"><span>Parth Bhadana</span></a>
       <a class="icon-btn" href="https://github.com/kleZ799/clipmint" aria-label="ClipMint on GitHub"><svg aria-hidden="true"><use href="icons.svg#github"/></svg></a>
-      <a class="btn primary sm" href="./#download">Download</a>
+      <a class="btn primary sm get" href="./#download"><span>Download</span><span class="go" aria-hidden="true">Download<svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg></span></a>
     </div>
   </div>
 </header>
@@ -268,11 +271,13 @@ def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
 
-    for name in ("style.css", "home.css", "home.js", "icons.svg"):
+    for name in ("style.css", "home.css", "buttons.css", "home.js", "dither.js", "icons.svg"):
         shutil.copy2(SITE / name, OUT / name)
+    shutil.copytree(SITE / "gsap", OUT / "gsap")    # the scroll motion's library
     # The home page's absolute links (canonical, share card, structured data)
     # are written as {base} so they follow SITE_URL.
     index = (SITE / "index.html").read_text(encoding="utf-8")
+    index = downloads.fill(index, downloads.total_downloads())
     (OUT / "index.html").write_text(index.replace("{base}", BASE), encoding="utf-8")
     shutil.copy2(ROOT / "assets" / "icon.png", OUT / "icon.png")
     shutil.copy2(ROOT / "assets" / "screenshots" / "01-create.png", OUT / "screenshot.png")
