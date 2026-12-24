@@ -131,6 +131,13 @@ Also since v1.40.1: to keep the words and lose the dark box behind them, untick 
 the hook line, the title and the Clean captions**, or write *"no black box"*.
 The letters get an outline instead.
 
+### Captions only
+
+Since v1.38.0, **Captions only** at the bottom of the render panel captions a whole
+video and changes nothing else: no cuts, no zooms, no hook line, no clip picking.
+Use it for a video you already edited. The style, font, colours, size and placement
+above all apply. It renders the full length, so a long video takes a while.
+
 ### A title across the top instead
 
 Since v1.29.0, ticking **Keep the clip's title across the top the whole time**
@@ -197,7 +204,7 @@ suggests the same zooms for any clip without rendering, so you can keep,
 move or drop them first. Taking every zoom off a clip in the panel keeps it
 off, even with the switch on.
 
-<img src="../assets/screenshots/19-zoom.png" alt="The clip player with the Zoom panel open on a Valorant clip: a 1.5x zoom being aimed at an enemy, a 1.25x zoom later on, and the Find the action button" width="880">
+<img src="../assets/screenshots/19-zoom.png" alt="The clip player with the Zoom panel open: a 1.5x zoom from 6 to 9.5 seconds being aimed, its marker on a blue whale in the game, a 1.25x zoom from 14 to 17.5 seconds, and Add a zoom here and Find the action buttons" width="880">
 
 ---
 
@@ -262,7 +269,7 @@ someone is talking, easing in and out so it never jumps. A clip recorded in
 mono only gets the last two. Say it in the prompt too: *"make my voice
 louder"*, *"way louder voices"*, *"hear me over the game"*.
 
-<img src="../assets/screenshots/20-voice-and-action.png" alt="The Edit box under Render: Zoom in on the action ticked, and Voices louder than the game set to A little" width="880">
+<img src="../assets/screenshots/20-voice-and-action.png" alt="The bottom of the Edit box under Render: Zoom in on the action ticked, Voices louder than the game set to A little, and the Captions only box below it" width="880">
 
 **Sound effects.** Made by the app itself, nothing to download:
 
@@ -400,7 +407,7 @@ this text on every clip in this run** and the run's other clips are made
 again in the background with the same boxes. The boxes are drawn even with
 captions off.
 
-<img src="../assets/screenshots/18-text.png" alt="The clip player with the Text panel open: a Twitch name along the bottom and NO WAY high up for two seconds, burned into a Valorant clip" width="880">
+<img src="../assets/screenshots/18-text.png" alt="The clip player with the Text panel open: the hook line, then two boxes of your own, a Twitch name in purple Bebas Neue along the bottom for the whole clip and NO WAY in huge yellow Bangers low down from 6 to 10 seconds, burned into the clip beside it" width="880">
 
 **The webcam.** On a webcam-over-gameplay clip, press **Frame** (or **R**) and
 switch to **Mark the webcam**. Drag a box over your webcam in the source
@@ -416,7 +423,7 @@ missing is found once, by you. **Back to automatic** goes back to searching.
 Every clip card shows up to six bars under its title, and the model's own sentence
 on why the moment works:
 
-<img src="../assets/screenshots/03-clips.png" alt="Clips in a grid with burned-in captions, each card showing its score, the scorecard's bars and the reason it ranked" width="880">
+<img src="../assets/screenshots/03-clips.png" alt="Six clips from a What Remains of Edith Finch stream, five in view: each with its rank and score, the webcam stacked over the game, comic captions and a logo burned in, the Hook, Moment, Look, Energy and Pace bars, and the reason it ranked" width="880">
 
 | Bar | Measures | From |
 |---|---|---|
@@ -435,7 +442,7 @@ A bar is only drawn when it was actually measured. A video with no usable
 audio has no Energy bar rather than an empty one, and a video with no chat has
 no Chat bar.
 
-<img src="../assets/screenshots/05-boost.png" alt="Boost on the top clip: the scorecard with its reason, four numbered bars, notes and what the edit did" width="880">
+<img src="../assets/screenshots/05-boost.png" alt="Boost on the #2 clip: a Worth a look scorecard, 65 out of 100, with its reason, the five bars with their numbers, a note and what the edit did, then the game it is filed under and the title options, best first" width="880">
 
 Open **Boost** on a clip for the numbers, a grade, a few plain notes (*"A quiet
 beat before the payoff"*, *"Slow first seconds cost it points"*), and a line
