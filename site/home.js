@@ -140,7 +140,7 @@
       i = (i + 1) % words.length;
       words[i].classList.add("on");
       fit();
-    }, 2600);
+    }, 3400); // long enough to read the word once its underline is drawn
   }
 
   /* ---- hero slider ---- */

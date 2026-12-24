@@ -140,7 +140,10 @@ section { position: relative; padding: 110px 0; }
 .hero .btn.ghost:hover, .final .btn:not(.primary):hover { background: rgba(38, 38, 44, .9); }
 .hero-copy { text-align: center; }
 .hero h1 { font-size: clamp(40px, 7.4vw, 92px); letter-spacing: -.045em; line-height: 1.02; }
-.hero h1 .line { display: block; }
+.hero h1 { position: relative; z-index: 1; }
+.hero h1 .line { display: block; position: relative; }
+/* Clear of the pill below, so the tails of "any long" never sink into it. */
+.hero h1 .line:first-child { z-index: 1; margin-bottom: .15em; }
 .pill-wrap { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: .18em .26em; }
 .pill {
   position: relative; display: inline-grid; padding: .06em .42em .12em; border-radius: 999px; overflow: hidden;
@@ -152,7 +155,24 @@ section { position: relative; padding: 110px 0; }
 .pill > span { grid-area: 1 / 1; white-space: nowrap; transition: transform .7s var(--ease), opacity .5s, filter .5s; }
 .pill > span:not(.on) { transform: translateY(70%); opacity: 0; filter: blur(8px); }
 .pill > span.out { transform: translateY(-70%); opacity: 0; filter: blur(8px); }
-.hero .lead { max-width: 690px; margin: 26px auto 0; font-size: clamp(16.5px, 1.7vw, 19px); color: var(--text-2); }
+/* Hand-drawn red underlines, after Magic UI's Highlighter: two pen strokes that
+   draw left to right, under "free" once and under each word as it turns up. */
+.hl, .pill > span { position: relative; isolation: isolate; }
+.hl::after, .pill > span::after {
+  content: ""; position: absolute; z-index: -1; left: -.04em; right: -.04em; bottom: -.03em; height: .17em;
+  background: linear-gradient(90deg, var(--red), var(--red-2));
+  --pen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M2 6.5C38 3 96 2 198 4.6M197 5C132 5.4 74 7.4 14 11.4' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  -webkit-mask: var(--pen); mask: var(--pen);
+}
+.pill { padding-bottom: .17em; }
+.pill > span::after { bottom: -.12em; }
+.js .hl::after, .js .pill > span::after { clip-path: inset(0 100% 0 0); transition: clip-path .3s; }
+.js .in .hl::after { clip-path: inset(0); transition: clip-path .9s cubic-bezier(.6, 0, .2, 1) 1.5s; }
+.js .in .pill > span.on::after { clip-path: inset(0); transition: clip-path .8s cubic-bezier(.6, 0, .2, 1) .45s; }
+.js .in .pill > span.on:first-child::after { transition-delay: .95s; } /* once the headline has landed */
+.hero .lead { max-width: 690px; margin: 26px auto 0; font-size: clamp(16.5px, 1.7vw, 19px); color: #dcdce1; position: relative; isolation: isolate; }
+/* A soft shadow under the paragraph keeps the dots from running through it. */
+.hero .lead::before { content: ""; position: absolute; z-index: -1; inset: -34px -90px; background: radial-gradient(closest-side, rgba(5, 5, 6, .94) 62%, transparent); }
 
 .cta-bar {
   display: inline-flex; align-items: center; gap: 12px; margin-top: 34px; padding: 7px 7px 7px 20px; max-width: 100%;
