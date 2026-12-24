@@ -1814,8 +1814,11 @@ body.player-on .player-body { transform: none; }
   font-variant-numeric: tabular-nums;
 }
 
-.t-actions { display: flex; gap: 10px; }
+/* Wraps, because the labels are longer in some languages than the panel. */
+.t-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .t-actions .btn { flex: 1; }
+.seo .t-actions { gap: 8px; }
+.seo .t-actions .btn { padding: 0 12px; }
 
 /* ============================ mini player ============================ */
 .mini {
