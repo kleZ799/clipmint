@@ -86,6 +86,7 @@ pages. Being left out says nothing about quality.
 
 ## More detail
 
+[How to start clipping for free](how-to-start-clipping.md) ·
 [Every tool in one table](compare.md) ·
 [Opus Clip alternative](opus-clip-alternative.md) ·
 [Klap alternative](klap-alternative.md) ·

@@ -117,7 +117,8 @@ transcribing on the CPU.
   their captions written, but you post those yourself.
 
 A full comparison with Opus Clip, Klap, Vizard, Submagic and the open-source clippers,
-including where they do more, is [here](compare.md).
+including where they do more, is [here](compare.md). Clipping someone else's
+streams? Read [how to start clipping](how-to-start-clipping.md) first.
 
 ## Questions
 

@@ -89,6 +89,7 @@ PAGE = """<!doctype html>
       <a href="submagic-alternative.html">Submagic alternative</a>
       <a href="podcast-clips.html">Podcast clips</a>
       <a href="gaming-clips.html">Game streams</a>
+      <a href="how-to-start-clipping.html">How to start clipping</a>
       <a href="privacy.html">Privacy policy</a>
       <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>
       <a href="https://github.com/kleZ799/clipmint/blob/main/{source}">This page on GitHub</a>
@@ -139,7 +140,11 @@ DOCS = [
      "Free Podcast Clip Maker: Episodes Into Shorts | ClipMint",
      "Turn a podcast into captioned Shorts, Reels and TikToks for free. Finds the best lines, "
      "keeps whoever is talking in frame, and the recording stays on your PC."),
-    ("case-study.html", "docs/case-study.md", "How ClipMint is built — an engineering case study by Parth Bhadana",
+    ("how-to-start-clipping.html", "docs/how-to-start-clipping.md",
+     "How to Start Clipping for Free: Beginner Guide | ClipMint",
+     "Start clipping with no money and no followers: footage you can use, your first clip step by "
+     "step, what campaigns pay, and free tools with no watermark."),
+    ("case-study.html", "docs/case-study.md","How ClipMint is built — an engineering case study by Parth Bhadana",
      "Architecture, the hard problems and the measured results behind ClipMint, a desktop AI video "
      "clipper built with Python, FastAPI, Whisper, OpenCV, ffmpeg and LLMs."),
     ("gaming-clips.html", "docs/gaming-clips.md", "Turn GTA 6 streams into YouTube Shorts, free — ClipMint",
@@ -201,6 +206,7 @@ ranking when a permutation test says the pattern is real.
 - [Submagic alternative]({base}submagic-alternative.html): captions and clips compared, and when Submagic is the better choice
 - [Podcast clips]({base}podcast-clips.html): turning a podcast episode into Shorts, with whoever is talking kept in frame
 - [Clipping game streams]({base}gaming-clips.html): GTA VI and other game streams into Shorts, webcam over gameplay
+- [How to start clipping]({base}how-to-start-clipping.html): a beginner guide to clipping for free, what campaigns pay, and the rules on reusing footage
 - [Engineering case study]({base}case-study.html): architecture, hard problems, measured results
 - [Privacy policy]({base}privacy.html)
 
