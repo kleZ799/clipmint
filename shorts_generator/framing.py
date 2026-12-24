@@ -78,12 +78,28 @@ def picture_window(src_w: int, src_h: int, out_w: int, out_h: int) -> Tuple[int,
 
 def gameplay_window(src_w: int, src_h: int, out_w: int, out_h: int,
                     cam_panel_fraction: float) -> Tuple[int, int]:
-    """The full-height window the gameplay panel is cut from, under a webcam."""
+    """The window the gameplay panel is cut from, under a webcam.
+
+    The largest one at the panel's shape: full height on an ordinary wide
+    recording, less than that when the source is narrower than the panel.
+    Keeping the full height there would stretch the picture sideways.
+    """
     cam_h = int(out_h * cam_panel_fraction)
     cam_h -= cam_h % 2
     game_h = max(2, out_h - cam_h)
-    w = min(int(src_h * (out_w / game_h)), src_w)
-    return max(2, w - w % 2), src_h
+    return picture_window(src_w, src_h, out_w, game_h)
+
+
+def can_split(src_w: int, src_h: int, out_w: int, out_h: int) -> bool:
+    """Whether webcam-over-gameplay makes sense without someone asking for it
+    by marking the webcam.
+
+    The layout exists to turn a wide stream into a tall clip. A wide clip cut
+    in two has panels 3 to 4 times wider than tall, which no face fits in. An
+    upright or square recording is a camera, not a game with a webcam in the
+    corner, so a small "face" found in one is a wrong detection.
+    """
+    return out_w <= out_h and src_w >= src_h * 1.2
 
 
 def place(frame: Optional[Dict[str, float]], src_w: int, src_h: int,

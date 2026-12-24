@@ -2755,6 +2755,12 @@ $("srcClear").onclick = clearSource;
 
 // ---------------------------------------------------------------- layout
 
+// A wide clip is only split when the webcam was marked by hand
+// (framing.can_split): neither panel would be tall enough for a face.
+function splitsInTwo(spec) {
+  return spec.layout === "stacked" && (spec.width <= spec.height || !!spec.cam_mark);
+}
+
 function drawPreview(spec, summary, notes, warning) {
   const maxH = 300, maxW = 250;
   const ratio = spec.width / spec.height;
@@ -2765,7 +2771,7 @@ function drawPreview(spec, summary, notes, warning) {
   frame.style.width = Math.round(w) + "px";
   frame.style.height = Math.round(h) + "px";
 
-  const stacked = spec.layout === "stacked";
+  const stacked = splitsInTwo(spec);
   const cam = $("pvCam");
   cam.style.display = stacked ? "flex" : "none";
   if (stacked) cam.style.height = Math.round(h * spec.cam_panel_fraction) + "px";
@@ -2773,7 +2779,7 @@ function drawPreview(spec, summary, notes, warning) {
   $("pvGame").textContent =
     spec.layout === "facetrack" ? "face-tracked crop"
     : spec.layout === "center" ? "centre crop"
-    : "gameplay";
+    : stacked ? "gameplay" : "whole picture";
 
   drawCaptionSample(spec, w, h);
 
@@ -3311,7 +3317,7 @@ function isDark(hex) {
 function captionHeight(spec) {
   if (spec.caption_position === "top") return 0.27;
   if (spec.caption_position === "middle") return 0.5;
-  if (spec.layout === "stacked" && spec.caption_position !== "bottom") {
+  if (splitsInTwo(spec) && spec.caption_position !== "bottom") {
     return Math.max(0.2, Math.min(0.8, spec.cam_panel_fraction));
   }
   if (spec.aspect_ratio === "16:9") return 0.82;

@@ -462,6 +462,8 @@ class LayoutSpec:
         return ", ".join(bits)
 
     def _describe_layout(self) -> str:
+        if self.layout == "stacked" and self.width > self.height and not self.cam_mark:
+            return f"{self.aspect_ratio} · single frame, not split (a wide clip has no room for two)"
         if self.layout == "stacked":
             pct = round(self.cam_panel_fraction * 100)
             where = ("whichever corner it is in" if self.webcam_corner == AUTO_CORNER

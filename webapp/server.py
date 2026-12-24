@@ -2508,10 +2508,13 @@ def _frame_geometry(job, clip: dict) -> dict:
     if spec.layout == "stacked" and not panel:
         # A clip rendered before its framing was kept: find the webcam again,
         # the same way the render did, to know which window it cut.
-        found = locate_webcam(job.source_path, float(clip["start_time"]),
-                              float(clip["end_time"]), corner=spec.webcam_corner,
-                              face_context_multiple=spec.face_zoom,
-                              panel_aspect=out_w / max(2, int(out_h * spec.cam_panel_fraction)))
+        if framing.can_split(src_w, src_h, out_w, out_h):
+            found = locate_webcam(job.source_path, float(clip["start_time"]),
+                                  float(clip["end_time"]), corner=spec.webcam_corner,
+                                  face_context_multiple=spec.face_zoom,
+                                  panel_aspect=out_w / max(2, int(out_h * spec.cam_panel_fraction)))
+        else:
+            found = {"full_frame": True}
         panel = framing.GAMEPLAY if found and not found.get("full_frame") else framing.PICTURE
         if panel == framing.GAMEPLAY:
             cam = {k: int(found[k]) for k in ("x", "y", "w", "h")}

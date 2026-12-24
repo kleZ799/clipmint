@@ -371,7 +371,8 @@ def locate_webcam(source_path: str, start: float, end: float,
     if crop_w < fw * 1.2:
         # The borders closed in tighter than a face -- they are not the
         # overlay. Frame on the face alone rather than crop into the head.
-        crop_w, crop_h = want_w, want_w / panel_aspect
+        crop_w = min(want_w, float(an_w), an_h * panel_aspect)
+        crop_h = crop_w / panel_aspect
         left, top, right, bottom = 0.0, 0.0, float(an_w), float(an_h)
     x = min(max(left, cx - crop_w / 2), right - crop_w)
     y = min(max(top, cy - crop_h * FACE_VERTICAL_ANCHOR), bottom - crop_h)
@@ -425,6 +426,8 @@ def render_stacked_clip(
     mark = framing.normalise_cam(cam_mark)
     if mark:
         cam = framing.cam_crop(mark, src_w, src_h, out_w / cam_h)
+    elif not framing.can_split(src_w, src_h, out_w, out_h):
+        cam = {"full_frame": True, "unsplit": True}
     else:
         cam = locate_webcam(source_path, start, end, corner=corner,
                             face_context_multiple=face_context_multiple,
@@ -438,6 +441,9 @@ def render_stacked_clip(
     if log_label:
         if cam and cam.get("marked"):
             said = f"{cam['w']}x{cam['h']} at ({cam['x']},{cam['y']}), where it was marked by hand"
+        elif cam and cam.get("unsplit"):
+            said = (f"not looked for: a {src_w}x{src_h} source at {out_w}x{out_h} is "
+                    f"kept as one picture, not split")
         elif cam and cam.get("full_frame"):
             said = "fills the frame - following the face instead of stacking"
         elif cam:
@@ -464,16 +470,21 @@ def render_stacked_clip(
         game_x = max(game_x, min(cam["x"] + cam["w"], src_w - game_crop_w))
     elif cam and side.endswith("right"):
         game_x = min(game_x, max(0, cam["x"] - game_crop_w))
-    game_x -= game_x % 2
+    # Only a source narrower than the panel leaves room to move up or down.
+    game_y = (src_h - game_crop_h) // 2
+    if cam and side.startswith("top"):
+        game_y = max(game_y, min(cam["y"] + cam["h"], src_h - game_crop_h))
+    elif cam and side.startswith("bottom"):
+        game_y = min(game_y, max(0, cam["y"] - game_crop_h))
     if cam:
-        game_x, _ = framing.place(frame, src_w, src_h, game_crop_w, game_crop_h,
-                                  (game_x, 0))
+        game_x, game_y = framing.place(frame, src_w, src_h, game_crop_w, game_crop_h,
+                                       (game_x, game_y))
 
     if cam:
         filt = (
             f"[0:v]crop={cam['w']}:{cam['h']}:{cam['x']}:{cam['y']},"
             f"scale={out_w}:{cam_h}:flags=lanczos,setsar=1[cam];"
-            f"[0:v]crop={game_crop_w}:{game_crop_h}:{game_x}:0,"
+            f"[0:v]crop={game_crop_w}:{game_crop_h}:{game_x}:{game_y},"
             f"scale={out_w}:{game_h}:flags=lanczos,setsar=1[game];"
             f"[cam][game]vstack=inputs=2[v]"
         )
@@ -505,7 +516,8 @@ def render_stacked_clip(
                 "y": framing.fraction(fb_y, src_h, fb_h)}
     return {"cam": cam, "game_x": game_x, "cam_panel_h": cam_h,
             "panel": framing.GAMEPLAY, "manual": manual,
-            "x": framing.fraction(game_x, src_w, game_crop_w)}
+            "x": framing.fraction(game_x, src_w, game_crop_w),
+            "y": framing.fraction(game_y, src_h, game_crop_h)}
 
 
 def render_stacked_highlights(

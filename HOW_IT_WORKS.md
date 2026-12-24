@@ -3100,6 +3100,7 @@ Each renderer takes `frame` and reports how it framed the clip, and
 | `stacked`, webcam found | the gameplay panel (full height) | only `game_x` moves; the webcam is still found |
 | `stacked`, camera fills the frame | the whole picture | handed to `facetrack` with the frame |
 | `stacked`, no webcam | the whole picture | the fallback crop moves |
+| `stacked`, 16:9 output or an upright source, no webcam marked | the whole picture | not split (`framing.can_split`); handed to `facetrack` with the frame |
 
 The editor needs the stacked layout's decision (which panel, where the webcam
 was), and clips from before this kept nothing. For those, `_frame_geometry`
