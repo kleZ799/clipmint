@@ -72,6 +72,7 @@
 <meta name="google-site-verification" content="Lge57H8QSGDn8R-JYkWi4zFzk-WNQsPT2nCxVKq3afo" />
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="buttons.css">
 <script>document.documentElement.classList.add("js")</script>
 <script src="home.js" defer></script>
 <script src="dither.js" defer></script>
@@ -122,7 +123,7 @@
     <div class="bar-end">
       <a class="maker-chip" href="#maker" title="Built by Parth Bhadana"><img src="avatar.jpg" alt="" width="28" height="28"><span>Parth Bhadana</span></a>
       <a class="icon-btn" href="https://github.com/kleZ799/clipmint" aria-label="ClipMint on GitHub"><svg aria-hidden="true"><use href="icons.svg#github"/></svg></a>
-      <a class="btn white sm" href="#download">Download free</a>
+      <a class="btn white sm get" href="#download"><span>Download free</span><span class="go" aria-hidden="true">Download free<svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg></span></a>
     </div>
   </div>
 </header>
@@ -155,7 +156,7 @@
       <div class="cta-row rv" style="--d:.18s">
         <div class="cta-bar">
           <span class="file"><svg aria-hidden="true"><use href="#i-file"/></svg><span>ClipMint.exe · Windows · 224 MB · no account</span></span>
-          <a class="btn primary" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download free</a>
+          <a class="btn primary get" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe"><span>Download free</span><span class="go" aria-hidden="true">Download free<svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg></span></a>
         </div>
         <span class="or">or</span>
         <a class="btn ghost" href="#download">Mac and Linux</a>
@@ -717,17 +718,17 @@
         <div class="card dl featured"><h3>Windows</h3>
           <p class="meta">ClipMint.exe · 224 MB</p>
           <p>The tested build. Double-click it and go. After this it updates itself.</p>
-          <a class="btn primary" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a></div>
+          <a class="btn primary get" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe"><span>Download for Windows</span><span class="go" aria-hidden="true">Download for Windows<svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg></span></a></div>
         <div class="card dl"><h3>macOS <span class="tag">Beta</span></h3>
           <p class="meta">Apple Silicon (M1 or later) · 167 MB zip</p>
           <p>Built and checked by GitHub's Mac runners, but no one has run it on a real Mac yet.
             macOS blocks it the first time: <a href="https://github.com/kleZ799/clipmint#download">here's how to open it</a>.</p>
-          <a class="btn" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-macOS-arm64.zip">Download for Mac</a></div>
+          <a class="btn get" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-macOS-arm64.zip"><span>Download for Mac</span><span class="go" aria-hidden="true">Download for Mac<svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg></span></a></div>
         <div class="card dl"><h3>Linux <span class="tag">Untested</span></h3>
           <p class="meta">x86-64 · 280 MB</p>
           <p>Built and checked under WSL; a tester runs it on CachyOS, and the first bug
             they reported is fixed. Make it executable, run it, and it opens in your browser.</p>
-          <a class="btn" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64">Download for Linux</a></div>
+          <a class="btn get" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64"><span>Download for Linux</span><span class="go" aria-hidden="true">Download for Linux<svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg></span></a></div>
       </div>
       <p class="fine center">The Windows build is not code-signed yet; the
         <a href="https://github.com/kleZ799/clipmint/blob/main/docs/code-signing-policy.md">code signing policy</a>
@@ -787,7 +788,7 @@
         <h2>Get started with ClipMint</h2>
         <p class="sub">Your next long video is already ten Shorts. Free, on your own PC.</p>
         <div class="btns">
-          <a class="btn primary lg" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
+          <a class="btn primary lg get" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe"><span>Download for Windows</span><span class="go" aria-hidden="true">Download for Windows<svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg></span></a>
           <a class="btn lg" href="#download">Mac and Linux</a>
         </div>
       </div>
@@ -828,7 +829,7 @@
 <div class="dock" aria-hidden="true">
   <img src="icon.png" alt="" width="24" height="24">
   <span>Long videos in, Shorts out. Free.</span>
-  <a class="btn primary sm" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe" tabindex="-1">Download</a>
+  <a class="btn primary sm get" href="https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe" tabindex="-1"><span>Download</span><span class="go" aria-hidden="true">Download<svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg></span></a>
 </div>
 
 <!-- Visitor counts: GoatCounter, no cookies, counts only. See privacy.html. -->

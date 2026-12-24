@@ -1,0 +1,47 @@
+/* The download button, on the home page and on every page build.py renders.
+   Two Magic UI buttons in one: at rest a ring breathes around it (Pulsating
+   Button); under the pointer the ring fades, the dot floods the button and the
+   label slides out for its twin and an arrow (Interactive Hover Button).
+   The ring keeps going with reduced motion: it is a slow glow, nothing travels. */
+@property --ring { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+.btn.get {
+  --ring: .42; --reach: 8px; --flood: #ff0033; --ink: #fff; --glow: 0 0 0 0 transparent;
+  position: relative; overflow: hidden; isolation: isolate; gap: 10px;
+  animation: get-ring 2.6s ease-in-out infinite;
+  transition: --ring .4s, transform .25s, border-color .3s;
+}
+.btn.get.primary { --flood: #fff; --ink: #d6002b; --glow: 0 8px 30px -8px rgba(255, 0, 51, .35); }
+.btn.get.sm { --reach: 5px; gap: 8px; }
+@keyframes get-ring {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 0 51 / var(--ring)), var(--glow); }
+  50% { box-shadow: 0 0 0 var(--reach) rgb(255 0 51 / var(--ring)), var(--glow); }
+}
+
+.btn.get::before {
+  content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--flood);
+  transition: transform .55s cubic-bezier(.45, 0, .2, 1);
+}
+/* No room for the dot in a phone's header. */
+@media (max-width: 560px) { .bar .btn.get { gap: 0; } .bar .btn.get::before { width: 0; } }
+.btn.get > span {
+  position: relative; color: inherit; font-size: inherit; overflow: visible;
+  transition: transform .45s cubic-bezier(.3, 0, .2, 1), opacity .3s;
+}
+.btn.get > .go {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+  color: var(--ink); opacity: 0; transform: translateX(44px);
+}
+.btn.get .go svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.btn.get:focus-visible { --ring: 0; }
+.btn.get:focus-visible::before { transform: scale(64); }
+.btn.get:focus-visible > span { opacity: 0; transform: translateX(44px); }
+.btn.get:focus-visible > .go { opacity: 1; transform: none; }
+/* Not on touch screens, where a tap would leave it stuck in the hovered look. */
+@media (hover: hover) {
+  .btn.get:hover { --ring: 0; }
+  .btn.get:hover::before { transform: scale(64); }
+  .btn.get:hover > span { opacity: 0; transform: translateX(44px); }
+  .btn.get:hover > .go { opacity: 1; transform: none; }
+}
