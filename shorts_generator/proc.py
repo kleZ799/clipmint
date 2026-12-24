@@ -38,14 +38,19 @@ else:
 
 
 def _hidden(kwargs: dict) -> dict:
-    """Add the flags that keep a console program from opening a window."""
+    """Add the flags that keep a console program from opening a window.
+
+    A caller that already says how its window should appear is left alone: the
+    updater starts ClipMint itself, whose window has to be seen.
+    """
     if os.name != "nt":
         return kwargs
     kwargs = dict(kwargs)
     kwargs["creationflags"] = kwargs.get("creationflags", 0) | NO_WINDOW
     si = kwargs.get("startupinfo") or subprocess.STARTUPINFO()
-    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    si.wShowWindow = subprocess.SW_HIDE
+    if not si.dwFlags & subprocess.STARTF_USESHOWWINDOW:
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        si.wShowWindow = subprocess.SW_HIDE
     kwargs["startupinfo"] = si
     return kwargs
 

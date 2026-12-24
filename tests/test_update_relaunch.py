@@ -1,5 +1,6 @@
 """After an update the new build starts fresh and waits for the old one."""
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +8,7 @@ from unittest import mock
 
 import build_exe
 import desktop
+from shorts_generator import proc
 from webapp import updater
 
 
@@ -27,6 +29,33 @@ class RelaunchTest(unittest.TestCase):
             self.assertEqual(env["PYINSTALLER_RESET_ENVIRONMENT"], "1")
             self.assertEqual(env[updater.AFTER_UPDATE_ENV], "1")
             self.assertNotIn(updater.AFTER_UPDATE_ENV, os.environ)
+            if os.name == "nt":
+                # Through the hiding every other child gets, still visible.
+                kwargs = proc._hidden(popen.call_args.kwargs)
+                self.assertEqual(kwargs["startupinfo"].wShowWindow, 1)
+
+    @unittest.skipUnless(os.name == "nt", "Windows only")
+    def test_other_children_still_start_hidden(self):
+        si = proc._hidden({})["startupinfo"]
+        self.assertTrue(si.dwFlags & subprocess.STARTF_USESHOWWINDOW)
+        self.assertEqual(si.wShowWindow, subprocess.SW_HIDE)
+
+
+class SecondLaunchTest(unittest.TestCase):
+    def launch(self, revealed):
+        with mock.patch.object(desktop, "_prepare_environment"), \
+             mock.patch.object(desktop, "_attach_streams"), \
+             mock.patch.object(desktop, "_claim_after_update", return_value=None), \
+             mock.patch.object(desktop, "_reveal_window", return_value=revealed), \
+             mock.patch.object(desktop, "_alert") as alert:
+            self.assertEqual(desktop.main(), 0)
+        return alert.called
+
+    def test_brings_up_the_running_window(self):
+        self.assertFalse(self.launch(True))
+
+    def test_says_so_when_there_is_no_window_yet(self):
+        self.assertTrue(self.launch(False))
 
 
 class HandoverTest(unittest.TestCase):

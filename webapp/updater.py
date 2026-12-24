@@ -469,6 +469,13 @@ class Install:
             detach["creationflags"] = (
                 getattr(subprocess, "DETACHED_PROCESS", 0)
                 | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+            # Every child of this app starts hidden (proc.py), and Windows
+            # applies that to a program's first window. Without saying
+            # otherwise the new build came back running and invisible.
+            si = subprocess.STARTUPINFO()
+            si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            si.wShowWindow = 1      # SW_SHOWNORMAL
+            detach["startupinfo"] = si
         else:
             # setsid: the replacement leaves this process group, so whatever
             # signal ends the old one on its way out does not reach it too.

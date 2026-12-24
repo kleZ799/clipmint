@@ -308,6 +308,62 @@ def _claim_after_update(timeout: float = UPDATE_HANDOVER_SECONDS) -> Optional[ob
     return lock
 
 
+def _app_windows(pid: Optional[int] = None) -> list:
+    """Handles of ClipMint's main window, hidden or not (Windows only).
+
+    Matched on the window class as well as the title, because an Explorer
+    window open on the Videos/ClipMint folder has the same title.
+    """
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def look(hwnd, _):
+        title = ctypes.create_unicode_buffer(256)
+        kind = ctypes.create_unicode_buffer(256)
+        user32.GetWindowTextW(wintypes.HWND(hwnd), title, 256)
+        user32.GetClassNameW(wintypes.HWND(hwnd), kind, 256)
+        if title.value == APP_NAME and kind.value.startswith("WindowsForms10.Window"):
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(wintypes.HWND(hwnd), ctypes.byref(owner))
+            if pid is None or owner.value == pid:
+                found.append(hwnd)
+        return True
+
+    user32.EnumWindows(look, 0)
+    return found
+
+
+def _reveal_window(pid: Optional[int] = None) -> bool:
+    """Bring ClipMint's window to the front. False if there is none to bring.
+
+    With a pid, only that process's window; without, whichever copy is running.
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        SW_SHOW, SW_RESTORE = 5, 9
+        shown = False
+        for handle in _app_windows(pid):
+            hwnd = wintypes.HWND(handle)
+            # Async, so a busy copy cannot hang the one asking.
+            user32.ShowWindowAsync(
+                hwnd, SW_RESTORE if user32.IsIconic(hwnd) else SW_SHOW)
+            user32.SetForegroundWindow(hwnd)
+            shown = True
+        return shown
+    except Exception as e:
+        print(f"[{APP_NAME}] could not bring the window up ({e})", flush=True)
+        return False
+
+
 def _claim_windows_mutex() -> Optional[object]:
     try:
         import ctypes
@@ -430,6 +486,9 @@ def main() -> int:
 
     lock = _claim_after_update()
     if lock is None:
+        # Clicking the icon means "show me the app", so show it.
+        if _reveal_window():
+            return 0
         _alert(f"{APP_NAME} is already running.\n\n"
                f"Look for its window — if you just clicked the icon, the "
                f"first start can take a moment.", error=False)
@@ -480,8 +539,12 @@ def main() -> int:
 
     if webview is not None:
         try:
-            webview.create_window(APP_NAME, url, width=1280, height=900,
-                                  min_size=(900, 640))
+            window = webview.create_window(APP_NAME, url, width=1280,
+                                           height=900, min_size=(900, 640))
+            # Versions up to 1.40.4 start their replacement hidden, and they
+            # are the ones doing the restarting. Windows only applies that to
+            # the first show, so asking a second time brings the window up.
+            window.events.shown += lambda: _reveal_window(os.getpid())
             # http_server=False: we already run our own server. pywebview's
             # default private mode throws localStorage away on exit.
             storage = _webview_storage()
