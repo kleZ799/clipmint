@@ -22,6 +22,8 @@ on:
       - "assets/showcase/**"
       - "assets/fonts/**"
       - ".github/workflows/pages.yml"
+  schedule:
+    - cron: "17 */6 * * *"   # keeps the home page's download count current
   workflow_dispatch:
 
 permissions:
@@ -47,6 +49,8 @@ jobs:
           python-version: "3.13"
 
       - name: Build the site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # reads the public download counts
         run: |
           pip install markdown pillow
           python site/build.py
@@ -69,7 +73,9 @@ jobs:
       # rather than waiting for their next visit. Google doesn't take part. It
       # sends the public page addresses and nothing else, and a failure here
       # doesn't fail the deploy: the site is already up.
+      # Skipped on the scheduled runs, where only the download count moved.
       - name: Tell search engines the pages changed
+        if: github.event_name != 'schedule'
         continue-on-error: true
         env:
           KEY: b41f7c0e92d84a6fa3157be26d90c8f4   # INDEXNOW_KEY in site/build.py

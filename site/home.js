@@ -87,14 +87,26 @@
   /* ---- reveals and count-ups ---- */
   const count = (el) => {
     const final = el.textContent, m = final.match(/[\d,]+/);
-    if (!m || reduce) return;
-    const n = +m[0].replace(/,/g, ""), t0 = performance.now(), dur = 1400;
+    if (!m) return;
+    // data-count="69" starts from 69; data-mb counts megabytes, so a big start
+    // reads in GB on the way down. Digits change in place, nothing moves, so
+    // this runs with reduced motion too.
+    const n = +m[0].replace(/,/g, ""), from = +el.dataset.count || 0, dur = 4800;
+    const size = (mb) => (mb >= 1000 ? (mb / 1000).toFixed(1) + " GB" : (mb > 100 ? Math.round(mb / 10) * 10 : Math.round(mb)) + " MB");
+    let t0 = 0, shown = 0;
+    el.style.fontVariantNumeric = "tabular-nums";
     const step = (t) => {
-      const p = clamp((t - t0) / dur, 0, 1), v = Math.round(n * (1 - Math.pow(1 - p, 3)));
-      el.textContent = final.replace(m[0], v.toLocaleString("en-US"));
+      t0 = t0 || t;
+      const p = clamp((t - t0) / dur, 0, 1);
+      // A calm glide: eases in and out, and the digits turn over about 16
+      // times a second, slow enough to read rather than whirr.
+      if (p < 1 && shown && t - shown < 60) { requestAnimationFrame(step); return; }
+      shown = t;
+      const v = from + (n - from) * (0.5 - Math.cos(Math.PI * p) / 2);
+      el.textContent = "mb" in el.dataset ? size(v) : final.replace(m[0], Math.round(v).toLocaleString("en-US"));
       if (p < 1) requestAnimationFrame(step); else el.textContent = final;
     };
-    requestAnimationFrame(step);
+    step(performance.now());
   };
   const io = new IntersectionObserver((entries) => {
     for (const en of entries) {
