@@ -142,8 +142,9 @@ def _parse_srt_timestamp(value: str) -> float:
     return hours * 3600 + minutes * 60 + seconds + (millis / 1000.0)
 
 
-def _write_srt_cache(media_path: str, transcript: Dict) -> Path:
-    cache_path = _transcript_cache_path(media_path)
+def _write_srt_cache(media_path: str, transcript: Dict,
+                     cache_path: Optional[Path] = None) -> Path:
+    cache_path = cache_path or _transcript_cache_path(media_path)
     lines = []
     for idx, segment in enumerate(transcript.get("segments", []), start=1):
         start = _format_srt_timestamp(float(segment["start"]))
@@ -173,8 +174,18 @@ def _write_language(cache_path: Path, language: Optional[str]) -> None:
     try:
         if language:
             _language_path(cache_path).write_text(str(language), encoding="utf-8")
+        else:
+            # What an earlier transcript heard says nothing about this one.
+            _language_path(cache_path).unlink(missing_ok=True)
     except OSError:
         pass        # costs the captions a guess, not the run
+
+
+def remember_language(media_path: str, language: Optional[str]) -> None:
+    """Note the language heard in a video whose transcript came without one."""
+    cache_path = _find_cached_transcript(media_path)
+    if cache_path is not None and language:
+        _write_language(cache_path, language)
 
 
 def _read_language(cache_path: Path) -> Optional[str]:

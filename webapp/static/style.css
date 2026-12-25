@@ -812,6 +812,9 @@ label.fld > span a:hover { text-decoration: underline; }
   animation: pop .3s var(--ease);
 }
 @keyframes pop { from { opacity: 0; transform: translateY(-6px); } }
+.srtrow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+#srtTag { margin-top: 10px; }
+.srtwarn { margin-top: 8px; color: var(--warn, #f5a623); }
 .srctag .tick { color: var(--ok); display: grid; place-items: center; }
 .srctag .tick svg { width: 18px; height: 18px; }
 .srctag .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

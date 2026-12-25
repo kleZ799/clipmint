@@ -1291,7 +1291,8 @@ class JobStore:
         )
         from shorts_generator.local.llm import call_local_llm, reset_fallback
         from shorts_generator.local.transcriber import (
-            adopt_transcript, drop_audio_first, same_sound, transcribe_local,
+            adopt_transcript, drop_audio_first, remember_language, same_sound,
+            transcribe_local,
         )
         from shorts_generator.render import render_highlights
         from shorts_generator.seo import attach_seo, detect_subject
@@ -1492,6 +1493,12 @@ class JobStore:
             else:
                 transcript = self._attempt(
                     "transcription", transcribe_local, source_path, language=heard_as)
+                if not transcript.get("language") and transcript["segments"]:
+                    # An imported .srt, which says nothing about the language.
+                    from shorts_generator.words import hear_language
+                    transcript["language"] = hear_language(source_path,
+                                                           transcript["segments"])
+                    remember_language(source_path, transcript["language"])
             if not transcript["segments"]:
                 raise RuntimeError(
                     "No speech found in this video — nothing to build clips from."

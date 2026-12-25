@@ -2480,6 +2480,15 @@ decode the track, and Whisper is handed the samples. faster-whisper still import
 `av` as it loads, so `whisper_model_class()` puts an empty module in its place.
 The builds exclude the real one.
 
+**An imported `.srt`** goes in through that same cache. `local/srt_import.py`
+reads the looser files other tools write (dots for commas, no hours, styling
+tags, UTF-16), refuses text it cannot decode rather than guess a code page, checks
+the times against the video's length, and writes it beside the uploaded copy in
+the cache's own shape. It also deletes that video's saved ranking, which is
+matched on length and not on words. An `.srt` names no language, so
+`words.hear_language()` has Whisper listen to up to five 30-second samples and
+stops once two clearly agree.
+
 **The cache** is an `.srt` written next to the video, validated by modification
 time (`cache_mtime >= source_mtime`). SRT rather than JSON because it's a format
 the user can open, edit, and hand to a subtitle tool.
@@ -4958,6 +4967,7 @@ rather than guessing from what the button last did.
 | `POST …/clips/{file}/save` | Copy out of the working folder into the save location |
 | `DELETE …/clips/{file}` | Delete the clip and its file |
 | `POST /api/jobs/{id}/continue` | Carry on a run the app never finished (distinct from `/resume`, which lifts a pause). **428** if no LLM key is set |
+| `POST /api/upload-srt` · `DELETE /api/upload-srt` | Use an `.srt` as an uploaded video's transcript, or take it away again |
 | `GET /api/processor` | What video encoding and transcription will run on, and why (`?recheck=true` re-tests the encoders) |
 | `POST /api/processor` | Set `auto`, `gpu` or `cpu`; applies from the next clip, even on a paused run |
 | `POST /api/jobs/{id}/retry` | Run a failed job again from where its caches stop it; `?clips_only=true` re-renders only a finished run's failed clips. **428** if no LLM key is set (not for `clips_only`) |

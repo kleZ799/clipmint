@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -2142,6 +2142,47 @@ async def upload(file: UploadFile = File(...)) -> dict:
 
     return {"type": "video", "source": str(dest.resolve()), "name": dest.name,
             "size": dest.stat().st_size}
+
+
+def _uploaded_video(source: str) -> Path:
+    """The copied video a subtitle file is for. Nothing outside the upload folder."""
+    path = Path(source).resolve()
+    try:
+        path.relative_to(UPLOAD_DIR.resolve())
+    except ValueError:
+        path = None
+    if path is None or path.suffix.lower() not in VIDEO_SUFFIXES or not path.is_file():
+        raise HTTPException(400, "Add the video file first, then its .srt.")
+    if any(j["status"] in ("queued", "running") and j["source"] == str(path)
+           for j in STORE.list()):
+        raise HTTPException(409, "This video is being worked on. Wait for it to finish.")
+    return path
+
+
+@app.post("/api/upload-srt")
+async def upload_srt(source: str = Form(...), file: UploadFile = File(...)) -> dict:
+    """Use a subtitle file as an uploaded video's transcript, so none is made."""
+    from shorts_generator.local import srt_import
+
+    video = _uploaded_video(source)
+    if Path(file.filename or "").suffix.lower() != ".srt":
+        raise HTTPException(400, "That isn't an .srt file.")
+    raw = await file.read(srt_import.MAX_BYTES + 1)
+    if len(raw) > srt_import.MAX_BYTES:
+        raise HTTPException(400, "That .srt is too big to be subtitles.")
+    try:
+        said = await asyncio.to_thread(srt_import.attach, str(video), raw)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"name": os.path.basename(file.filename or ""), **said}
+
+
+@app.delete("/api/upload-srt")
+async def remove_srt(source: str) -> dict:
+    from shorts_generator.local import srt_import
+
+    await asyncio.to_thread(srt_import.detach, str(_uploaded_video(source)))
+    return {"removed": True}
 
 
 # Ranking is the first stage that needs the LLM, and it comes after the

@@ -6,6 +6,7 @@ fixing a clip have [a guide of their own](captions-and-editing.md).
 
 **Making clips:** [Asking for what you want](#asking-for-what-you-want) ·
 [Kinds of video](#kinds-of-video) · [Captions only](#captions-only) ·
+[Your own subtitles](#your-own-subtitles) ·
 [Languages](#languages) · [Which AI does the ranking](#which-ai-does-the-ranking) ·
 [How long a run takes](#how-long-a-run-takes) · [GPU or CPU](#gpu-or-cpu)
 
@@ -117,6 +118,24 @@ hook line and the cold open are off while it's on.
 
 It renders the whole video, so a three-hour stream is a three-hour render. The
 title and tags still come from your AI provider, so it still needs a key or Ollama.
+
+## Your own subtitles
+
+Already have an `.srt` for your video? Add the video from your PC, then press
+**Add subtitles (.srt)** under it, or drop both files in together. ClipMint picks
+the moments from your file instead of transcribing the whole video, which saves
+the most time on a PC without an NVIDIA card.
+
+- The times have to match the video. ClipMint warns you if the file ends long
+  before the video or runs past its end, and refuses one that doesn't overlap it.
+- Captions on the clips still come from listening to each clip, because an `.srt`
+  times whole lines and captions need every word. With the spoken language on
+  auto, ClipMint listens to a few short parts of the video to find it, so a
+  translated `.srt` doesn't put the captions in the wrong language.
+- The file has to be saved as UTF-8 or UTF-16. If it isn't, ClipMint tells you
+  how to fix it.
+- It works for a video file, not a YouTube link. **Captions only** and exact cuts
+  don't transcribe the whole video, so they don't use it.
 
 ## Languages
 

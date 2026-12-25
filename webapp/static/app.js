@@ -2708,10 +2708,12 @@ function setSource(src, name) {
   $("srcTag").classList.remove("hidden");
   $("go").disabled = false;
   $("go").textContent = "Generate shorts";
+  showSrt(null);
 }
 
 function clearSource() {
   source = null;
+  showSrt(null);
   $("srcTag").classList.add("hidden");
   $("chanWrap").classList.add("hidden");
   $("go").disabled = true;
@@ -2769,6 +2771,52 @@ function renderChannel(videos) {
   });
 }
 
+// The subtitles going with the chosen video, or null for the offer to add some.
+function showSrt(d) {
+  $("srtRow").classList.toggle("hidden", !(source && source.file) || !!d);
+  $("srtTag").classList.toggle("hidden", !d);
+  $("srtWarn").classList.toggle("hidden", !(d && d.warning));
+  $("srtName").textContent = d ? d.name : "";
+  $("srtWarn").textContent = d && d.warning ? I18N.t(d.warning) : "";
+}
+
+async function uploadSrt(file) {
+  showErr("");
+  if (!source || !source.file) { showErr(I18N.t("Add the video file first, then its .srt.")); return; }
+  const video = source;
+  const fd = new FormData();
+  fd.append("source", video.source);
+  fd.append("file", file);
+  $("srtPick").disabled = true;
+  try {
+    const d = await api("/api/upload-srt", { method: "POST", body: fd });
+    if (source === video) showSrt(d);
+  } catch (e) {
+    showErr(I18N.t(e.message));
+  } finally {
+    $("srtPick").disabled = false;
+  }
+}
+
+async function removeSrt() {
+  if (!source) return;
+  try {
+    await api(`/api/upload-srt?source=${encodeURIComponent(source.source)}`, { method: "DELETE" });
+    showSrt(null);
+  } catch (e) {
+    showErr(I18N.t(e.message));
+  }
+}
+
+// A video, its subtitles, or both at once.
+async function takeFiles(list) {
+  const files = [...list];
+  const srt = files.find((f) => /\.srt$/i.test(f.name));
+  const video = files.find((f) => f !== srt);
+  if (video && !(await uploadFile(video))) return;
+  if (srt) await uploadSrt(srt);
+}
+
 async function uploadFile(file) {
   showErr("");
   const drop = $("drop");
@@ -2780,9 +2828,13 @@ async function uploadFile(file) {
   try {
     const d = await api("/api/upload", { method: "POST", body: fd });
     setSource(d.source, `${d.name} · ${fmtSize(d.size)}`);
+    source.file = true;
+    showSrt(null);
     $("chanWrap").classList.add("hidden");
+    return true;
   } catch (e) {
     showErr(e.message);
+    return false;
   } finally {
     drop.classList.remove("busy");
     big.textContent = "Drag a video here";
@@ -2791,15 +2843,18 @@ async function uploadFile(file) {
 
 $("drop").onclick = () => $("file").click();
 $("pickFile").onclick = () => $("file").click();
-$("file").onchange = (e) => e.target.files[0] && uploadFile(e.target.files[0]);
+// Emptied after each pick, or choosing the same file again does nothing.
+$("file").onchange = (e) => { const files = [...e.target.files]; e.target.value = ""; takeFiles(files); };
+$("srtPick").onclick = () => $("srtFile").click();
+$("srtFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) uploadSrt(f); };
+$("srtClear").onclick = removeSrt;
 
 ["dragenter", "dragover"].forEach((ev) =>
   $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.add("over"); }));
 ["dragleave", "drop"].forEach((ev) =>
   $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.remove("over"); }));
 $("drop").addEventListener("drop", (e) => {
-  const f = e.dataTransfer.files[0];
-  if (f) uploadFile(f);
+  takeFiles(e.dataTransfer.files);
 });
 
 $("load").onclick = loadUrl;

@@ -218,7 +218,7 @@ addEventListener("load", function () {
             <div class="drop-ico"><svg><use href="#i-upload"/></svg></div>
             <div class="big">Drag a video here</div>
             <div class="small">mp4, mkv, webm, mov. Or click to browse</div>
-            <input type="file" id="file" accept="video/*" class="hidden">
+            <input type="file" id="file" accept="video/*,.srt" multiple class="hidden">
           </div>
 
           <div class="or"><span>or paste a link in the search bar above</span></div>
@@ -228,6 +228,19 @@ addEventListener("load", function () {
             <span class="nm" id="srcName"></span>
             <button class="ibtn sm" id="srcClear" title="Remove"><svg><use href="#i-close"/></svg></button>
           </div>
+
+          <!-- Only for a video from this PC: a link has no file to pair it with yet. -->
+          <div id="srtRow" class="srtrow hidden">
+            <button class="btn ghost sm" id="srtPick"><svg><use href="#i-upload"/></svg><span>Add subtitles (.srt)</span></button>
+            <span class="phint" id="srtHint">Optional. Skips transcribing the video, which saves time on a slow PC.</span>
+            <input type="file" id="srtFile" accept=".srt" class="hidden">
+          </div>
+          <div id="srtTag" class="srctag hidden">
+            <span class="tick"><svg><use href="#i-check"/></svg></span>
+            <span class="nm" id="srtName"></span>
+            <button class="ibtn sm" id="srtClear" title="Remove"><svg><use href="#i-close"/></svg></button>
+          </div>
+          <div id="srtWarn" class="phint srtwarn hidden"></div>
 
           <div id="chanWrap" class="hidden">
             <div class="p-head tight"><h2>Pick a video</h2></div>

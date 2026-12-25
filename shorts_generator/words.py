@@ -113,6 +113,60 @@ def _device() -> str:
     return device
 
 
+def hear_language(path: str, segments: List[Dict]) -> Optional[str]:
+    """The language spoken in a video whose transcript doesn't say, or None.
+
+    An imported .srt names no language, and its text can't be trusted for one:
+    subtitles are often a translation. So Whisper listens to half a minute at
+    a few places where the transcript says someone is speaking, and the
+    language it is surest of across them wins.
+    """
+    from .local.transcriber import _read_slice
+
+    if not segments:
+        return None
+    # Spread from the first two on: a clear video is settled by those.
+    spots = [round(len(segments) * f) for f in (0.3, 0.7, 0.5, 0.1, 0.9)]
+    starts = [float(segments[min(i, len(segments) - 1)]["start"]) for i in spots]
+    try:
+        sounds = [a for a in (_read_slice(path, s, 30.0) for s in dict.fromkeys(starts))
+                  if len(a) >= 16000]
+    except RuntimeError as e:
+        print(f"[words] could not listen for the language ({e})", flush=True)
+        return None
+    if not sounds:
+        return None
+    try:
+        first = _device()
+    except Exception:
+        first = "cpu"
+    for device in dict.fromkeys((first, "cpu")):
+        votes: Dict[str, float] = {}
+        try:
+            with _lock:
+                model = _load(device)
+                for sound in sounds:
+                    proc.wait_if_paused()
+                    proc.raise_if_cancelled()
+                    lang, sure = model.detect_language(sound)[:2]
+                    votes[lang] = votes.get(lang, 0.0) + float(sure)
+                    if len(votes) == 1 and votes[lang] >= 1.6:
+                        break
+        except proc.Cancelled:
+            raise
+        except Exception as e:  # noqa: BLE001 - costs the captions a guess, not the run
+            print(f"[words] could not hear the language on {device} "
+                  f"({(str(e).splitlines() or [''])[0][:120]})", flush=True)
+            if device == "cuda":
+                from . import accel
+                accel.mark_cuda_failed()
+            continue
+        finally:
+            release()
+        return max(votes, key=votes.get)
+    return None
+
+
 _announced: set = set()
 
 
