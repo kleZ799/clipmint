@@ -633,9 +633,12 @@ async def add_any_key(req: AnyKeyRequest) -> dict:
       another provider's      that provider's key, a fallback once the
                               chosen one runs out (or the provider, when no
                               model key is saved at all)
+      "sk-..." or unknown,    the custom provider's new key, while that is the
+                              chosen one: DeepSeek's keys start like OpenAI's
     """
     from shorts_generator import user_config
-    from shorts_generator.config import PROVIDER_LABELS, gemini_keys, key_owner
+    from shorts_generator.config import (PROVIDER_LABELS, current_provider,
+                                         gemini_keys, key_owner)
 
     key = (req.key or "").strip()
     if not key:
@@ -644,6 +647,12 @@ async def add_any_key(req: AnyKeyRequest) -> dict:
         raise HTTPException(400, "That doesn't look like an API key. Copy it again, "
                                  "without spaces or quotes.")
     owner = key_owner(key)
+    # OpenAI's own keys now say so (sk-proj-, sk-svcacct-). A plain "sk-" one
+    # pasted while a custom provider is chosen is that provider's.
+    if (current_provider() == "custom" and user_config.get("CUSTOM_BASE_URL")
+            and (owner is None or (owner == "openai" and not key.startswith(
+                ("sk-proj-", "sk-svcacct-", "sk-admin-"))))):
+        owner = "custom"
     if owner is None:
         raise HTTPException(400, "Can't tell which service that key is from. Open "
                                  "Settings, choose the provider, and paste it there.")

@@ -3795,14 +3795,19 @@ function offerRetry(s, made) {
     : `${failed} clip${failed > 1 ? "s" : ""} did not render. Only ${
         failed > 1 ? "those are" : "that one is"} rendered again.`;
   $("retryBtn").onclick = () => retryRun(s.id, mode === "clips");
-  // A run stopped by a spent quota or a refused key: the fix is another key,
-  // so the box for one is right here rather than three screens into Settings.
-  const keyTrouble = mode === "run" && /quota|per day|rate.?limit|resource.?exhausted|429|refused the api key|api key|ran out/i
-    .test(String(s.error || ""));
+  // A run stopped by a spent quota, an empty balance, or a refused or missing
+  // key: the fix is another key, so the box for one is right here rather than
+  // three screens into Settings.
+  const keyTrouble = mode === "run" && KEY_TROUBLE.test(String(s.error || ""));
   $("keyFix").classList.toggle("hidden", !keyTrouble);
   $("keyFixMsg").textContent = "";
   $("keyFixGo").onclick = () => addKeyAndRetry(s.id);
 }
+
+// Paid services say "credit balance is too low" or "Insufficient Balance" (402)
+// rather than quota, and a missing key is named the way settings spell it:
+// GEMINI_API_KEY.
+const KEY_TROUBLE = /quota|per day|rate.?limit|resource.?exhausted|429|api[ _-]key|ran out|credit balance|insufficient.(?:balance|credit|funds)|(?:code: |\()402\b/i;
 
 async function addKeyAndRetry(id) {
   const key = $("keyFixInput").value.trim();
