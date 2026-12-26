@@ -209,7 +209,7 @@ ranked is done twice.
 
 ## Watching a run
 
-<img src="../assets/screenshots/02-progress.png" alt="A run in progress: Fetching, Transcribing and Ranking ticked off, Rendering at 78% with about 3 minutes left, Pause and Stop buttons, a box to shut the computer down when the clips are done, and the log open with the webcam found in each clip" width="880">
+<img src="../assets/screenshots/02-progress.png" alt="A run in progress: Fetching, Transcribing and Ranking ticked off, Rendering at 78% with about 2 minutes left, Pause and Stop buttons, a box to shut the computer down when the clips are done, and the log open with the webcam found in each clip" width="880">
 
 Every stage reports itself, and the header shows the time so far and about how
 long is left, worked out from how long this run has actually taken:
