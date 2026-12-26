@@ -209,7 +209,7 @@ ranked is done twice.
 
 ## Watching a run
 
-<img src="../assets/screenshots/02-progress.png" alt="A run in progress: Fetching, Transcribing and Ranking ticked off, Rendering at 75% with about 3 minutes left, Pause and Stop buttons, a box to shut the computer down when the clips are done, and the log open with the webcam found in each clip" width="880">
+<img src="../assets/screenshots/02-progress.png" alt="A run in progress: Fetching, Transcribing and Ranking ticked off, Rendering at 78% with about 3 minutes left, Pause and Stop buttons, a box to shut the computer down when the clips are done, and the log open with the webcam found in each clip" width="880">
 
 Every stage reports itself, and the header shows the time so far and about how
 long is left, worked out from how long this run has actually taken:
@@ -385,7 +385,7 @@ every clip of a gameplay-only run.
 
 <img src="../assets/screenshots/18-text.png" alt="The clip player with the Text panel open: the hook line, then two boxes of your own, a Twitch name in purple Bebas Neue along the bottom for the whole clip and NO WAY in huge yellow Bangers low down from 6 to 10 seconds, burned into the clip beside it" width="880">
 
-<img src="../assets/screenshots/19-zoom.png" alt="The clip player with the Zoom panel open: a 1.5x zoom from 6 to 9.5 seconds being aimed, its marker on a blue whale in the game, a 1.25x zoom from 14 to 17.5 seconds, and Add a zoom here and Find the action buttons" width="880">
+<img src="../assets/screenshots/19-zoom.png" alt="The clip player with the Zoom panel open: a 1.5x zoom from 6 to 9.5 seconds being aimed, its marker on an open journal in the game, a 1.25x zoom from 14 to 17.5 seconds, and Add a zoom here and Find the action buttons" width="880">
 
 **Framed wrong? Move it.** Press **Frame** (or **R**) and the whole source
 picture opens with the part the Short shows marked on it. Drag the box to
@@ -439,7 +439,7 @@ see it, and hashtags that don't belong on that app. All of it is editable.
 the new title, so what is in the folder is always what goes into YouTube's title
 box.
 
-<img src="../assets/screenshots/05-boost.png" alt="Boost on the #2 clip: a Worth a look scorecard, 65 out of 100, with its reason, the five bars with their numbers, a note and what the edit did, then the game it is filed under and the title options, best first" width="880">
+<img src="../assets/screenshots/05-boost.png" alt="Boost on the #2 clip: a Worth a look scorecard, 69 out of 100, with its reason, the five bars with their numbers, a note and what the edit did, then the game it is filed under and the title options, best first" width="880">
 
 <img src="../assets/screenshots/07-reels.png" alt="Boost on the same clip, on the Instagram Reels tab: caption options best first, hashtags, cover text and alt text, then Post it on Instagram, a time picker with Remind me then, and a link to schedule it in Meta Business Suite" width="880">
 

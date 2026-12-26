@@ -97,7 +97,7 @@ shrink.
 **Know why, then post it.** Boost shows the score, the reason, and ranked titles for
 each app. Upload one clip, or schedule the whole run.
 
-<img src="assets/screenshots/05-boost.png" alt="Boost on the #2 clip: a Worth a look scorecard, 65 out of 100, with its reason, the five bars with their numbers, a note and what the edit did, then the game it is filed under and the title options, best first" width="880">
+<img src="assets/screenshots/05-boost.png" alt="Boost on the #2 clip: a Worth a look scorecard, 69 out of 100, with its reason, the five bars with their numbers, a note and what the edit did, then the game it is filed under and the title options, best first" width="880">
 
 <img src="assets/screenshots/11-upload-all.png" alt="Upload all on a run of six clips: scheduled, the first at 8 PM and then one a day, Gaming as the category, and each clip listed with its publish time and title, ready to edit" width="880">
 

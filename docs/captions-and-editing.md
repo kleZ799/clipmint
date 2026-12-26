@@ -204,7 +204,7 @@ suggests the same zooms for any clip without rendering, so you can keep,
 move or drop them first. Taking every zoom off a clip in the panel keeps it
 off, even with the switch on.
 
-<img src="../assets/screenshots/19-zoom.png" alt="The clip player with the Zoom panel open: a 1.5x zoom from 6 to 9.5 seconds being aimed, its marker on a blue whale in the game, a 1.25x zoom from 14 to 17.5 seconds, and Add a zoom here and Find the action buttons" width="880">
+<img src="../assets/screenshots/19-zoom.png" alt="The clip player with the Zoom panel open: a 1.5x zoom from 6 to 9.5 seconds being aimed, its marker on an open journal in the game, a 1.25x zoom from 14 to 17.5 seconds, and Add a zoom here and Find the action buttons" width="880">
 
 ---
 
@@ -442,7 +442,7 @@ A bar is only drawn when it was actually measured. A video with no usable
 audio has no Energy bar rather than an empty one, and a video with no chat has
 no Chat bar.
 
-<img src="../assets/screenshots/05-boost.png" alt="Boost on the #2 clip: a Worth a look scorecard, 65 out of 100, with its reason, the five bars with their numbers, a note and what the edit did, then the game it is filed under and the title options, best first" width="880">
+<img src="../assets/screenshots/05-boost.png" alt="Boost on the #2 clip: a Worth a look scorecard, 69 out of 100, with its reason, the five bars with their numbers, a note and what the edit did, then the game it is filed under and the title options, best first" width="880">
 
 Open **Boost** on a clip for the numbers, a grade, a few plain notes (*"A quiet
 beat before the payoff"*, *"Slow first seconds cost it points"*), and a line
