@@ -2488,7 +2488,7 @@ finished slice goes into `<video>.partial.json` beside the cache, so a crash or
 a stop resumes at the next slice. The file is deleted once the `.srt` is
 written, and it is ignored if the slice length, model or duration differ. On
 the CPU with `small`, the process peaks at about **1.0 GB**. The slices were 30
-minutes until December 2026, and peaked at 2.0 GB; under ten minutes nothing more
+minutes until v1.42.0, and peaked at 2.0 GB; under ten minutes nothing more
 is saved, because the model itself is what is left. Shorter sources go through in
 a single pass.
 
