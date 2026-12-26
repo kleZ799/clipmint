@@ -293,7 +293,7 @@ Two more settings in the same box decide how much of the computer a run takes:
   transcribing and rendering, not the app's own window, and it's a target rather
   than a hard stop, so an unusually large video can go past it.
 
-<img src="../assets/screenshots/06-processor.png" alt="The Processor box under the live preview: Automatic selected, video encoding on the NVIDIA GPU (NVENC), transcription on the NVIDIA GPU (CUDA)" width="880">
+<img src="../assets/screenshots/06-processor.png" alt="The Processor box under the live preview: Automatic selected, how much of the computer to use on Balanced, the memory limit on Automatic, video encoding on the NVIDIA GPU (NVENC), transcription on the NVIDIA GPU (CUDA)" width="880">
 
 ## How it picks
 
