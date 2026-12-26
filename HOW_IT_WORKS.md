@@ -1574,6 +1574,24 @@ for someone who has just installed a driver; while a run is paused and the encod
 has never been probed, it reports it as unknown rather than starting a test
 encode that would wait on the pause.
 
+**How much of the computer — `limits.py`.** ffmpeg gives its decoder, its
+filters and x264 a thread per core each, and every thread holds its own frames.
+On a 24-thread laptop, 15 seconds of 1440p through x264 averaged 17.4 cores and
+peaked at 1.3 GB. `POWER` caps that: `balanced` (the default) allows half the
+cores up to 8 for x264 and up to 4 for everything else, `light` a quarter up to
+4 and 2, `full` no cap. The same render on 8 threads took 8.4s instead of 6.2s
+with 0.7 GB; with NVENC, 4 threads took 3.7s instead of 3.5s. `proc.run()` and
+`proc.popen()` pass every ffmpeg command through `limits.cap_ffmpeg()`, so no
+caller has to remember. Unless `full` is chosen, ffmpeg also starts at a lower
+priority, and on Windows `limits.during_run()` lowers the app's own for the run.
+
+`MEMORY_LIMIT` (`auto`, `2`, `4`, `6`) is a plan, not a wall: a hard cap would
+have Whisper or ffmpeg refused memory partway and lose the run. It lowers the
+thread cap, and at 2 GB it also loads Whisper as `int8_float16` on a GPU and
+keeps `large-v3-turbo` out of captions. `auto` plans for 2 GB on a computer with
+under 6, for 4 GB with under 12, and otherwise sets no limit. The web view
+showing the window is not counted.
+
 ### 7.6 Finding faces — `faces.py`
 
 Both renderers find faces through one function, `faces.detect()`, which returns
@@ -2462,16 +2480,17 @@ fallback in [§9](#9-seo-the-packaging-step)), then into the filename on disk.
 into one spectrogram before it decodes a word: 201 complex64 bins every 10 ms,
 about 0.58 GB per hour on top of the samples. A tester's 32-hour stream asked for
 `(1, 11583259, 201)` in a single array, 17.3 GB, and died with
-`ArrayMemoryError` on every retry. Since v1.31.6, a source longer than 45 minutes
-(`SLICE_SECONDS * 1.5`) is cut into 30-minute slices. `_read_slice()` has ffmpeg
+`ArrayMemoryError` on every retry. A source longer than 15 minutes
+(`SLICE_SECONDS * 1.5`) is cut into 10-minute slices. `_read_slice()` has ffmpeg
 seek to each one and pipe it out as 16 kHz mono `s16le`, so Python never holds
 more than one slice. Segment times are shifted by the slice's start. Each
 finished slice goes into `<video>.partial.json` beside the cache, so a crash or
 a stop resumes at the next slice. The file is deleted once the `.srt` is
 written, and it is ignored if the slice length, model or duration differ. On
-that stream, a 30-minute slice from hour 20 peaked at **1.6 GB** for the whole
-process, and the run took 169s on the CPU with `small`. Shorter sources go
-through in a single pass.
+the CPU with `small`, the process peaks at about **1.0 GB**. The slices were 30
+minutes until December 2026, and peaked at 2.0 GB; under ten minutes nothing more
+is saved, because the model itself is what is left. Shorter sources go through in
+a single pass.
 
 **ffmpeg reads the sound, never PyAV.** Given a file name, faster-whisper opens
 it with PyAV, whose wheels carry x264 and x265. Those are GPL and can't go inside

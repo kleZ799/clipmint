@@ -467,6 +467,11 @@ async function loadProcessor(recheck = false) {
     const d = await api(`/api/processor${recheck ? "?recheck=true" : ""}`);
     $("procMode").value = d.mode || "auto";
     $("procMode").disabled = !!d.pinned;
+    const lim = d.limits;
+    $("procPower").value = lim.power;
+    $("procPower").disabled = lim.power_pinned;
+    $("procMemory").value = lim.memory;
+    $("procMemory").disabled = lim.memory_pinned;
     const video = d.video_label
       || (d.checked ? "CPU (x264)" : "checked once the run is resumed");
     const talk = d.transcribe_device === "cuda" ? "NVIDIA GPU (CUDA)" : "CPU";
@@ -481,16 +486,20 @@ async function loadProcessor(recheck = false) {
   }
 }
 
-$("procMode").onchange = async () => {
+async function saveProcessor(change) {
   $("procMsg").innerHTML = "";
   try {
-    await api("/api/processor", json("POST", { mode: $("procMode").value }));
+    await api("/api/processor", json("POST", change));
     await loadProcessor();
     toast("Saved — applies from the next clip.");
   } catch (e) {
     $("procMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
   }
-};
+}
+
+$("procMode").onchange = () => saveProcessor({ mode: $("procMode").value });
+$("procPower").onchange = () => saveProcessor({ power: $("procPower").value });
+$("procMemory").onchange = () => saveProcessor({ memory: $("procMemory").value });
 
 $("procCheck").onclick = async () => {
   $("procCheck").disabled = true;

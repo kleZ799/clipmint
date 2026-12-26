@@ -1077,7 +1077,10 @@ async def set_brand_corner(req: BrandCornerRequest) -> dict:
 
 
 class ProcessorRequest(BaseModel):
-    mode: str = "auto"
+    # Only what is sent is changed.
+    mode: Optional[str] = None
+    power: Optional[str] = None
+    memory: Optional[str] = None
 
 
 @app.get("/api/processor")
@@ -1088,22 +1091,37 @@ async def get_processor(recheck: bool = False) -> dict:
     a thread and remembered; `recheck` forgets the answer and looks again,
     for someone who has just installed a driver.
     """
-    from shorts_generator import accel
+    from shorts_generator import accel, limits
     if recheck:
         await asyncio.to_thread(accel.probe_video, True)
     state = await asyncio.to_thread(accel.status)
     state["pinned"] = bool(os.getenv("PROCESSOR", "").strip())
+    state["limits"] = limits.status()
     return state
 
 
 @app.post("/api/processor")
 async def set_processor(req: ProcessorRequest) -> dict:
-    """Choose auto, gpu or cpu. Applies from the next clip, even mid-run."""
-    from shorts_generator import accel, user_config
-    mode = (req.mode or "").strip().lower()
-    if mode not in accel.MODES:
-        raise HTTPException(400, "Processor must be auto, gpu or cpu.")
-    user_config.save({"PROCESSOR": mode})
+    """What does the work, and how much of the computer it may take.
+
+    Applies from the next clip, even mid-run.
+    """
+    from shorts_generator import accel, limits, user_config
+    changed = {}
+    for key, value, allowed, problem in (
+            ("PROCESSOR", req.mode, accel.MODES, "Processor must be auto, gpu or cpu."),
+            ("POWER", req.power, limits.POWERS, "Power must be light, balanced or full."),
+            ("MEMORY_LIMIT", req.memory, limits.MEMORY_CHOICES,
+             "The memory limit must be auto, 2, 4 or 6.")):
+        if value is None:
+            continue
+        value = value.strip().lower()
+        if value not in allowed:
+            raise HTTPException(400, problem)
+        changed[key] = value
+    if not changed:
+        raise HTTPException(400, "Nothing to change.")
+    user_config.save(changed)
     return await get_processor()
 
 

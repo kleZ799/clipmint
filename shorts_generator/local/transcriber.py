@@ -253,8 +253,12 @@ def _resolve_device() -> str:
 # themselves. A 32-hour stream asked for 17.3 GB in a single array and died
 # with ArrayMemoryError, then again on every retry. So a long source goes
 # through in slices, each read by ffmpeg straight to 16 kHz mono, and memory
-# stays at what half an hour needs however long the video is.
-SLICE_SECONDS = 1800
+# stays at what one slice needs however long the video is.
+#
+# Ten minutes, not the thirty it used to be: measured with the small model,
+# thirty peaked at 2.0 GB and ten at 1.0. Shorter saves nothing more, because
+# by then the model itself is what is left.
+SLICE_SECONDS = 600
 
 
 def whisper_model_class():
@@ -424,7 +428,7 @@ def _load_partial(path: Path, total: float) -> Dict:
 
 def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
                           device: str, compute_type: str) -> Dict:
-    """Transcribe a long source half an hour at a time, saving each slice.
+    """Transcribe a long source ten minutes at a time, saving each slice.
 
     Each finished slice is written beside the transcript cache, so a crash, a
     stop or a closed app hours into a long stream resumes at the next slice
@@ -432,6 +436,7 @@ def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
     the rest when Whisper is sure of it, so one quiet slice of music cannot
     switch a stream's transcript into another language halfway through.
     """
+    from .. import limits
     from ..config import whisper_beam
     WhisperModel = whisper_model_class()
 
@@ -456,7 +461,8 @@ def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
         while True:
             if model is None:
                 model = WhisperModel(LOCAL_WHISPER_MODEL, device=device,
-                                     compute_type=compute_type)
+                                     compute_type=compute_type,
+                                     cpu_threads=limits.whisper_threads())
             try:
                 segments_iter, info = model.transcribe(
                     **dict(kwargs, audio=audio, beam_size=whisper_beam(device),
@@ -528,7 +534,8 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
         ) from e
 
     device = _resolve_device()
-    compute_type = "float16" if device == "cuda" else "int8"
+    from .. import limits
+    compute_type = limits.whisper_compute(device)
     print(f"[transcribe/local] faster-whisper model={LOCAL_WHISPER_MODEL} device={device}", flush=True)
 
     from ..config import LOCAL_WHISPER_VAD_FILTER, LOCAL_WHISPER_VAD_PARAMETERS, whisper_beam
@@ -573,7 +580,8 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
         behind it is not. Only draining the generator proves the device works,
         so the retry has to be able to redo the whole thing.
         """
-        model = WhisperModel(LOCAL_WHISPER_MODEL, device=dev, compute_type=ct)
+        model = WhisperModel(LOCAL_WHISPER_MODEL, device=dev, compute_type=ct,
+                             cpu_threads=limits.whisper_threads())
         segments_iter, info = model.transcribe(**dict(transcribe_kwargs,
                                                       beam_size=whisper_beam(dev)))
         # The longest stage by far, and until now it said nothing at all

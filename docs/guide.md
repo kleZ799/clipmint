@@ -283,6 +283,16 @@ failing, and the panel says in plain words what is being used and why. If a
 graphics driver keeps misbehaving, **CPU only** never touches it. The choice
 applies from the next clip, even on a paused run.
 
+Two more settings in the same box decide how much of the computer a run takes:
+
+- **How much of this computer to use.** **Balanced** is the default: about half
+  the processor, at most, and other programs go first. **Light** uses less
+  again and takes longer. **Full speed** removes the caps.
+- **Memory limit.** **Automatic** goes by how much memory the computer has. **2**,
+  **4** or **6 GB** makes ClipMint pick smaller settings to fit. It covers
+  transcribing and rendering, not the app's own window, and it's a target rather
+  than a hard stop, so an unusually large video can go past it.
+
 <img src="../assets/screenshots/06-processor.png" alt="The Processor box under the live preview: Automatic selected, video encoding on the NVIDIA GPU (NVENC), transcription on the NVIDIA GPU (CUDA)" width="880">
 
 ## How it picks

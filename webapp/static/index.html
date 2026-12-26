@@ -506,6 +506,24 @@ addEventListener("load", function () {
                 <option value="cpu">CPU only</option>
               </select>
             </label>
+            <label class="fld">
+              <span>How much of this computer to use</span>
+              <select id="procPower">
+                <option value="light">Light — slower, keeps the computer free</option>
+                <option value="balanced">Balanced</option>
+                <option value="full">Full speed — everything it has</option>
+              </select>
+            </label>
+            <label class="fld">
+              <span>Memory limit</span>
+              <select id="procMemory">
+                <option value="auto">Automatic</option>
+                <option value="2">2 GB</option>
+                <option value="4">4 GB</option>
+                <option value="6">6 GB</option>
+              </select>
+            </label>
+            <p class="hint">Covers transcribing and rendering, not this window. A lower limit can be slower.</p>
             <div class="kv" id="procInfo"></div>
             <p class="hint" id="procHint"></p>
             <p class="hint">Takes effect from the next clip — even on a paused run. Choose CPU if a graphics driver keeps failing.</p>

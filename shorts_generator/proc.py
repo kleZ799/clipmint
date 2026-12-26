@@ -227,6 +227,28 @@ def raise_if_cancelled() -> None:
 
 # --- running things -------------------------------------------------------
 
+def _is_ffmpeg(cmd) -> bool:
+    return isinstance(cmd, (list, tuple)) and bool(cmd) and cmd[0] == "ffmpeg"
+
+
+def _capped(cmd, kwargs: dict):
+    """Hold an ffmpeg command to the Processor box's limits -- see limits.py."""
+    if not _is_ffmpeg(cmd):
+        return cmd, kwargs
+    from . import limits
+    kwargs = dict(kwargs)
+    flags = kwargs.get("creationflags", 0) | limits.popen_flags()
+    if flags:
+        kwargs["creationflags"] = flags
+    return limits.cap_ffmpeg(cmd), kwargs
+
+
+def _step_back(cmd, child: subprocess.Popen) -> None:
+    if _is_ffmpeg(cmd):
+        from . import limits
+        limits.step_back(child.pid)
+
+
 def run(cmd, *, check: bool = False, capture_output: bool = False,
         text: Optional[bool] = None, timeout: Optional[float] = None,
         **kwargs) -> subprocess.CompletedProcess:
@@ -239,6 +261,7 @@ def run(cmd, *, check: bool = False, capture_output: bool = False,
     wait_if_paused()
     raise_if_cancelled()
 
+    cmd, kwargs = _capped(cmd, kwargs)
     popen_kwargs = _hidden(dict(kwargs))
     if capture_output:
         popen_kwargs.setdefault("stdout", subprocess.PIPE)
@@ -247,6 +270,7 @@ def run(cmd, *, check: bool = False, capture_output: bool = False,
         popen_kwargs["text"] = text
 
     proc = subprocess.Popen(cmd, **popen_kwargs)
+    _step_back(cmd, proc)
     with _lock:
         _children.append(proc)
         # A paused job may have started this one in the gap between the wait
@@ -378,7 +402,9 @@ def popen(cmd, **kwargs) -> subprocess.Popen:
     """
     wait_if_paused()
     raise_if_cancelled()
+    cmd, kwargs = _capped(cmd, kwargs)
     child = subprocess.Popen(cmd, **_hidden(dict(kwargs)))
+    _step_back(cmd, child)
     with _lock:
         _children.append(child)
         if _paused.is_set():

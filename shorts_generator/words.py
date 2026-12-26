@@ -55,7 +55,7 @@ def caption_model(language: Optional[str], device: str) -> str:
     unknown language) uses the same model as the source transcript, as it
     always has, and any other language gets a bigger one.
     """
-    from . import user_config
+    from . import limits, user_config
     from .config import LOCAL_WHISPER_MODEL
 
     chosen = user_config.get("CAPTION_WHISPER_MODEL", "").strip()
@@ -64,7 +64,7 @@ def caption_model(language: Optional[str], device: str) -> str:
     lang = (language or "").strip().lower()
     if not lang or lang == "en":
         return LOCAL_WHISPER_MODEL
-    if device == "cuda":
+    if device == "cuda" and limits.big_caption_model_fits():
         return _NON_ENGLISH_GPU
     return _NON_ENGLISH_CPU if LOCAL_WHISPER_MODEL in _SMALLER_THAN_SMALL else LOCAL_WHISPER_MODEL
 
@@ -81,9 +81,11 @@ def _load(device: str, name: Optional[str] = None):
     _register_cuda_dlls()
     WhisperModel = whisper_model_class()
 
-    compute_type = "float16" if device == "cuda" else "int8"
+    from . import limits
+    how = {"device": device, "compute_type": limits.whisper_compute(device),
+           "cpu_threads": limits.whisper_threads()}
     try:
-        _model = WhisperModel(name, device=device, compute_type=compute_type)
+        _model = WhisperModel(name, **how)
     except Exception as e:
         if name == LOCAL_WHISPER_MODEL:
             raise
@@ -92,7 +94,7 @@ def _load(device: str, name: Optional[str] = None):
         print(f"[words] could not load the {name} model for captions "
               f"({str(e).splitlines()[0][:120]}) - using {LOCAL_WHISPER_MODEL}", flush=True)
         name = LOCAL_WHISPER_MODEL
-        _model = WhisperModel(name, device=device, compute_type=compute_type)
+        _model = WhisperModel(name, **how)
     _model_device, _model_name = device, name
     return _model
 

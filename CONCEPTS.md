@@ -160,9 +160,9 @@ whole file at once. Memory grows **linearly with length**, with no ceiling. For 
 
 The fix is the usual one for a linear-memory pass over a stream: **process it in
 bounded chunks**. Whisper only ever looks at 30-second windows, so nothing needs
-the whole spectrogram at once. Feeding it half an hour at a time keeps peak
-memory constant whatever the length, measured at 1.6 GB. The cost is a cut
-every 30 minutes, which can split a sentence. Saving each finished chunk turns a
+the whole spectrogram at once. Feeding it ten minutes at a time keeps peak
+memory constant whatever the length, measured at about 1.0 GB. The cost is a cut
+every 10 minutes, which can split a sentence. Saving each finished chunk turns a
 long, all-or-nothing job into one that can resume, the same idea as the
 per-chunk checkpoints in the ranking.
 

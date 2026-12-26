@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from shorts_generator import framing, proc, scorecard
+from shorts_generator import framing, limits, proc, scorecard
 from shorts_generator.layout_spec import LayoutSpec
 
 from shorts_generator import user_config
@@ -1070,7 +1070,8 @@ class JobStore:
                 job.started_at = time.time()
                 job.finished_at = None
             try:
-                self._execute(job)
+                with limits.during_run():
+                    self._execute(job)
             except Exception as e:
                 # Whatever it surfaced as -- a stage wraps what it catches --
                 # an error after Stop was pressed is the stop, not a failure.
