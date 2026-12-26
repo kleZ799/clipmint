@@ -566,7 +566,7 @@ settings folder.
 
 ## Pause, stop, resume
 
-Rendering takes every core it can get. If that makes the PC unusable, **Pause**
+Rendering is heavy work, even on Balanced. If you need the PC back, **Pause**
 suspends the work where it stands — ffmpeg is stopped, not asked politely to
 finish the current clip — and the CPU comes back immediately. Resume picks up
 where it left off; nothing is lost and nothing is re-done. It holds

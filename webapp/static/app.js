@@ -2591,7 +2591,7 @@ welcomeOnLaunch();
 
 // ---------------------------------------------------------------- pause
 //
-// Rendering pins every core it can, and a machine that has gone unusable is
+// Rendering is heavy, and a machine that has gone unusable is
 // the most common reason someone kills a run half way. Pausing suspends the
 // ffmpeg processes rather than waiting for the current clip to finish, so the
 // CPU comes back immediately.
@@ -2601,12 +2601,12 @@ let paused = false;
 function renderPauseState(on) {
   paused = !!on;
   body.classList.toggle("job-paused", paused);
-  $("pauseLabel").textContent = paused ? "Resume" : "Pause";
+  $("pauseLabel").textContent = I18N.t(paused ? "Resume" : "Pause");
   $("pauseBtn").querySelector("use")
     .setAttribute("href", paused ? "#i-play" : "#i-pause");
-  $("pauseHint").textContent = paused
+  $("pauseHint").textContent = I18N.t(paused
     ? "Stopped. Your CPU is free — nothing is lost, the run picks up where it left off."
-    : "Rendering uses every core it can. Pause if you need the machine.";
+    : "Pause frees the computer right away. To use less of it on every run, choose Light under Processor.");
 }
 
 $("pauseBtn").onclick = async () => {
