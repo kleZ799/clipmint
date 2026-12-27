@@ -676,6 +676,17 @@ def _why_browsers_refuse() -> str:
     return "usually because no browser here is signed in to YouTube."
 
 
+def _where_to_save() -> str:
+    """The folder a cookies.txt goes in, as the end of "export a cookies.txt".
+
+    Naming it matters. "Export a cookies.txt" is the advice yt-dlp already gave
+    in the message that got them here, and it is not the part they are stuck on:
+    where to put it is.
+    """
+    where = (cookie_file_places() or [""])[0]
+    return f" and save it into\n{where}" if where else ""
+
+
 def explain(err: Optional[BaseException], what: str = "this video") -> str:
     """The message the user actually reads when every rung failed.
 
@@ -690,8 +701,24 @@ def explain(err: Optional[BaseException], what: str = "this video") -> str:
         head = (f"YouTube will only serve {what} to a signed-in account that is "
                 f"allowed to watch it — it's age-restricted, members-only, or "
                 f"private.")
-        fix = ("Sign a browser in to an account that can watch it, then pick that "
-               "browser under Settings, under YouTube sign-in.")
+        if cfg["mode"] == "off":
+            fix = ("YouTube sign-in is switched off in Settings. Turn it back on, "
+                   "then sign in to YouTube in Firefox with an account that can "
+                   "watch it.")
+        elif used_cookies:
+            fix = ("Cookies from this PC were tried, and YouTube still said no. "
+                   "Check that the account they came from can watch this video in "
+                   "the browser: old enough, and a member if it's members-only. "
+                   "Then sign in again and retry.")
+        else:
+            # "Sign a browser in" sent people to Chrome and Edge, which on
+            # Windows can never hand their cookies over.
+            fix = ("No browser on this computer could hand over YouTube "
+                   "cookies — " + _why_browsers_refuse() + " Two ways round "
+                   "it, both with an account that can watch the video: sign in "
+                   "to YouTube in Firefox, or export a cookies.txt from any "
+                   "browser" + _where_to_save() + ". Either one is picked up on "
+                   "its own.")
     else:
         head = (f"YouTube asked this download to prove it isn't a bot, and kept "
                 f"asking however the app introduced itself.")
@@ -706,15 +733,10 @@ def explain(err: Optional[BaseException], what: str = "this video") -> str:
                    "network, since this often follows one IP rather than one "
                    "account.")
         else:
-            # Naming the folder matters here. "Export a cookies.txt" is the
-            # advice yt-dlp already gave them in the message that got them here,
-            # and it is not the part they are stuck on -- where to put it is.
-            where = (cookie_file_places() or [""])[0]
             fix = ("No browser on this computer could hand over YouTube "
                    "cookies — " + _why_browsers_refuse() + " Two ways round "
                    "it: sign in to YouTube in Firefox, or export a cookies.txt "
-                   "from any browser"
-                   + (f" and save it into\n{where}" if where else "")
+                   "from any browser" + _where_to_save()
                    + ". Either one is picked up on its own.")
 
     detail = str(err).strip() if err is not None else ""
