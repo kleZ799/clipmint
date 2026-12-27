@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from shorts_generator import framing, limits, proc, scorecard
+from shorts_generator.config import hide_keys
 from shorts_generator.layout_spec import LayoutSpec
 
 from shorts_generator import user_config
@@ -988,7 +989,7 @@ class JobStore:
             self._persist(job)
 
     def _log(self, job: Job, line: str) -> None:
-        line = line.rstrip()
+        line = hide_keys(line.rstrip())     # the log is pasted into bug reports
         if not line:
             return
         with self._lock:
@@ -1085,9 +1086,10 @@ class JobStore:
                 else:
                     with self._lock:
                         job.status = "error"
-                        job.error = str(e)
-                        job.message = f"Failed: {e}"
-                        job.log.append(traceback.format_exc())
+                        # The page offers this text for the feedback form.
+                        job.error = hide_keys(str(e))
+                        job.message = f"Failed: {job.error}"
+                        job.log.append(hide_keys(traceback.format_exc()))
                         job._version += 1
             finally:
                 with self._lock:

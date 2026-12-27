@@ -2135,7 +2135,7 @@ async function openFeedbackForm(rating, kind, text) {
     feedbackGiven();
     // A browser address only holds so much. Nothing they typed is dropped
     // without saying so.
-    if (d.shortened) copy(text, "Too long to fill in whole. All of it is copied, so you can paste it in.");
+    if (d.shortened) copy(d.text, "Too long to fill in whole. All of it is copied, so you can paste it in.");
   } catch (e) {
     toast(e.message, true);
   }

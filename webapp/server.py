@@ -1629,6 +1629,7 @@ def feedback_url(rating: int = 0, kind: str = "", text: str = "") -> str:
     import sys
     from urllib.parse import urlencode
 
+    from shorts_generator.config import hide_keys
     from shorts_generator.version import APP_VERSION
 
     params = {"usp": "pp_url"}
@@ -1637,7 +1638,8 @@ def feedback_url(rating: int = 0, kind: str = "", text: str = "") -> str:
     params[FEEDBACK_OS_FIELD] = {"win32": "Windows", "darwin": "Mac"}.get(sys.platform, "Linux")
     base = EXTERNAL_LINKS["feedback-form"] + "?"
     field = FEEDBACK_TEXT_FIELDS.get(kind)
-    text = text.strip()
+    # The last stop before the text leaves the app: a key never goes with it.
+    text = hide_keys(text.strip())
     if not field or not text:
         return base + urlencode(params)
 
@@ -1679,12 +1681,16 @@ async def open_feedback(note: FeedbackNote, rating: int = 0) -> dict:
 
     from urllib.parse import parse_qs, urlsplit
 
-    url = feedback_url(rating, note.kind, note.text)
+    from shorts_generator.config import hide_keys
+
+    text = hide_keys(note.text.strip())
+    url = feedback_url(rating, note.kind, text)
     ok = await asyncio.to_thread(opener.open_url, url)
     field = FEEDBACK_TEXT_FIELDS.get(note.kind)
     filled = parse_qs(urlsplit(url).query).get(field, [""])[0] if field else ""
-    return {"opened": ok, "url": url,
-            "shortened": bool(field) and note.text.strip() not in filled}
+    # `text` is what the page copies when it did not all fit, keys hidden.
+    return {"opened": ok, "url": url, "text": text,
+            "shortened": bool(field) and text not in filled}
 
 
 # --- uploading to YouTube -------------------------------------------------
@@ -2120,6 +2126,15 @@ async def layout_preview(req: LayoutPreviewRequest) -> dict:
             "reply": spec.reply, "reading": reading}
 
 
+def _refuse_a_key(source: str) -> None:
+    """An API key in the video box is a mix-up, and a run would only quote it."""
+    from shorts_generator.config import is_a_key
+
+    if is_a_key(source):
+        raise HTTPException(400, "That's an API key, not a video link. Add it in "
+                                 "Settings, under Model, and paste a video link here.")
+
+
 @app.post("/api/resolve")
 async def resolve(req: ResolveRequest) -> dict:
     """Classify a pasted link: single video, or a channel to pick from."""
@@ -2128,6 +2143,7 @@ async def resolve(req: ResolveRequest) -> dict:
     url = req.url.strip()
     if not url:
         raise HTTPException(400, "No URL given")
+    _refuse_a_key(url)
 
     if not is_channel_or_playlist(url):
         return {"type": "video", "source": url}
@@ -2224,6 +2240,7 @@ async def create_job(req: JobRequest) -> dict:
     source = req.source.strip()
     if not source:
         raise HTTPException(400, "No source given")
+    _refuse_a_key(source)
     _require_llm_key()
 
     spec, _ = await _read_prompt(req.prompt, req.use_llm, JOB_READ_SECONDS)

@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -375,6 +376,29 @@ def key_owner(key: str):
         if k.startswith(prefixes):
             return name
     return None
+
+
+# A key as it turns up inside other text, and what is left of it once hidden.
+# The lookbehind keeps ordinary words out: "risk-..." is not an OpenAI key.
+_KEY_IN_TEXT = re.compile(
+    r"(?<![A-Za-z0-9])"
+    r"(sk-(?:or-|ant-|proj-|svcacct-|admin-)?|gsk_|AIza|AQ\.)"
+    r"(?=[\w.-]*\d)[\w.-]{16,}")
+
+
+def hide_keys(text: str) -> str:
+    """`text` with every API key in it cut down to how it starts.
+
+    Error messages quote what they were given. Somebody pasted a Groq key into
+    the video link box, and the "not a valid URL" error carried the whole key
+    into the feedback form.
+    """
+    return _KEY_IN_TEXT.sub(r"\1…", str(text or ""))
+
+
+def is_a_key(text: str) -> bool:
+    """Is this nothing but an API key? For boxes that expect something else."""
+    return bool(_KEY_IN_TEXT.fullmatch((text or "").strip()))
 
 
 def misplaced_key(provider: str, key: str):
