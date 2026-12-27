@@ -1588,7 +1588,7 @@ priority, and on Windows `limits.during_run()` lowers the app's own for the run.
 `MEMORY_LIMIT` (`auto`, `2`, `4`, `6`) is a plan, not a wall: a hard cap would
 have Whisper or ffmpeg refused memory partway and lose the run. It lowers the
 thread cap, and at 2 GB it also loads Whisper as `int8_float16` on a GPU and
-keeps `large-v3-turbo` out of captions. `auto` plans for 2 GB on a computer with
+keeps `large-v3-turbo` and the Hinglish model out of captions. `auto` plans for 2 GB on a computer with
 under 6, for 4 GB with under 12, and otherwise sets no limit. The web view
 showing the window is not counted.
 
@@ -1719,7 +1719,19 @@ takes the placement: *top* at 27% (just under the hook line), *middle* at 50%,
 before. A height set by hand in the Frame panel still wins for that clip. Runs
 saved before v1.25.0 have none of these fields and render exactly as they did.
 
-**Hindi in Hinglish** (`hinglish.py`). Whisper writes Hindi in Devanagari, and
+**Hindi in Hinglish** (`words.py`, `hinglish.py`). A clip in Hindi is heard by
+`words.HINGLISH_MODEL`, a CTranslate2 conversion of Oriserve's
+Hindi2Hinglish-Apex (large-v3-turbo fine-tuned, Apache 2.0, 0.8 GB, pinned to
+one revision), which writes Roman script directly and English words in English.
+It was trained under Whisper's `en` tag, so that is what it is given; any other
+Whisper given `en` would translate the Hindi, so the tag follows the model that
+actually loaded. `casual()` then settles its spelling (*svaad* to *swaad*,
+*kahaani* to *kahani*) and drops "nan", which it writes over silence. On 55
+seconds of Hindi samples it took 1.5s on an RTX 5060 and 26s on the CPU, where
+`small` took 50s and got far more wrong.
+
+When that model can't load, or `limits.py` keeps it out, an ordinary Whisper
+does the hearing and the words are respelled. Whisper writes Hindi in Devanagari, and
 it writes the English inside a Hinglish sentence that way too ("वीडियो",
 "गेम"). Hindi Shorts are read in Roman script, so `analyse()` passes every
 word list through `words_to_hinglish()` before anything is planned from it:
@@ -2453,7 +2465,8 @@ it as `heard_language`. Each clip's caption pass (`words.py`) then listens in
 that language rather than guessing again from a few seconds of shouting, which
 is how a Spanish stream got Portuguese captions. `words.caption_model()` also
 picks a bigger model for non-English captions, `large-v3-turbo` on CUDA and
-`small` on a CPU, since `base` is weakest outside English;
+`small` on a CPU, since `base` is weakest outside English, and a Hinglish model
+for Hindi (see `hinglish.py`);
 `CAPTION_WHISPER_MODEL` overrides it, and a model that fails to load falls
 back to the run's own.
 

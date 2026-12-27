@@ -1089,7 +1089,10 @@ own, working right to left so that deleting one schwa protects its
 neighbour (समझना is *samajhna*, not *samjhna*). It is a heuristic with known
 exceptions, which is why the rules are the fallback.
 
-The primary path is an LLM, because the hard case is not phonetics but
+Best is never to need it: Hindi clips are heard by a Whisper fine-tuned to
+write Hinglish itself, which hears "unlock" as a word instead of spelling out
+its sound. Transliteration is what happens when that model is not available,
+and there the LLM comes first, because the hard case is not phonetics but
 **code-switching**. A Hinglish speaker drops English words into Hindi
 sentences, and the recogniser spells them phonetically in Devanagari: गेम.
 Rules turn that into *gem*. Knowing it is the English word *game* needs a

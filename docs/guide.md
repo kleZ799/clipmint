@@ -149,14 +149,15 @@ and changeable per run. Those are two different settings on purpose: you might
 run an English interface over a Hindi stream.
 
 Hindi speech is captioned in Hinglish (*"bhai ye game kya hai"*), the Roman
-script Hindi Shorts are actually read in, not the Devanagari the speech
-recogniser writes.
+script Hindi Shorts are actually read in. Pick **Hindi or Hinglish** as the
+spoken language and the clips are heard by a speech model made for it, so
+English words said in Hindi stay in English (0.8 GB, downloaded the first time).
 
 Captions are written in the language the **whole video** was heard in, not
 re-guessed from each clip's few seconds, so a Spanish stream is not captioned
 in Portuguese because one clip was mostly shouting. Non-English captions also
-get a bigger speech model (large-v3-turbo on an NVIDIA GPU, small on a CPU),
-since the small ones are weakest outside English.
+get a bigger speech model (Hindi has its own, the rest get large-v3-turbo on an
+NVIDIA GPU or small on a CPU), since the small ones are weakest outside English.
 
 ## Which AI does the ranking
 

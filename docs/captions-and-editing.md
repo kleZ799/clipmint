@@ -70,7 +70,8 @@ time, the pop, the box.
 Captions are written in the language the whole video was heard in, which the
 first transcription records, rather than guessed again from each clip's few
 seconds of audio. Non-English captions get a bigger speech model
-(large-v3-turbo on an NVIDIA GPU, small on a CPU).
+(large-v3-turbo on an NVIDIA GPU, small on a CPU), and Hindi gets one of its
+own, below.
 
 All of it is remembered on this PC, like the style. Clips you already made
 keep their look until you change them.
@@ -98,14 +99,16 @@ Lines break where you pause or finish a clause, not only at the word limit.
 Japanese, Chinese and Thai are joined without spaces. The fonts ship with the
 app, so captions look the same on every PC.
 
-**Hindi is captioned in Hinglish.** The speech recogniser writes Hindi in
-Devanagari, and that includes every English word said in a Hindi sentence.
-Shorts in Hindi are read in Roman script, the way people type in chats, so
-the captions come out as *"bhai ye game kya hai yaar"* rather than
-*"भाई ये गेम क्या है यार"*. Your AI provider does the spelling when one is set
-up, which is what turns गेम into *game* rather than *gem*. Without one, ClipMint
-spells it by rule, which gets common words right and English loanwords only
-roughly. Each word keeps its timing, and a word it got wrong can be fixed like
+**Hindi is captioned in Hinglish.** Shorts in Hindi are read in Roman script,
+the way people type in chats, so the captions come out as *"bhai ye game kya
+hai yaar"* rather than *"भाई ये गेम क्या है यार"*. Pick **Hindi or Hinglish**
+as the spoken language, and the clips are heard by a speech model trained on
+Hinglish, which keeps the English words in a Hindi sentence in English:
+*unlock* stays *unlock*. It is a 0.8 GB download the first time, and works on a
+GPU or a CPU. If it can't be downloaded, or ClipMint is set to use 2 GB of
+memory or a light share of the computer, an ordinary model writes the clip in
+Devanagari and your AI provider respells it, or fixed rules do when there is no
+provider; those get English words only roughly. Each word keeps its timing, and a word it got wrong can be fixed like
 any misheard one ([§7](#7-fixing-a-misheard-word-the-title-or-the-webcam)). A clip made before v1.24.1
 switches over the next time it renders again: a trim, a reframe or a caption
 fix.
