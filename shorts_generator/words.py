@@ -23,6 +23,7 @@ import threading
 from typing import Dict, List, Optional
 
 from . import proc
+from .hinglish import casual
 
 _lock = threading.Lock()
 _model = None
@@ -47,20 +48,40 @@ _NON_ENGLISH_GPU = "large-v3-turbo"
 _NON_ENGLISH_CPU = "small"
 _SMALLER_THAN_SMALL = ("tiny", "tiny.en", "base", "base.en")
 
+# Hindi has a model of its own. Whisper writes the English in a Hindi sentence
+# in Devanagari, as it sounded, and nothing downstream can always get the word
+# back: "unlock" was captioned "an jaan lok". Oriserve's Hindi2Hinglish-Apex is
+# large-v3-turbo trained to write Hinglish directly, English words in English.
+# This is its CTranslate2 conversion, half the size of large-v3-turbo and, on a
+# CPU, quicker than `small` on the same Hindi. Apache 2.0. The revision is
+# pinned so the file every copy of the app downloads is the one that was tested.
+HINGLISH_MODEL = "abhayhadez/anchor-hinglish-apex-ct2"
+_REVISIONS = {HINGLISH_MODEL: "e41e8d4018b2db4455e5945ea2384913c6c82029"}
+
 
 def caption_model(language: Optional[str], device: str) -> str:
     """Which Whisper model hears a clip's words for its captions.
 
     CAPTION_WHISPER_MODEL, when set, always wins. Otherwise English (and an
     unknown language) uses the same model as the source transcript, as it
-    always has, and any other language gets a bigger one.
+    always has, Hindi gets the Hinglish model, and any other language gets a
+    bigger one.
     """
     from . import limits, user_config
-    from .config import LOCAL_WHISPER_MODEL
 
     chosen = user_config.get("CAPTION_WHISPER_MODEL", "").strip()
     if chosen:
         return chosen
+    if (language or "").strip().lower() == "hi" and limits.big_caption_model_fits():
+        return HINGLISH_MODEL
+    return _general_model(language, device)
+
+
+def _general_model(language: Optional[str], device: str) -> str:
+    """The model for a language that has none of its own, or whose own won't load."""
+    from . import limits
+    from .config import LOCAL_WHISPER_MODEL
+
     lang = (language or "").strip().lower()
     if not lang or lang == "en":
         return LOCAL_WHISPER_MODEL
@@ -84,17 +105,23 @@ def _load(device: str, name: Optional[str] = None):
     from . import limits
     how = {"device": device, "compute_type": limits.whisper_compute(device),
            "cpu_threads": limits.whisper_threads()}
-    try:
-        _model = WhisperModel(name, **how)
-    except Exception as e:
-        if name == LOCAL_WHISPER_MODEL:
-            raise
-        # A bigger model is downloaded the first time it is used. Offline, or
-        # out of disk, the captions are still worth having from the small one.
-        print(f"[words] could not load the {name} model for captions "
-              f"({str(e).splitlines()[0][:120]}) - using {LOCAL_WHISPER_MODEL}", flush=True)
-        name = LOCAL_WHISPER_MODEL
-        _model = WhisperModel(name, **how)
+    # A bigger model is downloaded the first time it is used. Offline, or out
+    # of disk, the captions are still worth having from a lesser one.
+    tries = [name]
+    if name == HINGLISH_MODEL:
+        tries.append(_general_model("hi", device))
+    tries.append(LOCAL_WHISPER_MODEL)
+    tries = list(dict.fromkeys(tries))
+    for i, name in enumerate(tries):
+        try:
+            _model = WhisperModel(name, revision=_REVISIONS.get(name), **how)
+            break
+        except Exception as e:
+            if i == len(tries) - 1:
+                raise
+            print(f"[words] could not load the {name} model for captions "
+                  f"({(str(e).splitlines() or [''])[0][:120]}) - using {tries[i + 1]}",
+                  flush=True)
     _model_device, _model_name = device, name
     return _model
 
@@ -177,12 +204,18 @@ def _listen(audio, language: Optional[str], device: str) -> List[Dict]:
     if (name, language) not in _announced:
         _announced.add((name, language))
         print(f"[words] captions heard by the {name} model"
-              + (f", in {language}" if language else ""), flush=True)
+              + (f", in {language}" if language else "")
+              + (" (0.8 GB, downloaded the first time)" if name == HINGLISH_MODEL else ""),
+              flush=True)
     from .config import whisper_beam
     model = _load(device, name)
+    # Asked of the model that loaded, not the one wanted: the Hinglish model
+    # was trained under the English tag, and any other Whisper given that tag
+    # translates Hindi instead of writing it down.
+    hinglish = _model_name == HINGLISH_MODEL
     segments, _info = model.transcribe(
         audio,
-        language=language,
+        language="en" if hinglish else language,
         beam_size=whisper_beam(device),
         word_timestamps=True,
         condition_on_previous_text=False,
@@ -198,6 +231,8 @@ def _listen(audio, language: Optional[str], device: str) -> List[Dict]:
             continue
         for w in getattr(seg, "words", None) or []:
             text = str(getattr(w, "word", "") or "").strip()
+            if hinglish:
+                text = casual(text, words[-1]["word"] if words else "")
             if not text:
                 continue
             start, end = float(w.start), float(w.end)

@@ -75,10 +75,11 @@ class MemoryTests(unittest.TestCase):
 
     def test_a_small_limit_keeps_the_large_caption_model_out(self):
         with having(memory="2"):
-            self.assertNotEqual(words.caption_model("hi", "cuda"), "large-v3-turbo")
+            self.assertNotEqual(words.caption_model("es", "cuda"), "large-v3-turbo")
+            self.assertNotEqual(words.caption_model("hi", "cuda"), words.HINGLISH_MODEL)
             self.assertEqual(limits.whisper_compute("cuda"), "int8_float16")
         with having():
-            self.assertEqual(words.caption_model("hi", "cuda"), "large-v3-turbo")
+            self.assertEqual(words.caption_model("es", "cuda"), "large-v3-turbo")
             self.assertEqual(limits.whisper_compute("cuda"), "float16")
 
 

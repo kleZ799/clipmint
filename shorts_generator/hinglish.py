@@ -21,6 +21,10 @@ There are two ways to do it, and the better one is not always there:
   "karna", not "karana") and a list of the words that come up constantly,
   English loanwords from streams included. It never fails, so it is what any
   word the LLM got wrong, or every word when there is no LLM, falls back to.
+
+Both are for words that arrive in Devanagari. Usually none do any more: Hindi
+clips are heard by a model that writes Hinglish itself (words.HINGLISH_MODEL),
+and casual() only brings its spelling in line with the rest.
 """
 from __future__ import annotations
 
@@ -208,6 +212,47 @@ def romanize(word: str) -> str:
         if u.get("visarga"):
             out.append("h")
     return lead + "".join(out) + trail
+
+
+# How the Hinglish model spells the commonest words, and how people type them.
+_CASUAL = {
+    "nahin": "nahi", "naheen": "nahi", "svaad": "swaad", "vah": "woh",
+    "vo": "wo", "vahi": "wahi", "vahin": "wahin", "vaala": "wala", "vaali": "wali", "vaale": "wale",
+    "vaisa": "waisa", "vaise": "waise", "vahaan": "wahan", "yahaan": "yahan",
+    "kahaan": "kahan", "kyon": "kyun", "kyonki": "kyunki", "thik": "theek",
+    "chaahie": "chahiye", "chahie": "chahiye", "bahot": "bahut",
+}
+# "lie" is "liye" after one of these ("aapke lie"), and English anywhere else.
+_BEFORE_LIYE = re.compile(r"(?i)^\W*(\w*[kr]e|is|us|kis|jis)$")
+
+
+def casual(word: str, before: str = "") -> str:
+    """One word from the Hinglish model, spelled the way the rules spell it.
+
+    `before` is the word said just before it, which settles the ones that are
+    also English.
+
+    "" for "nan", which is not a word: it is what the model writes over
+    silence, an empty cell in the data it was trained on. Bread is "naan".
+    """
+    m = re.match(r"^(\W*)(.*?)(\W*)$", word, re.S)
+    lead, core, trail = m.groups()
+    low = core.lower()
+    if low == "nan":
+        return ""
+    if low == "lie" and _BEFORE_LIYE.match(before):
+        return lead + "liye" + trail
+    said = _CASUAL.get(low)
+    if said is None:
+        said = core.replace("chchh", "cch")
+        # A doubled "aa" only in a word of one syllable, as in _vowel():
+        # "yaar" and "baat", but "kahani" and "dikhana". One that opens the
+        # word stays: "aapko".
+        if len(re.findall(r"[aeiouy]+", said.lower())) > 1:
+            said = re.sub(r"(?i)(?<=\w)(a)a", r"\1", said)
+    elif core[:1].isupper():
+        said = said.capitalize()
+    return lead + said + trail
 
 
 def _ask(words: List[str], llm_fn: Callable[[str], str]) -> Optional[List[str]]:
