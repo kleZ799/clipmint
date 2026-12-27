@@ -4234,6 +4234,7 @@ function clipCard(c) {
   return `
     <div class="clip${rank === 1 ? " first" : ""}" data-i="${i}" style="animation-delay:${Math.min(i, 12) * 45}ms">
       <div class="thumb">
+        <input type="checkbox" class="pick" data-pick="${i}" aria-label="${esc(title)}">
         <video src="${esc(c.url)}#t=0.5" preload="metadata" muted playsinline data-i="${i}"></video>
         <div class="veil"><span class="pbtn"><svg><use href="#i-play"/></svg></span></div>
         <span class="rank">${rank ? `#${esc(rank)}` : ""}${
@@ -4281,7 +4282,7 @@ function renderClips() {
     // every clip in the run, so it must not promise less than it does.
     const missing = r.clips.filter((c) => !c.seo).length;
     return `
-      <section class="run">
+      <section class="run" data-run="${esc(r.id)}">
         <div class="run-head">
           <div class="run-id">
             <h3>${esc(r.source_title || "Clips from an earlier run")}</h3>
@@ -4301,9 +4302,19 @@ function renderClips() {
               title="${esc(r.shorts_dir || "")}">
               <svg><use href="#i-folder"/></svg>Folder</button>
             ${["running", "queued"].includes(r.status) ? "" : `
+            <button class="btn ghost sm" data-pickrun="${esc(r.id)}"
+              title="${esc(I18N.t("Pick several clips to delete at once"))}">
+              <svg><use href="#i-check"/></svg>${esc(I18N.t("Select"))}</button>
             <button class="btn ghost sm" data-delrun="${esc(r.id)}"
               title="Delete this run: its clips, its folder and the video it downloaded">
               <svg><use href="#i-trash"/></svg>Delete</button>`}
+          </div>
+          <div class="pick-bar">
+            <span class="pick-n" role="status"></span>
+            <button class="btn ghost sm" data-pickall>${esc(I18N.t("Select all"))}</button>
+            <button class="btn danger sm" data-pickdel>
+              <svg><use href="#i-trash"/></svg>${esc(I18N.t("Delete selected"))}</button>
+            <button class="btn ghost sm" data-pickoff>${esc(I18N.t("Cancel"))}</button>
           </div>
         </div>
         <div class="clips">${cards}</div>
@@ -4317,8 +4328,27 @@ function renderClips() {
   $("libQClear").classList.toggle("hidden", !libQ);
 
   $("clips").querySelectorAll(".clip").forEach((el) => {
-    el.onclick = () => openPlayer(+el.dataset.i);
+    el.onclick = () => {
+      if (el.closest(".run").dataset.run === pickRun) togglePick(clips[+el.dataset.i]);
+      else openPlayer(+el.dataset.i);
+    };
   });
+  $("clips").querySelectorAll("[data-pick]").forEach((b) => {
+    b.onclick = (e) => { e.stopPropagation(); togglePick(clips[+b.dataset.pick]); };
+  });
+  $("clips").querySelectorAll("[data-pickrun]").forEach((b) => {
+    b.onclick = () => { pickRun = b.dataset.pickrun; picked.clear(); drawPicks(); };
+  });
+  $("clips").querySelectorAll("[data-pickall]").forEach((b) => { b.onclick = pickAll; });
+  $("clips").querySelectorAll("[data-pickdel]").forEach((b) => { b.onclick = deletePicked; });
+  $("clips").querySelectorAll("[data-pickoff]").forEach((b) => { b.onclick = pickOff; });
+  // Only what is on screen stays picked, so a search can never leave a clip
+  // out of sight and about to be deleted.
+  const visible = new Set(shown.map((i) => clips[i]).filter((c) => jobOf(c) === pickRun)
+    .map((c) => c.file));
+  [...picked].forEach((f) => { if (!visible.has(f)) picked.delete(f); });
+  if (!visible.size) pickRun = null;
+  drawPicks();
   // Clips restored from an older folder have no recorded length; the file
   // itself knows, so fill it in as soon as the browser reads the header.
   $("clips").querySelectorAll(".thumb video").forEach((v) => {
@@ -4364,6 +4394,89 @@ function renderClips() {
       }
     };
   });
+}
+
+// Picking several clips of one run to delete together. A long stream leaves
+// dozens, and one at a time through the player was the only way to thin them.
+// Kept by file name: a clip's position shifts whenever another one goes.
+let pickRun = null;
+const picked = new Set();
+
+function pickRunClips() {
+  return shown.map((i) => clips[i]).filter((c) => c && jobOf(c) === pickRun);
+}
+function togglePick(c) {
+  if (!c) return;
+  if (!picked.delete(c.file)) picked.add(c.file);
+  drawPicks();
+}
+function pickAll() {
+  const all = pickRunClips();
+  const every = all.every((c) => picked.has(c.file));
+  picked.clear();
+  if (!every) all.forEach((c) => picked.add(c.file));
+  drawPicks();
+}
+function pickOff() {
+  pickRun = null;
+  picked.clear();
+  drawPicks();
+}
+// Classes only, never a redraw: that would load every thumbnail again on
+// every tick of a box.
+function drawPicks() {
+  $("clips").querySelectorAll(".run").forEach((run) => {
+    const on = pickRun !== null && run.dataset.run === pickRun;
+    run.classList.toggle("picking", on);
+    run.querySelectorAll(".clip").forEach((el) => {
+      const c = clips[+el.dataset.i];
+      const sel = on && !!c && picked.has(c.file);
+      el.classList.toggle("picked", sel);
+      el.querySelector(".pick").checked = sel;
+    });
+    if (!on) return;
+    run.querySelector(".pick-n").textContent = `${I18N.t("Selected:")} ${picked.size}`;
+    run.querySelector("[data-pickdel]").disabled = !picked.size;
+  });
+}
+
+// Windows will not delete a video the page still has open.
+function letGoOf(c) {
+  // A thumbnail adds "#t=", a clip cut again "?v=".
+  const mine = (v) => {
+    const src = v.getAttribute("src") || "";
+    return src === c.url || src.startsWith(`${c.url}#t=`) || src.startsWith(`${c.url}?v=`);
+  };
+  if (mine(mvid)) closeMini();
+  [vid, ...document.querySelectorAll("#clips .thumb video")].filter(mine).forEach((v) => {
+    v.pause();
+    v.removeAttribute("src");
+    v.load();
+  });
+}
+async function deleteClipFile(c) {
+  letGoOf(c);
+  await api(`/api/jobs/${encodeURIComponent(jobOf(c))}/clips/${encodeURIComponent(c.file)}`,
+            { method: "DELETE" });
+}
+
+function deletePicked() {
+  const going = pickRunClips().filter((c) => picked.has(c.file));
+  if (!going.length) return;
+  ask(I18N.t("Delete the selected clips?"),
+    `${I18N.t("Selected:")} ${going.length}. ${
+      I18N.t("Their files are removed from your PC. This cannot be undone.")}`,
+    async () => {
+      let gone = 0, why = "";
+      for (const c of going) {
+        try { await deleteClipFile(c); gone++; } catch (e) { why = e.message; }
+      }
+      pickOff();
+      await loadLibrary();
+      const left = going.length - gone;
+      if (left) toast(`${I18N.t("Clips deleted:")} ${gone}. ${I18N.t("Not deleted:")} ${left}. ${why}`, true);
+      else toast(`${I18N.t("Clips deleted:")} ${gone}`);
+    });
 }
 
 // Open the file manager with the clip's own file selected, so "where is this
@@ -4576,6 +4689,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (!body.classList.contains("player-on")) {
     if (e.key === "Escape" && body.classList.contains("drawer-on")) body.classList.remove("drawer-on");
+    else if (e.key === "Escape" && pickRun !== null) pickOff();
     return;
   }
   const k = e.key.toLowerCase();
@@ -6262,13 +6376,14 @@ $("pDelete").onclick = () => {
   ask("Delete this clip?", `"${c.title || "Untitled"}" is removed from your PC. This cannot be undone.`,
     async () => {
       try {
-        await api(`/api/jobs/${encodeURIComponent(jobOf(c))}/clips/${encodeURIComponent(c.file)}`,
-                  { method: "DELETE" });
+        await deleteClipFile(c);
         dropClip(cur);
         toast("Clip deleted.");
         if (!clips.length) { closePlayer(); closeMini(); return; }
         openPlayer(Math.min(cur, clips.length - 1));
       } catch (e) {
+        renderClips();            // its picture was let go of to delete it
+        openPlayer(cur);
         toast(e.message, true);
       }
     });

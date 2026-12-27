@@ -2820,6 +2820,16 @@ no other run was made from it. A video picked from the user's disk is never the
 app's to delete. A clip open in the player is locked on Windows; then the
 delete says so instead of reporting success over a half-deleted folder.
 
+**Deleting several clips** was asked for by someone whose long stream left
+dozens. **Select** on a run's heading puts a box on each of its clips; the
+heading then carries the count, **Select all** and **Delete selected**, and
+follows the scroll. Only clips on screen can be picked, so a search never
+leaves one hidden and about to go. The page lets go of each video first, then
+sends the same `DELETE` as the player's button. That call waits up to a second
+and a half for Windows to release the file, and answers 409 with the clip still
+listed if something else has it open. It used to drop the clip from the list
+and leave its file behind.
+
 ### 11.10 Shutting down when the clips are done
 
 Asked for by someone who starts a long video at night. A box under the
@@ -5006,7 +5016,7 @@ rather than guessing from what the button last did.
 | `GET …/clips/{file}/still?t=` | One source frame from inside the clip's span, as JPEG, ≤960px wide |
 | `PUT …/clips/{file}/frame` | Place the window (`x`, `y` as 0-1 of its travel) and the captions (`caption_y`), or `auto` / `caption_auto` to hand them back; or mark the webcam (`cam`, fractions of the source; `cam_all` for the whole run, `cam_auto` to search again). Re-renders from source, the rest of the run in the background |
 | `POST …/clips/{file}/save` | Copy out of the working folder into the save location |
-| `DELETE …/clips/{file}` | Delete the clip and its file |
+| `DELETE …/clips/{file}` | Delete the clip and its file. **409**, with the clip kept, if the file is open elsewhere |
 | `POST /api/jobs/{id}/continue` | Carry on a run the app never finished (distinct from `/resume`, which lifts a pause). **428** if no LLM key is set |
 | `POST /api/upload-srt` · `DELETE /api/upload-srt` | Use an `.srt` as an uploaded video's transcript, or take it away again |
 | `GET /api/processor` | What video encoding and transcription will run on, and why (`?recheck=true` re-tests the encoders) |

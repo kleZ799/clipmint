@@ -3133,8 +3133,18 @@ async def delete_clip(job_id: str, filename: str) -> dict:
         raise HTTPException(404, "No such clip")
 
     path = _clip_path(job, safe)
-    with contextlib.suppress(OSError):
-        path.unlink()
+    # Windows locks a file while the page still has it open, and it takes the
+    # server a moment to notice the page let go. Dropping the clip from the
+    # list with its file still there would claim space that was never freed.
+    for wait in (0.1, 0.2, 0.4, 0.8, None):
+        try:
+            path.unlink(missing_ok=True)
+            break
+        except OSError:
+            if wait is None:
+                raise HTTPException(409, f"{safe} is open in another program. "
+                                         "Close it and delete the clip again.")
+            await asyncio.sleep(wait)
     STORE.remove_clip(job, safe)
     return {"deleted": safe, "remaining": len(job.clips)}
 

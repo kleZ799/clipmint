@@ -346,6 +346,9 @@ better cover line, not skip it. Open **Boost** on any clip to see the numbers
 and a grade: Top pick, Strong, Worth a look or Long shot. The library can sort
 each run by its strongest hook or its most energy as well as by rank.
 
+To clear out the ones you don't want, press **Select** on the run, tick the
+clips, then **Delete selected**. It asks once, and the files leave your PC.
+
 <img src="../assets/screenshots/03-clips.png" alt="Six clips from a What Remains of Edith Finch stream, five in view: each with its rank and score, the webcam stacked over the game, comic captions and a logo burned in, the Hook, Moment, Look, Energy and Pace bars, and the reason it ranked" width="880">
 
 ## Titles that name what is on screen
