@@ -29,6 +29,8 @@ _lock = threading.Lock()
 _model = None
 _model_device: Optional[str] = None
 _model_name: Optional[str] = None
+# Models that would not load in this batch, so each clip does not try again.
+_unavailable: set = set()
 
 # Whisper's own line for "this segment was not speech". A clip of gameplay
 # with nobody talking still comes back with words if nothing filters them,
@@ -37,15 +39,22 @@ _NO_SPEECH = 0.6
 _LOW_LOGPROB = -1.0
 
 
-# Small models are fine at English and poor at almost everything else: a
-# Spanish or Hindi clip captioned by `base` comes back with every third word
-# wrong, and a caption is the one place a wrong word is burned into the
-# video. Captions only ever hear the clips -- a minute or so each, not the
-# whole source -- so a bigger model costs seconds per clip, not the run.
-# large-v3-turbo on a GPU (the accuracy of large at a fraction of the cost);
-# small on a CPU, where turbo would add a minute a clip.
-_NON_ENGLISH_GPU = "large-v3-turbo"
-_NON_ENGLISH_CPU = "small"
+# Small models are fine at English and poor at almost everything else, and a
+# caption is the one place a wrong word is burned into the video. Captions only
+# ever hear the clips -- a minute or so each, not the whole source -- so a
+# bigger model costs seconds per clip, not the run.
+#
+# Measured on two minutes of FLEURS per language: large-v3-turbo made a third to
+# a half of the word errors of `small` in most (French 14% to 4%, Polish 21% to
+# 3%, Vietnamese 23% to 8%). On a CPU it took 12 seconds for 55 of speech
+# against 5, and held 1.0 GB against 0.4. So on a CPU it is used where that buys
+# something: Spanish and Portuguese are within four words in a hundred on
+# `small`, and Tamil is no better letter for letter on either.
+BIG_MODEL = "large-v3-turbo"
+_SMALL_WILL_DO = ("es", "pt", "ta")
+# What `small` hears as noise, more than half the letters wrong. The whole
+# video goes to the big model for these, or there is no picking clips from it.
+SMALL_CANNOT_HEAR = ("bn", "mr", "te")
 _SMALLER_THAN_SMALL = ("tiny", "tiny.en", "base", "base.en")
 
 # Hindi has a model of its own. Whisper writes the English in a Hindi sentence
@@ -53,10 +62,27 @@ _SMALLER_THAN_SMALL = ("tiny", "tiny.en", "base", "base.en")
 # back: "unlock" was captioned "an jaan lok". Oriserve's Hindi2Hinglish-Apex is
 # large-v3-turbo trained to write Hinglish directly, English words in English.
 # This is its CTranslate2 conversion, half the size of large-v3-turbo and, on a
-# CPU, quicker than `small` on the same Hindi. Apache 2.0. The revision is
-# pinned so the file every copy of the app downloads is the one that was tested.
+# CPU, no slower than `small` on the same Hindi, with half the errors. Apache
+# 2.0. The revision is pinned so the file every copy of the app downloads is the
+# one that was tested.
 HINGLISH_MODEL = "abhayhadez/anchor-hinglish-apex-ct2"
-_REVISIONS = {HINGLISH_MODEL: "e41e8d4018b2db4455e5945ea2384913c6c82029"}
+REVISIONS = {HINGLISH_MODEL: "e41e8d4018b2db4455e5945ea2384913c6c82029"}
+
+
+def model_options(name: Optional[str]) -> Dict:
+    """What a model needs asked of it beyond the ordinary, for transcribe().
+
+    Over sound that is not speech the Hinglish model writes "nan" until it runs
+    out of room, and Whisper then tries again at five more temperatures: 30
+    seconds of noise took 290 on a CPU. So the token is ruled out (" nan",
+    "nan" and " Nan" in the large-v3 vocabulary) and it gets one second try.
+    None at all let an unclear word through as "davadavadava", and forbidding
+    repeats outright broke people who do repeat themselves ("haan haan").
+    """
+    if name != HINGLISH_MODEL:
+        return {}
+    return {"language": "en", "temperature": [0.0, 0.4], "best_of": 1,
+            "suppress_tokens": [-1, 14067, 17622, 18852]}
 
 
 def caption_model(language: Optional[str], device: str) -> str:
@@ -85,9 +111,11 @@ def _general_model(language: Optional[str], device: str) -> str:
     lang = (language or "").strip().lower()
     if not lang or lang == "en":
         return LOCAL_WHISPER_MODEL
-    if device == "cuda" and limits.big_caption_model_fits():
-        return _NON_ENGLISH_GPU
-    return _NON_ENGLISH_CPU if LOCAL_WHISPER_MODEL in _SMALLER_THAN_SMALL else LOCAL_WHISPER_MODEL
+    if limits.big_caption_model_fits() and (
+            device == "cuda" or (lang not in _SMALL_WILL_DO and
+                                 LOCAL_WHISPER_MODEL in ("small", *_SMALLER_THAN_SMALL))):
+        return BIG_MODEL
+    return "small" if LOCAL_WHISPER_MODEL in _SMALLER_THAN_SMALL else LOCAL_WHISPER_MODEL
 
 
 def _load(device: str, name: Optional[str] = None):
@@ -95,7 +123,15 @@ def _load(device: str, name: Optional[str] = None):
     global _model, _model_device, _model_name
     from .config import LOCAL_WHISPER_MODEL
     name = name or LOCAL_WHISPER_MODEL
-    if _model is not None and _model_device == device and _model_name == name:
+    # A bigger model is downloaded the first time it is used. Offline, or out
+    # of disk, the captions are still worth having from a lesser one.
+    tries = [name]
+    if name == HINGLISH_MODEL:
+        tries.append(_general_model("hi", device))
+    tries.append(LOCAL_WHISPER_MODEL)
+    tries = [n for n in dict.fromkeys(tries)
+             if n not in _unavailable or n == LOCAL_WHISPER_MODEL]
+    if _model is not None and _model_device == device and _model_name == tries[0]:
         return _model
 
     from .local.transcriber import _register_cuda_dlls, whisper_model_class
@@ -105,20 +141,14 @@ def _load(device: str, name: Optional[str] = None):
     from . import limits
     how = {"device": device, "compute_type": limits.whisper_compute(device),
            "cpu_threads": limits.whisper_threads()}
-    # A bigger model is downloaded the first time it is used. Offline, or out
-    # of disk, the captions are still worth having from a lesser one.
-    tries = [name]
-    if name == HINGLISH_MODEL:
-        tries.append(_general_model("hi", device))
-    tries.append(LOCAL_WHISPER_MODEL)
-    tries = list(dict.fromkeys(tries))
     for i, name in enumerate(tries):
         try:
-            _model = WhisperModel(name, revision=_REVISIONS.get(name), **how)
+            _model = WhisperModel(name, revision=REVISIONS.get(name), **how)
             break
         except Exception as e:
             if i == len(tries) - 1:
                 raise
+            _unavailable.add(name)
             print(f"[words] could not load the {name} model for captions "
                   f"({(str(e).splitlines() or [''])[0][:120]}) - using {tries[i + 1]}",
                   flush=True)
@@ -133,6 +163,7 @@ def release() -> None:
         _model = None
         _model_device = None
         _model_name = None
+        _unavailable.clear()
 
 
 def _device() -> str:
@@ -199,13 +230,18 @@ def hear_language(path: str, segments: List[Dict]) -> Optional[str]:
 _announced: set = set()
 
 
+def _first_time(name: str) -> str:
+    size = {HINGLISH_MODEL: "0.8", BIG_MODEL: "1.6"}.get(name)
+    return f" ({size} GB, downloaded the first time)" if size else ""
+
+
 def _listen(audio, language: Optional[str], device: str) -> List[Dict]:
     name = caption_model(language, device)
     if (name, language) not in _announced:
         _announced.add((name, language))
         print(f"[words] captions heard by the {name} model"
               + (f", in {language}" if language else "")
-              + (" (0.8 GB, downloaded the first time)" if name == HINGLISH_MODEL else ""),
+              + _first_time(name),
               flush=True)
     from .config import whisper_beam
     model = _load(device, name)
@@ -213,13 +249,12 @@ def _listen(audio, language: Optional[str], device: str) -> List[Dict]:
     # was trained under the English tag, and any other Whisper given that tag
     # translates Hindi instead of writing it down.
     hinglish = _model_name == HINGLISH_MODEL
-    segments, _info = model.transcribe(
-        audio,
-        language="en" if hinglish else language,
-        beam_size=whisper_beam(device),
-        word_timestamps=True,
-        condition_on_previous_text=False,
-    )
+    segments, _info = model.transcribe(audio, **{
+        "language": language,
+        "beam_size": whisper_beam(device, _model_name),
+        "word_timestamps": True,
+        "condition_on_previous_text": False,
+        **model_options(_model_name)})
     words: List[Dict] = []
     for seg in segments:
         # Held between segments, the same way the source transcription is:
@@ -229,8 +264,16 @@ def _listen(audio, language: Optional[str], device: str) -> List[Dict]:
         if (float(getattr(seg, "no_speech_prob", 0.0) or 0.0) > _NO_SPEECH
                 and float(getattr(seg, "avg_logprob", 0.0) or 0.0) < _LOW_LOGPROB):
             continue
+        first = len(words)
         for w in getattr(seg, "words", None) or []:
-            text = str(getattr(w, "word", "") or "").strip()
+            raw = str(getattr(w, "word", "") or "")
+            text = raw.strip()
+            # "l" and "'utilisation" are one written word; so are "jaise" and
+            # "-jaise". Whisper says so by leaving out the space.
+            if len(words) > first and len(text) > 1 and raw[0] in "'’-":
+                words[-1]["word"] += text
+                words[-1]["end"] = max(words[-1]["end"], round(float(w.end), 3))
+                continue
             if hinglish:
                 text = casual(text, words[-1]["word"] if words else "")
             if not text:

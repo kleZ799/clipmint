@@ -219,7 +219,8 @@ _CASUAL = {
     "nahin": "nahi", "naheen": "nahi", "svaad": "swaad", "vah": "woh",
     "vo": "wo", "vahi": "wahi", "vahin": "wahin", "vaala": "wala", "vaali": "wali", "vaale": "wale",
     "vaisa": "waisa", "vaise": "waise", "vahaan": "wahan", "yahaan": "yahan",
-    "kahaan": "kahan", "kyon": "kyun", "kyonki": "kyunki", "thik": "theek",
+    "kahaan": "kahan", "kyon": "kyun", "kyonki": "kyunki", "thik": "theek", "mainne": "maine", "dvara": "dwara",
+    "yah": "yeh", "lagabhag": "lagbhag", "shuroo": "shuru",
     "chaahie": "chahiye", "chahie": "chahiye", "bahot": "bahut",
 }
 # "lie" is "liye" after one of these ("aapke lie"), and English anywhere else.
@@ -238,13 +239,19 @@ def casual(word: str, before: str = "") -> str:
     m = re.match(r"^(\W*)(.*?)(\W*)$", word, re.S)
     lead, core, trail = m.groups()
     low = core.lower()
-    if low == "nan":
+    # Nor is a syllable stuck on repeat, which it can write over a mumble.
+    if low == "nan" or re.search(r"(\w{2,4})\1{4,}", low):
         return ""
     if low == "lie" and _BEFORE_LIYE.match(before):
         return lead + "liye" + trail
     said = _CASUAL.get(low)
     if said is None:
         said = core.replace("chchh", "cch")
+        # The vowel ऋ, which it writes as a bare "r": "vrddhi", "krpya".
+        # English has no r shut in by consonants, bar "Mrs".
+        if low != "mrs":
+            said = re.sub(r"(?i)(?<=[bcdfghjkmnpstv])r(?=[bcdfgjkmnpstvz]|h[bcdfgjkmnpstvz])",
+                          "ri", said)
         # A doubled "aa" only in a word of one syllable, as in _vowel():
         # "yaar" and "baat", but "kahani" and "dikhana". One that opens the
         # word stays: "aapko".
@@ -253,6 +260,16 @@ def casual(word: str, before: str = "") -> str:
     elif core[:1].isupper():
         said = said.capitalize()
     return lead + said + trail
+
+
+def casual_line(text: str) -> str:
+    """casual() over a whole line of the source transcript."""
+    out: List[str] = []
+    for w in text.split():
+        said = casual(w, out[-1] if out else "")
+        if said:
+            out.append(said)
+    return " ".join(out)
 
 
 def _ask(words: List[str], llm_fn: Callable[[str], str]) -> Optional[List[str]]:

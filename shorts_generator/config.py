@@ -115,12 +115,17 @@ LOCAL_WHISPER_MODEL = os.getenv("LOCAL_WHISPER_MODEL", "").strip() or "small"
 LOCAL_WHISPER_BEAM = os.getenv("LOCAL_WHISPER_BEAM", "").strip()
 
 
-def whisper_beam(device: str) -> int:
-    """The beam size to transcribe with on this device."""
+def whisper_beam(device: str, model: str = "") -> int:
+    """The beam size to transcribe with on this device.
+
+    One for the large turbo models anywhere: across 23 languages five guesses
+    a word got them no more words right than one.
+    """
     try:
         return max(1, min(10, int(LOCAL_WHISPER_BEAM)))
     except ValueError:
-        return 5 if device == "cuda" else 1
+        big = "turbo" in (model or "") or "apex" in (model or "")
+        return 5 if device == "cuda" and not big else 1
 LOCAL_WHISPER_DEVICE = os.getenv("LOCAL_WHISPER_DEVICE", "auto")  # auto / cpu / cuda
 LOCAL_OUTPUT_DIR = os.getenv("LOCAL_OUTPUT_DIR", "output")
 

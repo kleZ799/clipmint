@@ -411,15 +411,89 @@ def _partial_path(media_path: str) -> Path:
     return _transcript_cache_path(media_path).with_suffix(".partial.json")
 
 
-def _load_partial(path: Path, total: float) -> Dict:
+def source_model(language: Optional[str]) -> str:
+    """Which Whisper model hears the whole video.
+
+    `small`, except where it hears too badly to choose clips from. Hindi gets
+    the model its captions use, which costs about the same, and the languages
+    in SMALL_CANNOT_HEAR get the big one. A LOCAL_WHISPER_MODEL other than that
+    default always wins. The model is fetched here, so that one that cannot be is known before
+    any slice is written under its name.
+    """
+    from .. import limits
+    from ..words import BIG_MODEL, HINGLISH_MODEL, REVISIONS, SMALL_CANNOT_HEAR
+    lang = (language or "").strip().lower()
+    name = (HINGLISH_MODEL if lang == "hi" else
+            BIG_MODEL if lang in SMALL_CANNOT_HEAR else "")
+    if (not name or LOCAL_WHISPER_MODEL != "small"
+            or not limits.big_caption_model_fits()):
+        return LOCAL_WHISPER_MODEL
+    try:
+        whisper_model_class()
+        from faster_whisper.utils import download_model  # type: ignore
+        download_model(name, revision=REVISIONS.get(name))
+        return name
+    except Exception as e:  # noqa: BLE001 - offline: the ordinary model still works
+        print(f"[transcribe/local] could not get the {name} model "
+              f"({(str(e).splitlines() or [''])[0][:120]}) - using {LOCAL_WHISPER_MODEL}",
+              flush=True)
+        return LOCAL_WHISPER_MODEL
+
+
+def _line(text: Optional[str], name: str) -> str:
+    """A segment's text, in the app's spelling when the Hinglish model wrote it."""
+    from ..hinglish import casual_line
+    from ..words import HINGLISH_MODEL
+    text = (text or "").strip()
+    return casual_line(text) if name == HINGLISH_MODEL else text
+
+
+# A line of transcript when the model marks none: where a sentence ends, where
+# the speaker stops this long, or at this length whatever is being said.
+_LINE_PAUSE = 0.6
+_LINE_SECONDS = 8.0
+
+
+def _lines(segment, name: str) -> List[Dict]:
+    """A segment as the lines of the transcript it makes: [{start, end, text}].
+
+    One each, except from the Hinglish model. It was not trained to write
+    timestamps, so it hands back half a minute as one piece, and a clip can
+    only start or end where a line does. Its words are timed, so they are
+    broken into lines here.
+    """
+    from ..words import HINGLISH_MODEL
+    words = getattr(segment, "words", None) if name == HINGLISH_MODEL else None
+    if not words:
+        text = _line(segment.text, name)
+        return [{"start": float(segment.start), "end": float(segment.end),
+                 "text": text}] if text else []
+    groups: List[list] = []
+    for w in words:
+        last = groups[-1] if groups else None
+        if (last is None or last[-1].word.rstrip().endswith((".", "?", "!", "।"))
+                or float(w.start) - float(last[-1].end) >= _LINE_PAUSE
+                or float(w.end) - float(last[0].start) > _LINE_SECONDS):
+            groups.append([w])
+        else:
+            last.append(w)
+    out = []
+    for g in groups:
+        text = _line("".join(w.word for w in g), name)
+        if text:
+            out.append({"start": float(g[0].start), "end": float(g[-1].end), "text": text})
+    return out
+
+
+def _load_partial(path: Path, total: float, name: str) -> Dict:
     """Slices an earlier attempt finished, if they were cut the same way."""
-    fresh = {"slice": SLICE_SECONDS, "total": total, "model": LOCAL_WHISPER_MODEL,
+    fresh = {"slice": SLICE_SECONDS, "total": total, "model": name,
              "language": None, "done": {}}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return fresh
-    if (data.get("slice") != SLICE_SECONDS or data.get("model") != LOCAL_WHISPER_MODEL
+    if (data.get("slice") != SLICE_SECONDS or data.get("model") != name
             or abs(float(data.get("total", 0)) - total) > 1
             or not isinstance(data.get("done"), dict)):
         return fresh
@@ -427,7 +501,7 @@ def _load_partial(path: Path, total: float) -> Dict:
 
 
 def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
-                          device: str, compute_type: str) -> Dict:
+                          device: str, compute_type: str, name: str) -> Dict:
     """Transcribe a long source ten minutes at a time, saving each slice.
 
     Each finished slice is written beside the transcript cache, so a crash, a
@@ -438,10 +512,11 @@ def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
     """
     from .. import limits
     from ..config import whisper_beam
+    from ..words import REVISIONS, model_options
     WhisperModel = whisper_model_class()
 
     partial = _partial_path(media_path)
-    state = _load_partial(partial, total)
+    state = _load_partial(partial, total, name)
     done = state["done"]
     count = math.ceil(total / SLICE_SECONDS)
     print(f"[transcribe/local] {_mmss(total)} of audio - transcribing it in {count} "
@@ -460,13 +535,14 @@ def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
         audio = _read_slice(media_path, start, min(SLICE_SECONDS, total - start))
         while True:
             if model is None:
-                model = WhisperModel(LOCAL_WHISPER_MODEL, device=device,
+                model = WhisperModel(name, device=device, revision=REVISIONS.get(name),
                                      compute_type=compute_type,
                                      cpu_threads=limits.whisper_threads())
             try:
                 segments_iter, info = model.transcribe(
-                    **dict(kwargs, audio=audio, beam_size=whisper_beam(device),
-                           language=kwargs.get("language") or state.get("language")))
+                    **dict(kwargs, audio=audio, beam_size=whisper_beam(device, name),
+                           **{"language": kwargs.get("language") or state.get("language"),
+                              **model_options(name)}))
                 out = []
                 for s in segments_iter:
                     proc.wait_if_paused()
@@ -476,8 +552,9 @@ def _transcribe_in_slices(media_path: str, total: float, kwargs: Dict,
                         last_said = now
                         print(f"[transcribe/local] {min(99, int(100 * at / total))}% "
                               f"- {_mmss(at)} of {_mmss(total)}", flush=True)
-                    out.append({"start": start + float(s.start), "end": at,
-                                "text": (s.text or "").strip()})
+                    for line in _lines(s, name):
+                        out.append({"start": start + line["start"],
+                                    "end": start + line["end"], "text": line["text"]})
                 break
             except Exception as e:
                 if device != "cuda":
@@ -536,7 +613,9 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
     device = _resolve_device()
     from .. import limits
     compute_type = limits.whisper_compute(device)
-    print(f"[transcribe/local] faster-whisper model={LOCAL_WHISPER_MODEL} device={device}", flush=True)
+    from ..words import HINGLISH_MODEL, REVISIONS, model_options
+    name = source_model(language)
+    print(f"[transcribe/local] faster-whisper model={name} device={device}", flush=True)
 
     from ..config import LOCAL_WHISPER_VAD_FILTER, LOCAL_WHISPER_VAD_PARAMETERS, whisper_beam
 
@@ -545,6 +624,7 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
         "language": language,
         "beam_size": whisper_beam(device),
         "condition_on_previous_text": False,
+        "word_timestamps": name == HINGLISH_MODEL,      # see _lines()
     }
     if LOCAL_WHISPER_VAD_FILTER:
         transcribe_kwargs["vad_filter"] = True
@@ -555,7 +635,7 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
     total_seconds = _source_seconds(media_path)
     if total_seconds > SLICE_SECONDS * 1.5:
         transcript = _transcribe_in_slices(media_path, total_seconds, transcribe_kwargs,
-                                           device, compute_type)
+                                           device, compute_type, name)
         print(f"[transcribe/local] {len(transcript['segments'])} segments, "
               f"{total_seconds:.0f}s of audio", flush=True)
         cache_path = _write_srt_cache(media_path, transcript)
@@ -580,10 +660,10 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
         behind it is not. Only draining the generator proves the device works,
         so the retry has to be able to redo the whole thing.
         """
-        model = WhisperModel(LOCAL_WHISPER_MODEL, device=dev, compute_type=ct,
+        model = WhisperModel(name, device=dev, compute_type=ct, revision=REVISIONS.get(name),
                              cpu_threads=limits.whisper_threads())
-        segments_iter, info = model.transcribe(**dict(transcribe_kwargs,
-                                                      beam_size=whisper_beam(dev)))
+        segments_iter, info = model.transcribe(**dict(
+            transcribe_kwargs, beam_size=whisper_beam(dev, name), **model_options(name)))
         # The longest stage by far, and until now it said nothing at all
         # between "transcribing on the CPU" and its result -- half an hour of
         # an app that looks stuck. The segments arrive in order, so each one
@@ -602,11 +682,7 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
                 last_said = now
                 print(f"[transcribe/local] {min(99, int(100 * float(s.end) / total))}% "
                       f"- {_mmss(s.end)} of {_mmss(total)}", flush=True)
-            out.append({
-                "start": float(s.start),
-                "end": float(s.end),
-                "text": (s.text or "").strip(),
-            })
+            out.extend(_lines(s, name))
         return out, info
 
     try:
