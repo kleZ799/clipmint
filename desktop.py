@@ -11,6 +11,7 @@ Run from source:   python desktop.py
 Packaged:          ClipMint.exe, ClipMint.app on a Mac, or a bare
                    ClipMint binary on Linux
 """
+import io
 import os
 import socket
 import sys
@@ -116,6 +117,24 @@ def _stream_is_usable(stream) -> bool:
         return False
 
 
+class _KeylessLog(io.TextIOWrapper):
+    """app.log, with API keys cut down to how they start.
+
+    Libraries print here directly: yt-dlp quotes a link it could not open, and
+    people paste keys into the link box. This is the file they are asked to
+    send when something breaks.
+    """
+
+    def write(self, text: str) -> int:
+        try:
+            # Here rather than at the top, so starting up does not wait for it.
+            from shorts_generator.config import hide_keys
+            super().write(hide_keys(text))
+        except ImportError:
+            super().write(text)
+        return len(text)
+
+
 def _attach_streams() -> None:
     """Give the app real stdout/stderr, because a windowed build has none.
 
@@ -134,8 +153,8 @@ def _attach_streams() -> None:
         return
 
     try:
-        log = open(os.path.join(os.getcwd(), LOG_FILENAME), "a",
-                   encoding="utf-8", buffering=1)
+        log = _KeylessLog(open(os.path.join(os.getcwd(), LOG_FILENAME), "ab"),
+                          encoding="utf-8", line_buffering=True)
         log.write(f"\n--- {APP_NAME} started {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
     except OSError:
         log = open(os.devnull, "w")

@@ -1,5 +1,8 @@
 """An API key never travels in an error, the log or the feedback form."""
 import asyncio
+import os
+import sys
+import tempfile
 import unittest
 from unittest import mock
 from urllib.parse import unquote_plus
@@ -63,6 +66,32 @@ class KeyInTheLinkBoxTest(unittest.TestCase):
         for source in ("https://youtu.be/3QFAEqE9-Kk", "https://x.com/sk-a1b2c3d4e5f6g7h8i9",
                        r"C:\Videos\stream 2026.mp4", ""):
             self.assertFalse(is_a_key(source))
+
+
+class AppLogTest(unittest.TestCase):
+    def test_what_a_library_prints_reaches_app_log_without_the_key(self):
+        import desktop
+        with tempfile.TemporaryDirectory() as folder:
+            before = os.getcwd()
+            os.chdir(folder)
+            try:
+                with mock.patch.object(sys, "stdout", None), \
+                        mock.patch.object(sys, "stderr", None):
+                    desktop._attach_streams()
+                    log = sys.stderr
+                    for key in KEYS.values():
+                        print(f"ERROR: [generic] {key}: no such page", file=log)
+                    print("naïve → fine", file=log)
+                    self.assertFalse(log.isatty())
+                    log.close()
+            finally:
+                os.chdir(before)
+            with open(os.path.join(folder, desktop.LOG_FILENAME), encoding="utf-8") as f:
+                said = f.read()
+        for start, key in KEYS.items():
+            self.assertNotIn(key, said)
+            self.assertIn(f"{start}…: no such page", said)
+        self.assertIn("naïve → fine", said)
 
 
 if __name__ == "__main__":
