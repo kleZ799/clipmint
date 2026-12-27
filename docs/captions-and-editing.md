@@ -69,9 +69,11 @@ time, the pop, the box.
 
 Captions are written in the language the whole video was heard in, which the
 first transcription records, rather than guessed again from each clip's few
-seconds of audio. Non-English captions get a bigger speech model
-(large-v3-turbo on an NVIDIA GPU, small on a CPU), and Hindi gets one of its
-own, below.
+seconds of audio. Most languages other than English get a bigger speech model
+(large-v3-turbo, a 1.6 GB download the first time), which makes a third to a
+half of the mistakes. Without an NVIDIA GPU, Spanish, Portuguese and Tamil stay
+on the small one, where the big one gains little. Hindi gets one of its own,
+below. Bengali, Marathi, Tamil and Telugu are still weak: expect to fix words.
 
 All of it is remembered on this PC, like the style. Clips you already made
 keep their look until you change them.
@@ -102,7 +104,7 @@ app, so captions look the same on every PC.
 **Hindi is captioned in Hinglish.** Shorts in Hindi are read in Roman script,
 the way people type in chats, so the captions come out as *"bhai ye game kya
 hai yaar"* rather than *"भाई ये गेम क्या है यार"*. Pick **Hindi or Hinglish**
-as the spoken language, and the clips are heard by a speech model trained on
+as the spoken language, and the video and its clips are heard by a speech model trained on
 Hinglish, which keeps the English words in a Hindi sentence in English:
 *unlock* stays *unlock*. It is a 0.8 GB download the first time, and works on a
 GPU or a CPU. If it can't be downloaded, or ClipMint is set to use 2 GB of

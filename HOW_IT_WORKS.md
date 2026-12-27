@@ -1726,9 +1726,12 @@ one revision), which writes Roman script directly and English words in English.
 It was trained under Whisper's `en` tag, so that is what it is given; any other
 Whisper given `en` would translate the Hindi, so the tag follows the model that
 actually loaded. `casual()` then settles its spelling (*svaad* to *swaad*,
-*kahaani* to *kahani*) and drops "nan", which it writes over silence. On 55
-seconds of Hindi samples it took 1.5s on an RTX 5060 and 26s on the CPU, where
-`small` took 50s and got far more wrong.
+*kahaani* to *kahani*) and drops "nan", which it writes over silence;
+`words.model_options()` also rules that token out, because over plain noise the
+model looped on it and 30 seconds of audio took 290 on a CPU. On two minutes of
+FLEURS Hindi it got 20% of words wrong by sound, where `small` on a CPU got 44%. It writes no timestamps, so for the whole
+video `transcriber._lines()` cuts its half-minute blocks into lines at sentence
+ends and pauses, from the word timings; clip boundaries need them.
 
 When that model can't load, or `limits.py` keeps it out, an ordinary Whisper
 does the hearing and the words are respelled. Whisper writes Hindi in Devanagari, and
@@ -2464,9 +2467,15 @@ cache as a `.lang` file, and a cached transcript reads it back. The job keeps
 it as `heard_language`. Each clip's caption pass (`words.py`) then listens in
 that language rather than guessing again from a few seconds of shouting, which
 is how a Spanish stream got Portuguese captions. `words.caption_model()` also
-picks a bigger model for non-English captions, `large-v3-turbo` on CUDA and
-`small` on a CPU, since `base` is weakest outside English, and a Hinglish model
-for Hindi (see `hinglish.py`);
+picks a bigger model for non-English captions, `large-v3-turbo`, and a Hinglish
+model for Hindi (see `hinglish.py`). On two minutes of FLEURS in each of 23
+languages the word errors went from 14% to 4% in French, 21% to 3% in Polish and
+23% to 8% in Vietnamese, for 12 seconds of CPU time per 55 of speech against 5
+and 1.0 GB held against 0.4. Spanish, Portuguese and Tamil gain too little for
+that and stay on `small` on a CPU. Beam 5 got the large models nothing over
+beam 1, so they always use 1. `source_model()` in `transcriber.py` makes the
+same choice for the whole video, but only where `small` is unusable: Hindi,
+Bengali, Marathi and Telugu;
 `CAPTION_WHISPER_MODEL` overrides it, and a model that fails to load falls
 back to the run's own.
 
