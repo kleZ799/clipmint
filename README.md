@@ -57,7 +57,7 @@ in word-by-word captions, cuts the dead air, and writes the titles and hashtags 
 | **Finds the moments** | Ranks every moment by the rules for its kind of video, then looks at the best ones the way a stranger scrolling past would. On a YouTube stream it reads the chat replay too. Up to 100 clips a run, or **Auto**: about one for every 4 minutes |
 | **Explains them** | A score split into Hook, Moment, Look, Energy and Pace, with the reason each clip ranked where it did |
 | **Frames them** | Webcam over gameplay, a crop that follows your face (or whoever is talking, when two people share the shot), or a plain centre crop |
-| **Captions them** | The spoken word lit up. Four styles, ten fonts, any colour, four sizes, in the video's own language. Hindi comes out in Hinglish |
+| **Captions them** | The spoken word lit up. Four styles, ten fonts, any colour, four sizes, in the video's own language. Hindi comes out in Hinglish, with the English words left in English |
 | **Edits them** | Cuts pauses and "um"s, zooms in on emphasis or on the action, and lifts voices over the game. Emoji, B-roll, music, sound effects, reaction memes and your logo if you want them. Or show it a Short you like and it copies the look |
 | **Lets you fix them** | Trim, move the frame, fix a caption, add your own text or zooms, and only that clip renders again |
 | **Packages them** | Ranked titles, descriptions and tags for Shorts, and captions for Reels and TikTok, all editable |
