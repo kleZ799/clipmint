@@ -347,7 +347,8 @@ and a grade: Top pick, Strong, Worth a look or Long shot. The library can sort
 each run by its strongest hook or its most energy as well as by rank.
 
 To clear out the ones you don't want, press **Select** on the run, tick the
-clips, then **Delete selected**. It asks once, and the files leave your PC.
+clips, then **Delete selected** (since v1.44.0). It asks once, and the files
+leave your PC.
 
 <img src="../assets/screenshots/03-clips.png" alt="Six clips from a What Remains of Edith Finch stream, five in view: each with its rank and score, the webcam stacked over the game, comic captions and a logo burned in, the Hook, Moment, Look, Energy and Pace bars, and the reason it ranked" width="880">
 
@@ -710,7 +711,7 @@ it remembers your choice on that computer.
   v1.41.0). Pick **Something went wrong**, **I have a suggestion** or **They came
   out good**, type it, and the feedback form opens with your words filled in. If a
   run fails, the same card shows under the error with the error already written
-  down.
+  down. An API key in the error is hidden, so it never reaches the form.
 
 <img src="../assets/screenshots/21-feedback.png" alt="The feedback card: How did these come out, with I have a suggestion picked, a box to write in, and a Continue button that opens the form" width="880">
 

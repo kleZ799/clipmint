@@ -2820,7 +2820,7 @@ no other run was made from it. A video picked from the user's disk is never the
 app's to delete. A clip open in the player is locked on Windows; then the
 delete says so instead of reporting success over a half-deleted folder.
 
-**Deleting several clips** was asked for by someone whose long stream left
+**Deleting several clips** (since v1.44.0) was asked for by someone whose long stream left
 dozens. **Select** on a run's heading puts a box on each of its clips; the
 heading then carries the count, **Select all** and **Delete selected**, and
 follows the scroll. Only clips on screen can be picked, so a search never
@@ -3305,8 +3305,11 @@ counted as having used it (`feedbackHadClips()`, from `loadLibrary()`).
 
 A run that fails makes no clips to sit above, so `askAboutFailure()` moves the
 same card into `#fbFail`, under the error, with the error already typed and
-the account name taken out of any path in it. A run the user stopped does not
-ask. Links stop opening on Windows a little past 2,000 characters, so
+the account name taken out of any path in it. API keys are cut to how they start
+(`hide_keys()` in `config.py`): on the way into the run's error and log, and
+again in `feedback_url()`, the last stop before the text leaves the app. Someone
+had pasted a key into the link box, and the error quoted it. A run the user
+stopped does not ask. Links stop opening on Windows a little past 2,000 characters, so
 `feedback_url()` shortens what will not fit, and the page then copies the whole
 text and says so.
 
@@ -4991,7 +4994,7 @@ rather than guessing from what the button last did.
 
 | Route | Purpose |
 |---|---|
-| `POST /api/resolve` | Classify a pasted link: single video, or a channel to pick from |
+| `POST /api/resolve` | Classify a pasted link: single video, or a channel to pick from. **400** for an API key pasted there by mistake |
 | `POST /api/upload` | Accept a dropped video file, return a path to run from |
 | `POST /api/layout/preview` | Parse a layout prompt without running anything — powers the live preview. Takes `aspect_ratio` and `content_kind` picks and `use_llm` (false for the quick keyword reading). Returns the model's `reply`, and `reading: true` when it has not answered within 15s |
 | `POST /api/jobs` | Enqueue a job. Returns immediately with an id, or **428** if no LLM key is set. `content_kind` (`stream`, `vlog`, `podcast`, `tutorial`, `sports`, `other`) beats the prompt's words; omit it or send `auto` to leave it to them |
