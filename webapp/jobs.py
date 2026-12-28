@@ -164,6 +164,27 @@ def rename_to_title(folder: Path, current: str, title: str) -> str:
     return dest.name
 
 
+def _bare_clip(job_id: str, name: str, index: int) -> Dict:
+    """A clip known only by its file: an older run's, or one put there by hand."""
+    return {
+        "index": index,
+        "rank": index,
+        "title": _title_from_filename(name),
+        "score": None,
+        "start_time": None,
+        "end_time": None,
+        "duration": None,
+        "file": name,
+        "url": f"/api/jobs/{job_id}/clips/{name}",
+        "job_id": job_id,
+        "seo": None,
+    }
+
+
+def _folder_key(folder) -> str:
+    return os.path.normcase(os.path.abspath(str(folder)))
+
+
 def _inside(path: Path, root: Path) -> bool:
     """Whether `path` is strictly inside `root` (never `root` itself)."""
     try:
@@ -828,6 +849,11 @@ class JobStore:
         rendered before manifests existed) is adopted from the filenames alone,
         so those clips are at least playable, savable and deletable again
         instead of being invisible to the app that made them.
+
+        A run already in the store is never read again: what is in memory is
+        newer than its manifest. Swapping in the copy on disk turned a run
+        that was still going into an "interrupted" one, and a run that had
+        just finished into bare files with no titles.
         """
         try:
             root = user_config.shorts_dir()
@@ -843,10 +869,12 @@ class JobStore:
             print(f"[jobs] could not list {root}: {e}", flush=True)
             return 0
 
+        # By folder, not by id: a run's folder is named after its video.
+        with self._lock:
+            known = {_folder_key(j.out_dir) for j in self._jobs.values()}
         for folder in folders:
-            with self._lock:
-                if folder.name in self._jobs:
-                    continue
+            if _folder_key(folder) in known:
+                continue
             try:
                 job = self._job_from_folder(folder)
             except Exception as e:
@@ -855,16 +883,52 @@ class JobStore:
             if job is None:
                 continue
             with self._lock:
+                have = self._jobs.get(job.id)
+                # The same run under another folder name: being named after its
+                # video this very moment, or a copy. Only one whose own folder
+                # is gone, moved or renamed by hand, is taken from here.
+                if have and (have.status in ("queued", "running")
+                             or os.path.isdir(have.out_dir)):
+                    continue
                 self._jobs[job.id] = job
             found += 1
 
         if found:
             print(f"[jobs] restored {found} earlier run(s) from {root}", flush=True)
-            try:
-                self.forget_youtube(only_expired=True)
-            except Exception as e:
-                print(f"[jobs] could not clear old YouTube upload records: {e}", flush=True)
+        try:
+            self.forget_youtube(only_expired=True)
+        except Exception as e:
+            print(f"[jobs] could not clear old YouTube upload records: {e}", flush=True)
         return found
+
+    def on_disk(self, job: Job) -> List[Dict]:
+        """The run's clips whose files are there, for showing in the library.
+
+        A missing file only hides its clip. The record stays, so a file that
+        is back at the next look brings its titles and scores with it. A file
+        nobody knows, renamed or added by hand, joins a finished run.
+        """
+        folder = Path(job.out_dir)
+        try:
+            files = {p.name: p for p in folder.iterdir()
+                     if p.suffix.lower() in CLIP_SUFFIXES}
+        except OSError:
+            # The run's folder was deleted, or the whole drive is not there
+            # right now. Only the first means the clips are gone.
+            files = {} if folder.parent.is_dir() and not folder.exists() else None
+
+        with self._lock:
+            if files and job.status == "done":
+                for name in sorted(set(files) - {c.get("file") for c in job.clips}):
+                    try:
+                        # A file this new may be an edit still being put in place.
+                        settled = time.time() - files[name].stat().st_mtime > 60
+                    except OSError:
+                        continue
+                    if settled:
+                        job.clips.append(_bare_clip(job.id, name, len(job.clips) + 1))
+            return [c for c in job.clips
+                    if c.get("url") and (files is None or c.get("file") in files)]
 
     def _job_from_folder(self, folder: Path) -> Optional[Job]:
         manifest: Dict = {}
@@ -897,19 +961,7 @@ class JobStore:
         # Anything left is a file the manifest didn't know about — an older
         # run, or a clip dropped in by hand. Take it at face value.
         for i, name in enumerate(sorted(on_disk), len(clips) + 1):
-            clips.append({
-                "index": i,
-                "rank": i,
-                "title": _title_from_filename(name),
-                "score": None,
-                "start_time": None,
-                "end_time": None,
-                "duration": None,
-                "file": name,
-                "url": f"/api/jobs/{job_id}/clips/{name}",
-                "job_id": job_id,
-                "seo": None,
-            })
+            clips.append(_bare_clip(job_id, name, i))
 
         # A manifest still reading "running" or "queued" belongs to a run the
         # app never finished -- it closed, crashed, or the machine went down.

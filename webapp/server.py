@@ -2274,10 +2274,13 @@ async def library() -> dict:
     a copy of the app that was closed and reopened — come back rather than
     disappearing with the process that made them.
     """
-    await asyncio.to_thread(STORE.restore)
+    def look():
+        STORE.restore()
+        return [(snap, STORE.on_disk(job)) for snap in STORE.list()
+                if (job := STORE.get(snap["id"]))]
+
     runs = []
-    for snap in STORE.list():
-        clips = [c for c in snap["clips"] if c.get("url")]
+    for snap, clips in await asyncio.to_thread(look):
         if not clips:
             continue
         runs.append({
