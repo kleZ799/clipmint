@@ -2731,6 +2731,20 @@ of folder:
   turning `short_03.mp4` into `Clip 3`. These are clips from before manifests
   existed; without this they'd be invisible to the app that made them.
 
+A run already in the store is **never read again** (since v1.44.1): memory is
+newer than the manifest. `restore()` used to skip known runs by folder name, but a
+folder is named after its video, not its id, so every library load swapped each
+named run for its copy on disk. A run still going came back "interrupted", and one
+that had just finished came back as bare files with no titles. It now matches by
+folder path, and takes a known id from another folder only when the run's own
+folder is gone (moved or renamed by hand).
+
+Changes made in the folder are picked up by `on_disk()`, which checks each run's
+files as the library is served. A missing file only **hides** its clip, so one that
+comes back brings its title and score with it. An unknown file joins a finished run
+once it is a minute old, since a newer one may be an edit being put in place. If the
+whole drive is missing, nothing is hidden.
+
 Before this existed the store was purely in-memory — close the app and every clip
 you'd ever made became unreachable through the UI, even though the mp4s were
 still sitting in the folder.
@@ -3063,6 +3077,11 @@ phrase you are searching by. Terms are ANDed, so a second word narrows.
 The date chips filter by *run* rather than by clip, since every clip in a run was
 rendered at once, and `Today` means the calendar day rather than the last 24
 hours: a clip made last night is not one you made today.
+
+A library read that fails leaves the clips on screen and tries again by itself, up
+to ten times (since v1.44.1). It used to empty the list, and nothing asked again
+until the app was reopened. When two reads overlap, an older answer never replaces
+a newer one.
 
 The subtle part is indexing. Cards used to carry a counter that walked every run
 in order, which assumed the grid always showed everything — filtering under that
