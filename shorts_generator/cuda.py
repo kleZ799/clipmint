@@ -1,20 +1,12 @@
 """Finds NVIDIA's CUDA libraries on Windows and loads them for CTranslate2.
 
 They can come from pip, from a build that bundles them, or from NVIDIA's own
-installers, and being on PATH is not enough for any of them:
+installers. Each is loaded by its full path, because neither side finds it by
+name: ctypes does not search PATH, and CTranslate2 calls LoadLibrary, which
+ignores os.add_dll_directory. Once loaded, Windows gives that copy to both.
 
-  - ctypes has not searched PATH since Python 3.8, so a check by bare name
-    reports a library that `where.exe` finds as missing.
-  - CTranslate2 opens cuBLAS with a plain LoadLibrary, which ignores the
-    folders given to os.add_dll_directory. Registering a folder satisfies a
-    check here and still fails on the first window of audio.
-
-What satisfies both is loading the file by its full path. Windows then hands
-that loaded copy to anyone who asks for it by name.
-
-cuDNN is only checked for engines that use it. CTranslate2 dropped it in 4.6.3;
-before that, a cuDNN with a part missing ends the whole process, too abruptly
-for the fallback to the CPU to run.
+CTranslate2 stopped using cuDNN in 4.6.3. For older versions all of it has to be
+there: a missing part ends the process before the CPU fallback can run.
 """
 from __future__ import annotations
 
@@ -182,7 +174,7 @@ def _load(name: str) -> str:
     if name in _loaded:
         return ""
     look = folders()
-    # A whole set before a copy someone moved without the files it needs.
+    # Folders with the complete set first.
     found = sorted((f for f in look if _has(f, name)), key=lambda f: bool(_absent(f, name)))
     problems = []
     for folder in found:

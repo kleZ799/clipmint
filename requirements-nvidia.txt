@@ -10,9 +10,8 @@
 # This is CTranslate2's CUDA 12 runtime, not torch. torch is not used anywhere
 # and is excluded from the build. About 2GB.
 #
-# Windows: nothing else to do. The app finds and loads these DLLs itself, which
-#   Python does not do on its own. With CUDA Toolkit 12 installed you don't need
-#   this file at all: the app uses that copy (shorts_generator/cuda.py).
+# Windows: nothing else to do. The app registers these DLL folders itself at
+#   startup, which Python does not do on its own.
 # Linux: the loader has to be told before Python starts, so from the venv:
 #   export LD_LIBRARY_PATH=$(python -c "import os, nvidia.cublas.lib, nvidia.cudnn.lib; print(os.path.dirname(nvidia.cublas.lib.__file__) + ':' + os.path.dirname(nvidia.cudnn.lib.__file__))")
 #   python desktop.py

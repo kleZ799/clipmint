@@ -1782,12 +1782,6 @@ nvidia-cudnn-cu12` installs DLLs under `site-packages/nvidia/*/bin`. Python 3.8+
 (a security hardening — it closed a DLL-hijacking vector). Libraries are expected
 to call `os.add_dll_directory` explicitly. Torch does. CTranslate2 does not.
 
-That is half of it. The new search order belongs to the *caller*, not to the
-process: `ctypes` asks for it, while CTranslate2 calls plain `LoadLibrary`, which
-still reads `PATH` and ignores `add_dll_directory`. So the two can disagree about
-the same file, in either direction. What they share is that a DLL already loaded
-is found by name, which is why `cuda.py` loads it by full path first.
-
 Result: installing the libraries changed **nothing**. The GPU enumerated, the
 model constructed, and the first inference died on `cublas64_12.dll is not
 found`.

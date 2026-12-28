@@ -81,8 +81,6 @@ class CudaTests(unittest.TestCase):
             self.assertUses(folder)
 
     def test_the_toolkit_with_no_environment_at_all(self):
-        # An app started from an Explorer older than the install sees no PATH
-        # and no CUDA_PATH.
         self.put(self.toolkits, "v12.8", "bin")
         self.assertUses(self.put(self.toolkits, "v12.10", "bin"))
 
