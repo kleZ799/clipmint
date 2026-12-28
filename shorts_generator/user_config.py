@@ -193,6 +193,33 @@ def set_output_root(path: str) -> Path:
     return resolved
 
 
+def _picked_dir(video) -> Path:
+    import hashlib
+    where = os.path.normcase(str(Path(video).resolve()))
+    return config_dir() / "picked" / hashlib.sha1(where.encode("utf-8")).hexdigest()[:16]
+
+
+def pick(video) -> None:
+    """Remember a video of the person's own, to be used where it is.
+
+    What is made from it is kept with the settings, which stay put when the save
+    location changes. Beside the video there may be an .srt of theirs with the
+    same name.
+    """
+    _picked_dir(video).mkdir(parents=True, exist_ok=True)
+
+
+def is_picked(video) -> bool:
+    return _picked_dir(video).is_dir()
+
+
+def side_file(video, suffix: str) -> Path:
+    """Where to keep something made from a video: beside it, unless it was picked."""
+    if is_picked(video):
+        return _picked_dir(video) / (Path(video).stem + suffix)
+    return Path(video).with_suffix(suffix)
+
+
 def source_dir() -> Path:
     """Where full downloaded videos and their transcripts live."""
     raw = os.getenv("LOCAL_OUTPUT_DIR", "").strip()

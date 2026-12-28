@@ -70,6 +70,8 @@ def _cache_candidates(media_path: str) -> List[Path]:
     media = Path(media_path)
     name = media.stem + ".srt"
 
+    if user_config.is_picked(media):
+        return [user_config.side_file(media, ".srt")]
     candidates = [media.with_suffix(".srt")]
     try:
         candidates.append(user_config.source_dir() / name)

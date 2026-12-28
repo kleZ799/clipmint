@@ -480,6 +480,37 @@ def _serve(port: int) -> None:
         traceback.print_exc()
 
 
+class PageApi:
+    """What the page can ask of the window it is in."""
+
+    def __init__(self):
+        # pywebview only notes where files are while something listens for them.
+        from webview.dom import _dnd_state
+        self._seen = _dnd_state
+        self._seen["num_listeners"] += 1
+
+    def use_in_place(self, name: str, size: int) -> Optional[dict]:
+        """The video just picked or dropped, used where it is, or None to copy it."""
+        paths = [path for _, path in self._seen["paths"]]
+        self._seen["paths"].clear()
+        try:
+            from webapp.server import use_in_place
+            for path in reversed(paths):
+                if os.path.basename(path) == name and os.path.getsize(path) == size:
+                    return use_in_place(path)
+        except Exception as e:  # noqa: BLE001 - copying it still works
+            print(f"[upload] could not use the video where it is ({e})", flush=True)
+        return None
+
+
+def _page_api() -> Optional[PageApi]:
+    try:
+        return PageApi()
+    except Exception as e:  # noqa: BLE001 - a pywebview that keeps this elsewhere
+        print(f"[upload] videos will be copied in ({e})", flush=True)
+        return None
+
+
 def _quit(code: int = 0) -> None:
     """End the process now, whatever is still running in it.
 
@@ -564,7 +595,8 @@ def main() -> int:
     if webview is not None:
         try:
             window = webview.create_window(APP_NAME, url, width=1280,
-                                           height=900, min_size=(900, 640))
+                                           height=900, min_size=(900, 640),
+                                           js_api=_page_api())
             # Versions up to 1.40.4 start their replacement hidden, and they
             # are the ones doing the restarting. Windows only applies that to
             # the first show, so asking a second time brings the window up.

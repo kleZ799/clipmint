@@ -2826,9 +2826,25 @@ async function takeFiles(list) {
   if (srt) await uploadSrt(srt);
 }
 
+// The video where it already is. Only the app's own window can say where that
+// is, so anywhere else this is null and the video is copied in.
+async function inPlace(file) {
+  const page = window.pywebview && window.pywebview.api;
+  const view = window.chrome && window.chrome.webview;
+  if (!page || !page.use_in_place || !view || !view.postMessageWithAdditionalObjects) return null;
+  try {
+    view.postMessageWithAdditionalObjects("FilesDropped", [file]);
+    return await page.use_in_place(file.name, file.size);
+  } catch (e) {
+    return null;
+  }
+}
+
 // In a form, never as the body itself: the app's window reads a bare file whole
 // into memory before sending it, and a long video crashes it to a blank page.
-function sendVideo(file) {
+async function sendVideo(file) {
+  const here = await inPlace(file);
+  if (here) return here;
   const fd = new FormData();
   fd.append("file", file);
   return api(`/api/upload?name=${encodeURIComponent(file.name)}`, { method: "POST", body: fd });
