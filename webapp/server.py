@@ -9,6 +9,7 @@ Run it with:
 import asyncio
 import contextlib
 import copy
+import errno
 import json
 import os
 import re
@@ -2157,22 +2158,57 @@ async def resolve(req: ResolveRequest) -> dict:
     return {"type": "channel", "videos": videos}
 
 
+def _disk_error(e: OSError, size: int = 0) -> str:
+    """What to tell someone whose video could not be saved."""
+    if e.errno == errno.ENOSPC or getattr(e, "winerror", None) in (39, 112):
+        need = f" This video needs {size / 1e9:.1f} GB." if size >= 1e8 else ""
+        return ("There isn't enough free space on the disk ClipMint saves to."
+                f"{need} Free some up, then add the video again.")
+    return f"The video couldn't be saved to {UPLOAD_DIR.resolve()}: {e.strerror or e}"
+
+
 @app.post("/api/upload")
-async def upload(file: UploadFile = File(...)) -> dict:
-    """Accept a dropped video file and return the path to run it from."""
-    name = os.path.basename(file.filename or "upload.mp4")
+async def upload(request: Request, name: str) -> dict:
+    """Save a dropped video file and return the path to run it from.
+
+    The body is the file itself, not a form. A form is first written whole to
+    the system's temp folder and then copied here, so a long video needed twice
+    its size free, and a full temp disk failed as "There was an error parsing
+    the body" before any of this ran.
+    """
+    name = os.path.basename(name.replace("\\", "/")) or "upload.mp4"
     if Path(name).suffix.lower() not in VIDEO_SUFFIXES:
         raise HTTPException(400, f"{Path(name).suffix or 'That file type'} isn't a video format I can read.")
 
+    length = request.headers.get("content-length", "")
+    size = int(length) if length.isdigit() else 0
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", name)
     dest = UPLOAD_DIR / safe
-    n = 1
-    while dest.exists():
-        dest = UPLOAD_DIR / f"{Path(safe).stem}_{n}{Path(safe).suffix}"
-        n += 1
-
-    with dest.open("wb") as out:
-        shutil.copyfileobj(file.file, out)
+    made = False
+    try:
+        if size > shutil.disk_usage(UPLOAD_DIR).free:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        n = 1
+        while True:
+            try:
+                out = dest.open("xb")   # two uploads at once never share a file
+                break
+            except FileExistsError:
+                dest = UPLOAD_DIR / f"{Path(safe).stem}_{n}{Path(safe).suffix}"
+                n += 1
+        made = True
+        with out:
+            async for chunk in request.stream():
+                await asyncio.to_thread(out.write, chunk)
+    except BaseException as e:
+        # Half a video is no use to anyone, and it takes up the space.
+        if made:
+            with contextlib.suppress(OSError):
+                dest.unlink()
+        if isinstance(e, OSError):
+            print(f"[upload] could not save {size} bytes: {e}", flush=True)
+            raise HTTPException(507, _disk_error(e, size)) from e
+        raise
 
     return {"type": "video", "source": str(dest.resolve()), "name": dest.name,
             "size": dest.stat().st_size}

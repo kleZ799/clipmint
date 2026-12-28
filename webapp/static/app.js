@@ -2826,16 +2826,20 @@ async function takeFiles(list) {
   if (srt) await uploadSrt(srt);
 }
 
+// The file goes as the body itself, so the server writes it once, straight to
+// ClipMint's folder. A form is copied through the system's temp folder first.
+function sendVideo(file) {
+  return api(`/api/upload?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+}
+
 async function uploadFile(file) {
   showErr("");
   const drop = $("drop");
   const big = drop.querySelector(".big");
   drop.classList.add("busy");
   big.textContent = `Copying ${file.name}…`;
-  const fd = new FormData();
-  fd.append("file", file);
   try {
-    const d = await api("/api/upload", { method: "POST", body: fd });
+    const d = await sendVideo(file);
     setSource(d.source, `${d.name} · ${fmtSize(d.size)}`);
     source.file = true;
     showSrt(null);
@@ -3320,12 +3324,10 @@ $("lookFileInput").onchange = async () => {
   const file = $("lookFileInput").files[0];
   $("lookFileInput").value = "";
   if (!file) return;
-  const fd = new FormData();
-  fd.append("file", file);
   $("lookMsg").textContent = I18N.t("Reading the file…");
   $("lookMsg").classList.remove("hidden");
   try {
-    const d = await api("/api/upload", { method: "POST", body: fd });
+    const d = await sendVideo(file);
     $("lookSrc").value = file.name;
     matchLook(d.source);
   } catch (e) {
