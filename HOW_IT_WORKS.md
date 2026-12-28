@@ -3327,7 +3327,8 @@ same card into `#fbFail`, under the error, with the error already typed and
 the account name taken out of any path in it. API keys are cut to how they start
 (`hide_keys()` in `config.py`): on the way into the run's error and log, and
 again in `feedback_url()`, the last stop before the text leaves the app.
-`_KeylessLog` in `desktop.py` does the same for `app.log`. Someone
+`_KeylessLog` in `desktop.py` does the same for `app.log`, on the bytes entering the
+file, because yt-dlp prints to `sys.stderr.buffer` and skips the text stream. Someone
 had pasted a key into the link box, and the error quoted it. A run the user
 stopped does not ask. Links stop opening on Windows a little past 2,000 characters, so
 `feedback_url()` shortens what will not fit, and the page then copies the whole

@@ -8,6 +8,7 @@ from unittest import mock
 from urllib.parse import unquote_plus
 
 from fastapi import HTTPException
+from yt_dlp.utils import write_string
 
 from shorts_generator.config import hide_keys, is_a_key
 from webapp import opener, server
@@ -81,6 +82,8 @@ class AppLogTest(unittest.TestCase):
                     log = sys.stderr
                     for key in KEYS.values():
                         print(f"ERROR: [generic] {key}: no such page", file=log)
+                        # The way yt-dlp prints: to the bytes under the stream.
+                        write_string(f"yt-dlp: {key}: refused\n", log)
                     print("naïve → fine", file=log)
                     self.assertFalse(log.isatty())
                     log.close()
@@ -91,6 +94,7 @@ class AppLogTest(unittest.TestCase):
         for start, key in KEYS.items():
             self.assertNotIn(key, said)
             self.assertIn(f"{start}…: no such page", said)
+            self.assertIn(f"yt-dlp: {start}…: refused", said)
         self.assertIn("naïve → fine", said)
 
 

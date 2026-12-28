@@ -117,22 +117,27 @@ def _stream_is_usable(stream) -> bool:
         return False
 
 
-class _KeylessLog(io.TextIOWrapper):
+class _KeylessLog(io.BufferedWriter):
     """app.log, with API keys cut down to how they start.
 
     Libraries print here directly: yt-dlp quotes a link it could not open, and
     people paste keys into the link box. This is the file they are asked to
     send when something breaks.
+
+    The bytes going into the file, not the text on the way there: yt-dlp
+    writes to `sys.stderr.buffer`, which a text stream never sees.
     """
 
-    def write(self, text: str) -> int:
+    def write(self, data) -> int:
+        data = bytes(data)
         try:
             # Here rather than at the top, so starting up does not wait for it.
             from shorts_generator.config import hide_keys
-            super().write(hide_keys(text))
+            text = data.decode("utf-8", "surrogateescape")
+            super().write(hide_keys(text).encode("utf-8", "surrogateescape"))
         except ImportError:
-            super().write(text)
-        return len(text)
+            super().write(data)
+        return len(data)
 
 
 def _attach_streams() -> None:
@@ -153,8 +158,8 @@ def _attach_streams() -> None:
         return
 
     try:
-        log = _KeylessLog(open(os.path.join(os.getcwd(), LOG_FILENAME), "ab"),
-                          encoding="utf-8", line_buffering=True)
+        raw = open(os.path.join(os.getcwd(), LOG_FILENAME), "ab", buffering=0)
+        log = io.TextIOWrapper(_KeylessLog(raw), encoding="utf-8", line_buffering=True)
         log.write(f"\n--- {APP_NAME} started {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
     except OSError:
         log = open(os.devnull, "w")
