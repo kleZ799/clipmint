@@ -8,7 +8,7 @@ AMF on AMD. That needs only the graphics driver the machine already has, and
 it frees the CPU for everything else.
 
 **Transcription** runs on CTranslate2, which can use an NVIDIA GPU through
-CUDA -- but only if NVIDIA's CUDA maths libraries (cuBLAS, cuDNN) are present.
+CUDA -- but only if NVIDIA's CUDA maths libraries are present. See cuda.py.
 The published single-file builds leave those out on purpose: they would add
 about 2 GB to every download. So on most NVIDIA machines the GPU is *there*,
 CTranslate2 counts it, the run starts on it, and then dies looking for
@@ -66,6 +66,7 @@ _probed: Optional[Tuple[str, str]] = None       # the working hardware encoder, 
 _probe_done = False
 _broken: set = set()                            # hardware encoders that failed mid-run
 _cuda_failed = False
+_cuda_error = ""                                # what it said, for the Processor box
 _announced: Dict[str, str] = {}
 
 
@@ -84,10 +85,10 @@ def _say(key: str, message: str) -> None:
 
 def reset_run() -> None:
     """Forget encoders that failed during the last run; give them another go."""
-    global _cuda_failed
+    global _cuda_failed, _cuda_error
     with _lock:
         _broken.clear()
-    _cuda_failed = False
+    _cuda_failed, _cuda_error = False, ""
 
 
 # --- video ----------------------------------------------------------------
@@ -208,31 +209,36 @@ def _require_picture(cmd: List[str], what: str, cwd: Optional[str]) -> None:
 
 # --- transcription --------------------------------------------------------
 
-# What CTranslate2 4.x needs from NVIDIA to run on CUDA, per platform.
-_CUDA_LIBS = {
-    "nt": ("cublas64_12.dll", "cudnn64_9.dll"),
-    "posix": ("libcublas.so.12", "libcudnn.so.9"),
-}
+# What CTranslate2 4.x needs from NVIDIA to run on CUDA on Linux. Windows has
+# its own search, in cuda.py.
+_LINUX_CUDA_LIBS = ("libcublas.so.12", "libcudnn.so.9")
 
 
-def _missing_cuda_libs() -> List[str]:
-    """The CUDA libraries CTranslate2 needs that cannot be loaded here."""
-    if sys.platform == "darwin":
-        return []
-    names = _CUDA_LIBS.get(os.name, ())
+def _cuda_problem(engine: str) -> str:
+    """Why this version of CTranslate2 cannot use CUDA here; "" if it can."""
+    from . import cuda
+    if cuda.WINDOWS:
+        return cuda.problem(engine)
     missing = []
-    for lib in names:
+    for lib in _LINUX_CUDA_LIBS:
         try:
-            (ctypes.WinDLL if os.name == "nt" else ctypes.CDLL)(lib)
+            ctypes.CDLL(lib)
         except OSError:
             missing.append(lib)
-    return missing
+    if missing:
+        return (f"NVIDIA's CUDA libraries are not installed ({', '.join(missing)} "
+                "missing) - the download leaves them out to stay small")
+    return ""
 
 
-def mark_cuda_failed() -> None:
+def _first_line(error: object) -> str:
+    return (str(error).strip().splitlines() or [""])[0][:140]
+
+
+def mark_cuda_failed(error: object = "") -> None:
     """A real transcription failed on CUDA: stay off it for the rest of the run."""
-    global _cuda_failed
-    _cuda_failed = True
+    global _cuda_failed, _cuda_error
+    _cuda_failed, _cuda_error = True, _first_line(error)
 
 
 def whisper_device(register: Optional[Callable[[], None]] = None) -> Tuple[str, str]:
@@ -240,7 +246,15 @@ def whisper_device(register: Optional[Callable[[], None]] = None) -> Tuple[str, 
     from .config import LOCAL_WHISPER_DEVICE
     forced = (LOCAL_WHISPER_DEVICE or "auto").strip().lower()
     if forced not in ("", "auto"):
-        return forced, f"LOCAL_WHISPER_DEVICE is set to {forced}"
+        why = f"LOCAL_WHISPER_DEVICE is set to {forced}"
+        if forced == "cuda":
+            try:
+                import ctranslate2  # type: ignore
+                problem = _cuda_problem(ctranslate2.__version__)
+            except Exception as e:
+                problem = _first_line(e)
+            why += f", but {problem}" if problem else ""
+        return forced, why
 
     m = mode()
     if m == "cpu":
@@ -249,21 +263,22 @@ def whisper_device(register: Optional[Callable[[], None]] = None) -> Tuple[str, 
         return "cpu", ("the transcription engine cannot use Apple GPUs - it runs on "
                        "the CPU, and video encoding uses the GPU instead")
     if _cuda_failed:
-        return "cpu", "the GPU failed earlier in this run"
+        return "cpu", ("the CUDA libraries loaded, but the GPU failed earlier in this run"
+                       + (f" ({_cuda_error})" if _cuda_error else ""))
     if register:
         register()
     try:
         import ctranslate2  # type: ignore
         count = ctranslate2.get_cuda_device_count()
-    except Exception:
-        count = 0
+    except Exception as e:
+        return "cpu", ("the transcription engine could not check for an NVIDIA GPU "
+                       f"({_first_line(e)})")
     if count <= 0:
         return "cpu", "there is no NVIDIA GPU"
-    missing = _missing_cuda_libs()
-    if missing:
-        return "cpu", ("there is an NVIDIA GPU, but NVIDIA's CUDA libraries are not "
-                       f"installed ({', '.join(missing)} missing) - the download leaves "
-                       "them out to stay small. Video encoding still uses the GPU")
+    problem = _cuda_problem(ctranslate2.__version__)
+    if problem:
+        return "cpu", (f"there is an NVIDIA GPU, but {problem}. Video encoding still "
+                       "uses the GPU")
     return "cuda", "NVIDIA GPU with CUDA"
 
 

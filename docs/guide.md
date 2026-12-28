@@ -278,11 +278,12 @@ fastest thing this computer really has), **GPU**, or **CPU only**.
 
 On Automatic, video is encoded on the graphics chip — NVIDIA, Intel, AMD or a
 Mac's — which roughly halves render time, and transcription uses an NVIDIA GPU
-when NVIDIA's CUDA libraries are there. Each is tested before it is used, so a
-driver that claims more than it can do falls back to the CPU instead of
-failing, and the panel says in plain words what is being used and why. If a
-graphics driver keeps misbehaving, **CPU only** never touches it. The choice
-applies from the next clip, even on a paused run.
+when NVIDIA's CUDA libraries are there ([how to add them on
+Windows](install.md#windows)). Each is tested before it is used, so a driver
+that claims more than it can do falls back to the CPU instead of failing, and
+the panel says in plain words what is being used and why. If a graphics driver
+keeps misbehaving, **CPU only** never touches it. The choice applies from the
+next clip, even on a paused run.
 
 Two more settings in the same box decide how much of the computer a run takes:
 

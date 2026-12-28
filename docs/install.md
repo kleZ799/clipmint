@@ -27,11 +27,27 @@ after the download.
 The first launch is slow: it's one file that unpacks itself each time. After this,
 ClipMint updates itself.
 
-**Got an NVIDIA card?** The download encodes video on it but transcribes on the
-CPU: NVIDIA's CUDA libraries are 2 GB, and a single-file app would unpack them on
-every launch. For transcription about 5x faster, build the folder version from
-source: `pip install -r requirements-nvidia.txt`, then `python build_exe.py`
-([details](from-source.md)).
+**Got an NVIDIA card?** The download encodes video on it straight away.
+Transcribing on it, about 5x faster than the CPU, also needs NVIDIA's CUDA
+libraries. They are too big to put in a single-file app that unpacks itself on
+every launch, so you install them once:
+
+1. Install [CUDA Toolkit 12](https://developer.nvidia.com/cuda-toolkit-archive),
+   any 12.x, or run `winget install --id Nvidia.CUDA --version 12.8 --exact`.
+   CUDA 13 has different files and does not work, though it can be installed
+   beside 12.
+2. Restart ClipMint. The Processor box, under the live preview, should now say
+   **Transcription: NVIDIA GPU (CUDA)**. If it doesn't, the line below says why.
+
+Nothing has to be copied or added to `PATH`. ClipMint looks in `CUDA_PATH`,
+NVIDIA's usual folders under Program Files, its own folder, and `PATH`. If yours
+are somewhere else, put `CUDA_DLL_DIR=D:\that\folder` in a file called `.env`
+beside `ClipMint.exe`. Copying the files yourself? `cublas64_12.dll` does not
+work without `cublasLt64_12.dll` in the same folder.
+
+You don't need cuDNN, or any folder made for it: the transcription engine in the
+download no longer uses it. From source, an engine (`ctranslate2`) older than 4.6.3
+does, and `pip install -r requirements-nvidia.txt` in the same environment adds it.
 
 ### Is it safe?
 
