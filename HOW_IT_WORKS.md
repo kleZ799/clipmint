@@ -5016,7 +5016,7 @@ rather than guessing from what the button last did.
 | Route | Purpose |
 |---|---|
 | `POST /api/resolve` | Classify a pasted link: single video, or a channel to pick from. **400** for an API key pasted there by mistake |
-| `POST /api/upload?name=` | Save a dropped video file (the body is the file itself, written once), return a path to run from; 507 when the disk is full |
+| `POST /api/upload?name=` | Save a dropped video file (a form, written once as it arrives), return a path to run from; 507 when the disk is full |
 | `POST /api/layout/preview` | Parse a layout prompt without running anything — powers the live preview. Takes `aspect_ratio` and `content_kind` picks and `use_llm` (false for the quick keyword reading). Returns the model's `reply`, and `reading: true` when it has not answered within 15s |
 | `POST /api/jobs` | Enqueue a job. Returns immediately with an id, or **428** if no LLM key is set. `content_kind` (`stream`, `vlog`, `podcast`, `tutorial`, `sports`, `other`) beats the prompt's words; omit it or send `auto` to leave it to them |
 

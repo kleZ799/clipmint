@@ -18,11 +18,19 @@ import asyncio  # noqa: E402
 from webapp import server  # noqa: E402
 
 
+HEAD = (b'--edge\r\nContent-Disposition: form-data; name="file"; filename="a.mp4"\r\n'
+        b"Content-Type: video/mp4\r\n\r\n")
+TAIL = b"\r\n--edge--\r\n"
+
+
 class FakeRequest:
-    def __init__(self, chunks, length=None, fail=None):
-        self.chunks, self.fail = chunks, fail
-        size = sum(map(len, chunks)) if length is None else length
-        self.headers = {"content-length": str(size)}
+    """A form with one file in it, arriving in the chunks given."""
+
+    def __init__(self, chunks, length=None, fail=None, kind="multipart/form-data; boundary=edge",
+                 tail=TAIL):
+        self.chunks, self.fail = [HEAD, *chunks, tail], fail
+        size = sum(map(len, self.chunks)) if length is None else length
+        self.headers = {"content-length": str(size), "content-type": kind}
 
     async def stream(self):
         for chunk in self.chunks:
@@ -46,6 +54,23 @@ class UploadTest(unittest.TestCase):
         first, second = self.send(), self.send(chunks=[b"xyz"])
         self.assertEqual(Path(first["source"]).read_bytes(), b"abcd")
         self.assertEqual((second["name"], second["size"]), ("talk_1.mp4", 3))
+
+    def test_only_the_file_is_written_however_the_form_is_cut(self):
+        video = b"\r\n--edg\r\n--\r\n" + bytes(range(256)) + b"\r\n--edge"[:-1] + b"\r\n"
+        body = HEAD + video + TAIL
+        for size in (1, 7, 64, len(body)):
+            request = FakeRequest([])
+            request.chunks = [body[i:i + size] for i in range(0, len(body), size)]
+            saved = asyncio.run(server.upload(request, "talk.mp4"))
+            self.assertEqual(Path(saved["source"]).read_bytes(), video)
+
+    def test_half_a_form_or_none_leaves_nothing(self):
+        for broken in ({"tail": b""}, {"kind": "video/mp4"}, {"kind": "multipart/form-data"},
+                       {"kind": "multipart/form-data; boundary=other"}):
+            with self.subTest(broken), self.assertRaises(HTTPException) as no:
+                self.send(**broken)
+            self.assertEqual(no.exception.status_code, 400)
+            self.assertEqual(list(self.folder.iterdir()), [])
 
     def test_name_cannot_leave_the_folder(self):
         for name in ("../../evil.mp4", "..\\..\\evil.mp4"):
