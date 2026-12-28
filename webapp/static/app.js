@@ -4083,7 +4083,7 @@ async function finish(s) {
   $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   // The whole point of the wait: show the best clip playing, straight away.
   const first = clips.findIndex((c) => c.job_id === s.id);
-  setTimeout(() => openMini(first > -1 ? first : 0), 700);
+  if (first > -1) setTimeout(() => openMini(first), 700);
   toast(`${made} clip${made > 1 ? "s" : ""} ready, ranked best first — open one for its title and tags.`);
   // After the mini player is up, so the first thing they see is their clip.
   setTimeout(openSubscribe, 1800);
@@ -4092,15 +4092,28 @@ async function finish(s) {
 // ---------------------------------------------------------------- results
 
 // Everything ever rendered that is still on disk — not just this session's run.
-async function loadLibrary() {
+//
+// A read that fails leaves the list as it was and tries again by itself. It
+// used to empty the list, and every clip was gone until the app was reopened.
+let libAsked = 0, libDrawn = 0, libRetry = null;
+
+async function loadLibrary(tries = 0) {
+  const mine = ++libAsked;
+  clearTimeout(libRetry);
   try {
     const d = await api("/api/library");
+    // Two reads can overlap; an older answer must not replace a newer one.
+    if (mine < libDrawn) return clips.length;
+    libDrawn = mine;
     runs = d.runs || [];
     // Clips made before this version count as having used the app, so the
     // strip shows for people who installed long before it existed.
     if (runs.length) feedbackHadClips();
   } catch (_) {
-    runs = [];
+    if (mine === libAsked && tries < 10) {
+      libRetry = setTimeout(() => loadLibrary(tries + 1), Math.min(1000 * 2 ** tries, 15000));
+    }
+    return clips.length;
   }
   clips = [];
   runs.forEach((r) => r.clips.forEach((c) => {
