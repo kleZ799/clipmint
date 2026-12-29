@@ -168,6 +168,7 @@ The knobs that change output quality most, in order:
 | `TITLE_OPTIONS` | `shorts_generator/seo.py` | Titles written per clip for you to choose from, `5` by default |
 | `STAGE_ATTEMPTS` / `CLIP_ATTEMPTS` | `webapp/jobs.py` | How many times a stage, or one clip's render, is tried before a run gives up, `3` each |
 | Processor | Under the live preview, or `PROCESSOR` in `.env` | `auto` (default), `gpu` or `cpu` — what encodes video and runs transcription. `LOCAL_WHISPER_DEVICE`, if set, still pins transcription |
+| `CUDA_DLL_DIR` | `.env` | Windows: the folder with NVIDIA's CUDA libraries, when they are installed in a custom location |
 | How much of the computer to use | Processor box, or `POWER` in `.env` | `balanced` (default), `light` or `full` — ffmpeg, Whisper and OpenCV threads, and whether other programs go first |
 | Memory limit | Processor box, or `MEMORY_LIMIT` in `.env` | `auto` (default), `2`, `4` or `6` GB. A target the run plans for, not a hard cap |
 | `SCORE_THRESHOLD` | `shorts_generator/faces.py` | How sure YuNet must be to count a face, `0.7`. Raise it if a crop keeps catching faces in the game |

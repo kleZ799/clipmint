@@ -291,6 +291,7 @@ shorts_generator/
 ├── vision.py               what each clip shows, from four of its frames
 ├── faces.py                face detection: YuNet, with Haar as the fallback
 ├── accel.py                which processor encodes video and runs Whisper
+├── cuda.py                 finds NVIDIA's CUDA libraries on Windows and loads them
 ├── picture.py              whether a file has a picture, and where it stops
 ├── seo.py                  Shorts, Reels and TikTok packaging, all ranked
 ├── playbook.py             the growth playbook: bundled, fetched, overridable
@@ -1554,12 +1555,14 @@ from a part with nothing to watch. `picture_seconds()` reads the stream's own
 duration, or the `DURATION` tag mkv and webm keep it in, and ignores cover art.
 
 **Transcription** runs on CTranslate2, which uses an NVIDIA GPU through CUDA —
-but only with NVIDIA's cuBLAS and cuDNN, which the published single-file builds
-leave out (~2 GB). The old check asked CTranslate2 whether it could *count* a
+but only with NVIDIA's cuBLAS (and cuDNN, before CTranslate2 4.6.3), which the
+published single-file builds leave out (~2 GB). The old check asked CTranslate2 whether it could *count* a
 GPU, which it can on any NVIDIA machine, so packaged builds started on CUDA and
 died on the first window looking for `cublas64_12.dll`. `whisper_device()` now
-also loads the libraries with `ctypes` first; a missing one means the CPU and a
-sentence saying so. A CUDA failure mid-run still falls back, and
+also loads the libraries with `ctypes` first; one that is missing or will not
+load means the CPU and a sentence saying why. On Windows `cuda.py` looks for them
+in `CUDA_DLL_DIR`, the pip wheels, the build itself, `CUDA_PATH`, NVIDIA's folders
+under Program Files, beside the exe, and `PATH`. A CUDA failure mid-run still falls back, and
 `mark_cuda_failed()` keeps the rest of the run off the GPU. On a Mac the engine
 has no GPU path at all, and the reason says that too.
 
@@ -2414,13 +2417,11 @@ component a reasonable-sounding question*:
    used). So the import raised `ImportError`, the handler swallowed it, and
    every machine took the CPU path. The correct probe is
    `ctranslate2.get_cuda_device_count() > 0`.
-2. **Register the DLL directories.** `nvidia-cublas-cu12` and
-   `nvidia-cudnn-cu12` install their DLLs under `site-packages/nvidia/*/bin`.
-   Python 3.8+ removed the current directory and `PATH` from the DLL search
-   order, and CTranslate2 — unlike torch — never calls `os.add_dll_directory`
-   for them. So *installing the wheels changes nothing*: the device counts, the
-   model constructs, and the first `encode()` dies on `cublas64_12.dll is not
-   found`.
+2. **Load the DLLs by full path.** The wheels install them under
+   `site-packages/nvidia/*/bin`, and NVIDIA's installer under Program Files.
+   `ctypes` does not search `PATH` (Python 3.8+), and CTranslate2 calls plain
+   `LoadLibraryA`, which ignores `os.add_dll_directory`. A DLL already loaded is
+   found by name in both cases, so `cuda.py` loads each one by its full path.
 3. **Ship them.** PyInstaller cannot see a dependency that is resolved by DLL
    search path rather than by import, so the build needs
    `--collect-binaries nvidia`.
@@ -3890,7 +3891,7 @@ pywebview finds the system's own `python3-gi` and opens a real window.
 CUDA wheels put their `.so` files under `site-packages/nvidia/*/lib`, and the
 dynamic linker reads `LD_LIBRARY_PATH` once, at exec. Windows can call
 `add_dll_directory` from inside the already-running process, which is exactly
-what `transcriber.py` does; Linux has no equivalent, so bundling them would add
+what `cuda.py` does; Linux has no equivalent, so bundling them would add
 two gigabytes CTranslate2 could never load.
 
 **Programs it starts get the host's environment, not the build's.** The

@@ -27,11 +27,17 @@ after the download.
 The first launch is slow: it's one file that unpacks itself each time. After this,
 ClipMint updates itself.
 
-**Got an NVIDIA card?** The download encodes video on it but transcribes on the
-CPU: NVIDIA's CUDA libraries are 2 GB, and a single-file app would unpack them on
-every launch. For transcription about 5x faster, build the folder version from
-source: `pip install -r requirements-nvidia.txt`, then `python build_exe.py`
-([details](from-source.md)).
+**Got an NVIDIA card?** The download encodes video on it. To transcribe on it
+too, about 5x faster than on the CPU, install NVIDIA's CUDA libraries:
+
+1. Install [CUDA Toolkit 12](https://developer.nvidia.com/cuda-toolkit-archive)
+   (any 12.x; version 13 is not supported), or run
+   `winget install --id Nvidia.CUDA --version 12.8 --exact`.
+2. Restart ClipMint. The Processor box, under the live preview, shows
+   **Transcription: NVIDIA GPU (CUDA)**, or the reason it is using the CPU.
+
+If CUDA is installed in a custom location, put `CUDA_DLL_DIR=D:\that\folder` in a
+file called `.env` beside `ClipMint.exe`.
 
 ### Is it safe?
 

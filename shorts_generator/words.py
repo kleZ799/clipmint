@@ -219,7 +219,7 @@ def hear_language(path: str, segments: List[Dict]) -> Optional[str]:
                   f"({(str(e).splitlines() or [''])[0][:120]})", flush=True)
             if device == "cuda":
                 from . import accel
-                accel.mark_cuda_failed()
+                accel.mark_cuda_failed(e)
             continue
         finally:
             release()
@@ -327,7 +327,7 @@ def transcribe_words(path: str, language: Optional[str] = None) -> List[Dict]:
                       flush=True)
                 return []
             from . import accel
-            accel.mark_cuda_failed()
+            accel.mark_cuda_failed(e)
             print(f"[words] the GPU stopped ({str(e).splitlines()[0][:120]}) - "
                   f"listening on the CPU instead", flush=True)
         try:
