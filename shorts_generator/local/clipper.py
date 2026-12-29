@@ -467,8 +467,7 @@ def crop_highlights_local(
 ) -> List[Dict]:
     out_dir = out_dir or LOCAL_OUTPUT_DIR
     os.makedirs(out_dir, exist_ok=True)
-    results: List[Dict] = []
-    for i, h in enumerate(highlights, 1):
+    def render(i: int, h: Dict) -> Dict:
         out_path = os.path.join(out_dir, f"{name_prefix}_{i:02d}.mp4")
         print(f"[clip/local] {i}/{len(highlights)}: {h.get('title', '(untitled)')}", flush=True)
         try:
@@ -481,8 +480,9 @@ def crop_highlights_local(
                 target_resolution=target_resolution,
                 frame=h.get("frame"),
             )
-            results.append({**h, "clip_url": out_path, "layout": info})
+            return {**h, "clip_url": out_path, "layout": info}
         except Exception as e:
             print(f"[clip/local] {i} failed: {e}", flush=True)
-            results.append({**h, "clip_url": None, "error": str(e)})
-    return results
+            return {**h, "clip_url": None, "error": str(e)}
+
+    return accel.each_clip(render, highlights)

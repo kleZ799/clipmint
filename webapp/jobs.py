@@ -2021,19 +2021,20 @@ class _JobStdout(io.TextIOBase):
     def __init__(self, store: "JobStore", job: Job) -> None:
         self._store = store
         self._job = job
-        self._buf = ""
+        # Clips rendered side by side print from threads of their own, and a
+        # print arrives in pieces.
+        self._mine = threading.local()
 
     def write(self, s: str) -> int:
-        self._buf += s
-        while "\n" in self._buf:
-            line, self._buf = self._buf.split("\n", 1)
+        *lines, self._mine.buf = (getattr(self._mine, "buf", "") + s).split("\n")
+        for line in lines:
             self._store._log(self._job, line)
         return len(s)
 
     def flush(self) -> None:
-        if self._buf.strip():
-            self._store._log(self._job, self._buf)
-            self._buf = ""
+        buf, self._mine.buf = getattr(self._mine, "buf", ""), ""
+        if buf.strip():
+            self._store._log(self._job, buf)
 
 
 STORE = JobStore()

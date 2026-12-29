@@ -288,7 +288,8 @@ Two more settings in the same box decide how much of the computer a run takes:
 
 - **How much of this computer to use.** **Balanced** is the default: about half
   the processor, at most, and other programs go first. **Light** uses less
-  again and takes longer. **Full speed** removes the caps.
+  again and takes longer. **Full speed** removes the caps, and renders clips side
+  by side on NVIDIA cards with more than one video encoder.
 - **Memory limit.** **Automatic** goes by how much memory the computer has. **2**,
   **4** or **6 GB** makes ClipMint pick smaller settings to fit. It covers
   transcribing and rendering, not the app's own window, and it's a target rather

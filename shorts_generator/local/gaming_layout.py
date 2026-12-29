@@ -536,8 +536,7 @@ def render_stacked_highlights(
     (its "cam_mark") wins over it."""
     out_dir = out_dir or LOCAL_OUTPUT_DIR
     os.makedirs(out_dir, exist_ok=True)
-    results: List[Dict] = []
-    for i, h in enumerate(highlights, 1):
+    def render(i: int, h: Dict) -> Dict:
         out_path = os.path.join(out_dir, f"{name_prefix}_{i:02d}.mp4")
         print(f"[stack] {i}/{len(highlights)}: {h.get('title', '(untitled)')}", flush=True)
         try:
@@ -550,8 +549,9 @@ def render_stacked_highlights(
                 frame=h.get("frame"),
                 cam_mark=h.get("cam_mark") or cam_mark,
             )
-            results.append({**h, "clip_url": out_path, "layout": info})
+            return {**h, "clip_url": out_path, "layout": info}
         except Exception as e:
             print(f"[stack] {i} failed: {e}", flush=True)
-            results.append({**h, "clip_url": None, "error": str(e)})
-    return results
+            return {**h, "clip_url": None, "error": str(e)}
+
+    return accel.each_clip(render, highlights)

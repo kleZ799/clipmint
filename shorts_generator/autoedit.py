@@ -1209,7 +1209,8 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
     if opts.broll and llm_fn is not None and plans:
         _plan_broll(plans, llm_fn)
 
-    for i, (r, plan) in enumerate(plans, 1):
+    def edit(i: int, item: Tuple[Dict, Plan]) -> None:
+        r, plan = item
         name = os.path.basename(plan.path)
         try:
             print(f"[edit] {len(todo) + i}/{steps}: editing {name}", flush=True)
@@ -1218,9 +1219,9 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
             first = (str(e).strip().splitlines() or [e.__class__.__name__])[-1][:200]
             print(f"[edit] could not edit {name} ({first}) - keeping the plain cut",
                   flush=True)
-            continue
+            return
         if not info:
-            continue
+            return
         r["edit"] = info
         # Kept with the clip, so its captions can be corrected later and
         # burned again without listening to it a second time.
@@ -1263,6 +1264,8 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
             if peak is not None and start is not None:
                 r["hook_peak_offset"] = round(remap(float(peak) - float(start),
                                                     plan.keeps), 3)
+
+    accel.each_clip(edit, plans)
 
 
 def _plan_broll(plans: List[Tuple[Dict, Plan]], llm_fn) -> None:
