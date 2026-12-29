@@ -1,4 +1,5 @@
 """A video on this computer is used where it is, and nothing beside it is touched."""
+import json
 import os
 import shutil
 import sys
@@ -16,7 +17,7 @@ os.environ["XDG_CONFIG_HOME"] = _TMP
 from fastapi import HTTPException  # noqa: E402
 
 import desktop  # noqa: E402
-from shorts_generator import user_config  # noqa: E402
+from shorts_generator import highlights, user_config  # noqa: E402
 from shorts_generator.layout_spec import LayoutSpec  # noqa: E402
 from shorts_generator.local import srt_import, transcriber  # noqa: E402
 from webapp import server  # noqa: E402
@@ -90,6 +91,47 @@ class InPlaceTests(unittest.TestCase):
             store._lock, store._jobs = threading.RLock(), {job.id: job}
             store.delete(job)
             self.assertEqual(video.exists(), picked)
+
+    def test_a_video_exported_again_starts_over(self):
+        source = self.pick([self.video])["source"]
+        asked = []
+
+        def model(prompt):
+            asked.append(prompt)
+            return json.dumps({"highlights": [{
+                "title": "A moment", "start_time": 2.0, "end_time": 32.0, "score": 80,
+                "hook_sentence": "line 0", "virality_reason": "good"}]})
+
+        def rank():
+            asked.clear()
+            # Long enough to be ranked in chunks, which are what is saved.
+            talk = {"duration": 3600.0, "segments": [
+                {"start": i * 5.0, "end": i * 5.0 + 4, "text": f"line {i}"} for i in range(720)]}
+            highlights.get_highlights(talk, num_clips=1, llm_fn=model,
+                                      checkpoint_path=user_config.side_file(source, ".highlights.json"))
+            return len(asked)
+
+        srt_import.attach(source, SUBS)
+        first = rank()
+        again = rank()
+        self.assertLess(again, first)       # the same file: what was ranked is kept
+        self.assertIsNotNone(transcriber._find_cached_transcript(source))
+
+        before = self.video.stat()
+        self.video.write_bytes(b"VIDEO")    # as long as it was, under the same name
+        os.utime(self.video, ns=(before.st_atime_ns, before.st_mtime_ns + 2_000_000_000))
+        self.assertIsNone(transcriber._find_cached_transcript(source))
+        self.assertFalse(transcriber._partial_path(source).exists())
+        self.assertEqual(rank(), first)
+        # Still a picked video: nothing goes beside it, and it is never deleted.
+        self.assertTrue(user_config.is_picked(source))
+        self.assertEqual({p.name for p in self.video.parent.iterdir()}, {"talk.mp4", "talk.srt"})
+
+    def test_a_video_that_is_gone_keeps_its_transcript(self):
+        source = self.pick([self.video])["source"]
+        srt_import.attach(source, SUBS)
+        self.video.unlink()
+        self.assertTrue(user_config.side_file(source, ".srt").exists())
 
     def test_two_videos_of_one_name_keep_their_own_transcripts(self):
         other = self.root / "other" / "talk.mp4"

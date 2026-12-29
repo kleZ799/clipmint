@@ -214,10 +214,23 @@ def is_picked(video) -> bool:
 
 
 def side_file(video, suffix: str) -> Path:
-    """Where to keep something made from a video: beside it, unless it was picked."""
-    if is_picked(video):
-        return _picked_dir(video) / (Path(video).stem + suffix)
-    return Path(video).with_suffix(suffix)
+    """Where to keep something made from a video: beside it, unless it was picked.
+
+    A picked video exported again over the same name is another video, so each
+    one gets a folder of its own: the old transcript and ranking must not answer
+    for it, and its length alone would not tell them apart.
+    """
+    if not is_picked(video):
+        return Path(video).with_suffix(suffix)
+    folder = _picked_dir(video)
+    try:
+        st = Path(video).stat()
+        folder = folder / f"{st.st_size:x}-{st.st_mtime_ns:x}"
+        folder.mkdir(exist_ok=True)
+    except OSError:     # moved or deleted: what was last made from it still holds
+        folder = max((d for d in folder.iterdir() if d.is_dir()),
+                     key=lambda d: d.stat().st_mtime, default=folder)
+    return folder / (Path(video).stem + suffix)
 
 
 def source_dir() -> Path:
