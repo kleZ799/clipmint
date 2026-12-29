@@ -1,6 +1,6 @@
 # ClipMint privacy policy
 
-_Last updated: 24 December 2026_
+_Last updated: 29 December 2026_
 
 ClipMint is a free desktop app that turns long videos into Shorts.
 It is made by Parth Bhadana. This policy covers the ClipMint app for Windows,
@@ -146,6 +146,9 @@ on macOS, `~/.config/ClipMint` on Linux) or beside your clips:
 - **The app window's own storage**, in a `webview` folder inside the settings
   folder: your interface choices (theme, language, the edit boxes, the channel
   profile) and the window's browser cache. It never leaves your computer.
+- **What is worked out from a video used where it is**, such as its transcript,
+  in the `picked` folder inside the settings folder. The video itself is not
+  copied. It stays until you delete that folder.
 - **Your logo**, if you upload one, in the settings folder. It stays until
   you remove it in Settings.
 - **Your music and sound files**, if you add any, in the `music` and `sounds`
