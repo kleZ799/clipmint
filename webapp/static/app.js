@@ -2826,10 +2826,12 @@ async function takeFiles(list) {
   if (srt) await uploadSrt(srt);
 }
 
-// The file goes as the body itself, so the server writes it once, straight to
-// ClipMint's folder. A form is copied through the system's temp folder first.
+// Always in a form. WebView2 loads a bare file whole into memory before sending
+// it, so a long video killed the app's window and left it white.
 function sendVideo(file) {
-  return api(`/api/upload?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+  const fd = new FormData();
+  fd.append("file", file);
+  return api(`/api/upload?name=${encodeURIComponent(file.name)}`, { method: "POST", body: fd });
 }
 
 async function uploadFile(file) {

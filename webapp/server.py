@@ -23,6 +23,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from python_multipart.multipart import MultipartParser, parse_options_header
 
 from shorts_generator import captions as caption_styles
 from shorts_generator import framing
@@ -2167,15 +2168,41 @@ def _disk_error(e: OSError, size: int = 0) -> str:
     return f"The video couldn't be saved to {UPLOAD_DIR.resolve()}: {e.strerror or e}"
 
 
+async def _video_in_form(request: Request):
+    """Yield the bytes of the one file in an upload form, as they arrive.
+
+    Letting FastAPI read the form would write the whole video to the system's
+    temp folder first, and a long one would need twice its size free.
+    """
+    broken = HTTPException(400, "The video didn't arrive whole. Add it again.")
+    kind, options = parse_options_header(request.headers.get("content-type"))
+    boundary = options.get(b"boundary")
+    if kind != b"multipart/form-data" or not boundary:
+        raise HTTPException(400, "No video was sent.")
+
+    ready, files, finished = [], [], []
+    parser = MultipartParser(boundary, {
+        "on_part_begin": lambda: files.append(1),
+        "on_part_data": lambda data, start, end: ready.append(data[start:end]),
+        "on_end": lambda: finished.append(1),
+    })
+    async for chunk in request.stream():
+        try:
+            parser.write(chunk)
+        except ValueError as e:     # what the parser raises for a malformed form
+            raise broken from e
+        if len(files) > 1:          # two files would be saved as one, joined
+            raise HTTPException(400, "Add one video at a time.")
+        for piece in ready:
+            yield piece
+        ready.clear()
+    if not finished:
+        raise broken
+
+
 @app.post("/api/upload")
 async def upload(request: Request, name: str) -> dict:
-    """Save a dropped video file and return the path to run it from.
-
-    The body is the file itself, not a form. A form is first written whole to
-    the system's temp folder and then copied here, so a long video needed twice
-    its size free, and a full temp disk failed as "There was an error parsing
-    the body" before any of this ran.
-    """
+    """Save a dropped video file and return the path to run it from."""
     name = os.path.basename(name.replace("\\", "/")) or "upload.mp4"
     if Path(name).suffix.lower() not in VIDEO_SUFFIXES:
         raise HTTPException(400, f"{Path(name).suffix or 'That file type'} isn't a video format I can read.")
@@ -2198,7 +2225,7 @@ async def upload(request: Request, name: str) -> dict:
                 n += 1
         made = True
         with out:
-            async for chunk in request.stream():
+            async for chunk in _video_in_form(request):
                 await asyncio.to_thread(out.write, chunk)
     except BaseException as e:
         # Half a video is no use to anyone, and it takes up the space.
