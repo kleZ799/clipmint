@@ -2840,8 +2840,8 @@ async function inPlace(file) {
   }
 }
 
-// In a form, never as the body itself: the app's window reads a bare file whole
-// into memory before sending it, and a long video crashes it to a blank page.
+// Always in a form. WebView2 loads a bare file whole into memory before sending
+// it, so a long video killed the app's window and left it white.
 async function sendVideo(file) {
   const here = await inPlace(file);
   if (here) return here;

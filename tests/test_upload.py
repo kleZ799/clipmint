@@ -18,17 +18,17 @@ import asyncio  # noqa: E402
 from webapp import server  # noqa: E402
 
 
-HEAD = (b'--edge\r\nContent-Disposition: form-data; name="file"; filename="a.mp4"\r\n'
+PART = (b'--cut\r\nContent-Disposition: form-data; name="file"; filename="a.mp4"\r\n'
         b"Content-Type: video/mp4\r\n\r\n")
-TAIL = b"\r\n--edge--\r\n"
+END = b"\r\n--cut--\r\n"
 
 
 class FakeRequest:
-    """A form with one file in it, arriving in the chunks given."""
+    """An upload form whose one file arrives in the given chunks."""
 
-    def __init__(self, chunks, length=None, fail=None, kind="multipart/form-data; boundary=edge",
-                 tail=TAIL):
-        self.chunks, self.fail = [HEAD, *chunks, tail], fail
+    def __init__(self, chunks, length=None, fail=None, end=END,
+                 kind="multipart/form-data; boundary=cut"):
+        self.chunks, self.fail = [PART, *chunks, end], fail
         size = sum(map(len, self.chunks)) if length is None else length
         self.headers = {"content-length": str(size), "content-type": kind}
 
@@ -55,20 +55,23 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(Path(first["source"]).read_bytes(), b"abcd")
         self.assertEqual((second["name"], second["size"]), ("talk_1.mp4", 3))
 
-    def test_only_the_file_is_written_however_the_form_is_cut(self):
-        video = b"\r\n--edg\r\n--\r\n" + bytes(range(256)) + b"\r\n--edge"[:-1] + b"\r\n"
-        body = HEAD + video + TAIL
-        for size in (1, 7, 64, len(body)):
+    def test_the_video_is_exact_wherever_the_network_splits_it(self):
+        # Bytes that look like the form's own edge, inside the video.
+        video = b"\r\n--cu\r\n--\r\n" + bytes(range(256)) * 4 + b"\r\n--cu\r\n"
+        body = PART + video + END
+        for size in (1, 2, 13, 100, len(body)):
             request = FakeRequest([])
             request.chunks = [body[i:i + size] for i in range(0, len(body), size)]
-            saved = asyncio.run(server.upload(request, "talk.mp4"))
-            self.assertEqual(Path(saved["source"]).read_bytes(), video)
+            with self.subTest(size=size):
+                saved = asyncio.run(server.upload(request, "talk.mp4"))
+                self.assertEqual(Path(saved["source"]).read_bytes(), video)
 
-    def test_half_a_form_or_none_leaves_nothing(self):
-        for broken in ({"tail": b""}, {"kind": "video/mp4"}, {"kind": "multipart/form-data"},
-                       {"kind": "multipart/form-data; boundary=other"}):
-            with self.subTest(broken), self.assertRaises(HTTPException) as no:
-                self.send(**broken)
+    def test_a_form_that_is_cut_short_or_wrong_leaves_nothing(self):
+        for bad in ({"end": b""}, {"kind": "video/mp4"}, {"kind": "multipart/form-data"},
+                    {"kind": "multipart/form-data; boundary=other"},
+                    {"chunks": [b"one", b"\r\n" + PART + b"two"]}):
+            with self.subTest(bad), self.assertRaises(HTTPException) as no:
+                self.send(**bad)
             self.assertEqual(no.exception.status_code, 400)
             self.assertEqual(list(self.folder.iterdir()), [])
 

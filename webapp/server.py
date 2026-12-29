@@ -2190,29 +2190,36 @@ def _chosen_here(path: Path) -> bool:
     return path.is_relative_to(UPLOAD_DIR.resolve()) or user_config.is_picked(path)
 
 
-async def _file_in_form(request: Request):
-    """The bytes of the one file in a form, as they arrive.
+async def _video_in_form(request: Request):
+    """Yield the bytes of the one file in an upload form, as they arrive.
 
-    FastAPI's own form reading writes the whole file to the system's temp folder
-    first, so a long video would need twice its size free.
+    Letting FastAPI read the form would write the whole video to the system's
+    temp folder first, and a long one would need twice its size free.
     """
+    broken = HTTPException(400, "The video didn't arrive whole. Add it again.")
     kind, options = parse_options_header(request.headers.get("content-type"))
-    if kind != b"multipart/form-data" or not options.get(b"boundary"):
+    boundary = options.get(b"boundary")
+    if kind != b"multipart/form-data" or not boundary:
         raise HTTPException(400, "No video was sent.")
-    parts, ended = [], []
-    parser = MultipartParser(options[b"boundary"], {
-        "on_part_data": lambda data, start, end: parts.append(data[start:end]),
-        "on_end": lambda: ended.append(True)})
-    try:
-        async for chunk in request.stream():
+
+    ready, files, finished = [], [], []
+    parser = MultipartParser(boundary, {
+        "on_part_begin": lambda: files.append(1),
+        "on_part_data": lambda data, start, end: ready.append(data[start:end]),
+        "on_end": lambda: finished.append(1),
+    })
+    async for chunk in request.stream():
+        try:
             parser.write(chunk)
-            for part in parts:
-                yield part
-            parts.clear()
-    except ValueError as e:     # what the parser raises for a broken form
-        raise HTTPException(400, "The video didn't arrive whole. Add it again.") from e
-    if not ended:
-        raise HTTPException(400, "The video didn't arrive whole. Add it again.")
+        except ValueError as e:     # what the parser raises for a malformed form
+            raise broken from e
+        if len(files) > 1:          # two files would be saved as one, joined
+            raise HTTPException(400, "Add one video at a time.")
+        for piece in ready:
+            yield piece
+        ready.clear()
+    if not finished:
+        raise broken
 
 
 @app.post("/api/upload")
@@ -2240,7 +2247,7 @@ async def upload(request: Request, name: str) -> dict:
                 n += 1
         made = True
         with out:
-            async for chunk in _file_in_form(request):
+            async for chunk in _video_in_form(request):
                 await asyncio.to_thread(out.write, chunk)
     except BaseException as e:
         # Half a video is no use to anyone, and it takes up the space.
