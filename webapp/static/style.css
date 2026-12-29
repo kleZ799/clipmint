@@ -2731,6 +2731,7 @@ body.job-paused #stageLabel::after {
 }
 body.job-paused .spin { animation-play-state: paused; opacity: .4; }
 #progress.ended .spin { display: none; }
+#progress.ended #watchRow { display: none; }
 
 /* ============================ the safety note ============================ */
 .safe-h {

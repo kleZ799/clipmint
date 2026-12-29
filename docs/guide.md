@@ -728,3 +728,5 @@ Every run that makes clips also ends with a card asking you to subscribe to
 [my channel](https://www.youtube.com/@ParthBhadana799?sub_confirmation=1). **Not
 now** waits for the next run, and **Subscribe** stops it for good. **Support
 ClipMint** in the sidebar opens a coffee page. Nothing is locked behind either.
+While a run is working, **Watch the video** opens a ClipMint video on
+[clipmint.dev](https://clipmint.dev/#watch).

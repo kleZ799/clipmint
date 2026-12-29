@@ -1583,6 +1583,9 @@ EXTERNAL_LINKS = {
     "privacy": SITE_URL + "privacy.html",
     # ClipMint's own site: downloads, screenshots, the comparison page.
     "site": SITE_URL,
+    # The video offered while a run is working. It opens the site's Watch
+    # section, not a video, so a newer one can go there without a release.
+    "watch": SITE_URL + "#watch",
     "google-permissions": "https://security.google.com/settings/security/permissions",
     # A free key for the stock footage B-roll is drawn from.
     "pexels-key": "https://www.pexels.com/api/",

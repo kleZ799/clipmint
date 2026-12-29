@@ -3383,6 +3383,12 @@ subscription, so the subscribe ask carries on as before. **Support ClipMint**
 in the sidebar (`#gSupport`) opens the same page at any time. Until then the
 only ways to it were an unlabelled heart in the top bar and the welcome card.
 
+Subscribing was asked for in several places, but nothing in the app offered a
+video to watch. A run can take half an hour, so the progress panel has a
+**Watch the video** row (`#watchRow`) while one is working; `style.css` hides it
+once the run has ended. It opens `watch`, which is the site's Watch section and
+not a video address, so changing the video there reaches every installed copy.
+
 ---
 
 ## 13. Configuration and precedence
