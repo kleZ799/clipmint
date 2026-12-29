@@ -33,6 +33,7 @@ import ctypes
 import os
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Dict, List, Optional, Tuple
 
 from . import proc
@@ -64,6 +65,8 @@ CPU_LABEL = "CPU (x264)"
 _lock = threading.Lock()
 _probed: Optional[Tuple[str, str]] = None       # the working hardware encoder, if any
 _probe_done = False
+_encoders: Dict[str, int] = {}                  # how many of each this PC has
+_cpu_turn = threading.Lock()                    # x264 takes every core: one at a time
 _broken: set = set()                            # hardware encoders that failed mid-run
 _cuda_failed = False
 _announced: Dict[str, str] = {}
@@ -131,6 +134,40 @@ def probe_video(force: bool = False) -> Optional[Tuple[str, str]]:
     return found
 
 
+def encoders() -> int:
+    """How many video encoders the graphics chip has. One h264 encode uses one."""
+    name, _ = video_encoder()
+    if name != "h264_nvenc":
+        return 1
+    if name not in _encoders:
+        from . import nvenc
+        _encoders[name] = nvenc.encoders()
+    return _encoders[name]
+
+
+def clips_at_once(count: int) -> int:
+    """How many clips to render together: one per encoder, if the PC can feed them.
+
+    Only on Full speed, since every clip more takes the processor and memory of
+    another: about eight threads and 3 GB in 4K.
+    """
+    from . import limits
+    if count < 2 or limits.power() != "full" or limits.memory_gb():
+        return 1
+    room = min(count, limits._cores() // 8, int(limits.total_memory_gb() // 8))
+    return max(1, min(room, encoders())) if room > 1 else 1
+
+
+def each_clip(render: Callable, clips: List) -> List:
+    """`[render(i, clip), ...]` counted from 1, side by side when that is faster."""
+    n = clips_at_once(len(clips))
+    if n < 2:
+        return [render(i, c) for i, c in enumerate(clips, 1)]
+    _say("clips", f"[accel] rendering {n} clips at a time, one on each video encoder")
+    with ThreadPoolExecutor(max_workers=n, thread_name_prefix="clip") as ex:
+        return list(ex.map(render, range(1, len(clips) + 1), clips))
+
+
 def video_encoder() -> Tuple[str, str]:
     """(encoder, label) the next encode will use under the current setting."""
     m = mode()
@@ -181,7 +218,8 @@ def run_encode(build_cmd: Callable[[List[str]], List[str]], what: str,
               flush=True)
         cpu = ["-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p"]
         cmd = build_cmd(cpu)
-        result = proc.run_checked(cmd, what=what, cwd=cwd)
+        with _cpu_turn:
+            result = proc.run_checked(cmd, what=what, cwd=cwd)
     _require_picture(cmd, what, cwd)
     return result
 

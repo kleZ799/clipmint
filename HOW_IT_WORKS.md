@@ -291,6 +291,7 @@ shorts_generator/
 ├── vision.py               what each clip shows, from four of its frames
 ├── faces.py                face detection: YuNet, with Haar as the fallback
 ├── accel.py                which processor encodes video and runs Whisper
+├── nvenc.py                asks NVIDIA's driver how many video encoders the card has
 ├── picture.py              whether a file has a picture, and where it stops
 ├── seo.py                  Shorts, Reels and TikTok packaging, all ranked
 ├── playbook.py             the growth playbook: bundled, fetched, overridable
@@ -1539,6 +1540,12 @@ session limit, a driver fault), `run_encode` redoes that clip on libx264 and
 marks the encoder broken for the rest of the run; `reset_run()` at the start of
 each job gives it another chance. Measured here: the stacked layout renders 30s
 of 720p60 in **10.6s on NVENC against 20.3s on the CPU**.
+
+**One encode uses one encoder**, and some NVIDIA cards have two or three. So on
+Full speed `accel.each_clip()` renders that many clips side by side, through the
+layout, the captions and the hook replay alike. `nvenc.py` asks the driver for the
+number. Each clip needs about eight processor threads and 8 GB of the computer's
+memory; with less than two clips' worth, they are rendered one at a time.
 
 **An encode that succeeds can still have no picture.** Cut a window from past
 the point where a source's picture stops — a recording whose video dropped out,

@@ -61,8 +61,7 @@ def _render_center_clip(source_path: str, start: float, end: float, out_path: st
 def _render_center_highlights(source_path: str, highlights: List[Dict], out_dir: str,
                               out_w: int, out_h: int, name_prefix: str = "short") -> List[Dict]:
     os.makedirs(out_dir, exist_ok=True)
-    results: List[Dict] = []
-    for i, h in enumerate(highlights, 1):
+    def render(i: int, h: Dict) -> Dict:
         out_path = os.path.join(out_dir, f"{name_prefix}_{i:02d}.mp4")
         print(f"[center] {i}/{len(highlights)}: {h.get('title', '(untitled)')}", flush=True)
         try:
@@ -70,11 +69,12 @@ def _render_center_highlights(source_path: str, highlights: List[Dict], out_dir:
                 source_path, float(h["start_time"]), float(h["end_time"]),
                 out_path, out_w, out_h, frame=h.get("frame"),
             )
-            results.append({**h, "clip_url": out_path, "layout": info})
+            return {**h, "clip_url": out_path, "layout": info}
         except Exception as e:
             print(f"[center] {i} failed: {e}", flush=True)
-            results.append({**h, "clip_url": None, "error": str(e)})
-    return results
+            return {**h, "clip_url": None, "error": str(e)}
+
+    return accel.each_clip(render, highlights)
 
 
 def render_highlights(
@@ -150,10 +150,10 @@ def _add_hook_openings(results: List[Dict]) -> None:
     """
     from .hook_open import apply
 
-    for r in results:
+    def open_on_hook(_i: int, r: Dict) -> None:
         path = r.get("clip_url")
         if not path or not os.path.exists(path):
-            continue
+            return
         target = r
         # Cutting pauses moved the peak earlier in the clip. The cold open
         # has to point at where it is now, not where it was in the source.
@@ -163,6 +163,8 @@ def _add_hook_openings(results: List[Dict]) -> None:
         added = apply(path, target)
         if added:
             r["hook_replay_seconds"] = round(added, 2)
+
+    accel.each_clip(open_on_hook, results)
 
 
 def _render_by_layout(source_path: str, highlights: List[Dict], spec: LayoutSpec,

@@ -124,26 +124,27 @@ def apply(clip_path: str, highlight: Dict) -> Optional[float]:
     flash_in = f"fade=t=in:st=0:d={FLASH_IN:.3f}:color={FLASH_COLOUR}"
     if _has_audio(clip_path):
         filt = (
-            f"[0:v]split=2[va][vb];[0:a]asplit=2[aa][ab];"
-            f"[va]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS,{flash_out}[v0];"
-            f"[aa]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS,"
+            f"[0:v]setpts=PTS-STARTPTS,{flash_out}[v0];"
+            f"[0:a]asetpts=PTS-STARTPTS,"
             f"afade=t=out:st={out_at:.3f}:d={FLASH_OUT:.3f}[a0];"
-            f"[vb]setpts=PTS-STARTPTS,{flash_in}[v1];"
-            f"[ab]asetpts=PTS-STARTPTS,afade=t=in:st=0:d={FLASH_IN:.3f}[a1];"
+            f"[1:v]setpts=PTS-STARTPTS,{flash_in}[v1];"
+            f"[1:a]asetpts=PTS-STARTPTS,afade=t=in:st=0:d={FLASH_IN:.3f}[a1];"
             f"[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]"
         )
         maps = ["-map", "[v]", "-map", "[a]", "-c:a", "aac", "-b:a", "160k"]
     else:
         filt = (
-            f"[0:v]split=2[va][vb];"
-            f"[va]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS,{flash_out}[v0];"
-            f"[vb]setpts=PTS-STARTPTS,{flash_in}[v1];"
+            f"[0:v]setpts=PTS-STARTPTS,{flash_out}[v0];"
+            f"[1:v]setpts=PTS-STARTPTS,{flash_in}[v1];"
             f"[v0][v1]concat=n=2:v=1:a=0[v]"
         )
         maps = ["-map", "[v]"]
 
+    # The clip is opened twice. Splitting one input would hold the whole clip in
+    # memory, uncompressed, while the replay plays: 20 GB for 35 seconds of 4K60.
     def build(enc):
-        return ["ffmpeg", "-y", "-loglevel", "error", "-i", clip_path,
+        return ["ffmpeg", "-y", "-loglevel", "error",
+                "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", clip_path, "-i", clip_path,
                 "-filter_complex", filt, *maps, *enc,
                 "-movflags", "+faststart", tmp]
 

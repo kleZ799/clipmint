@@ -21,6 +21,7 @@ what it was before rather than failing -- and says so once in the log.
 from __future__ import annotations
 
 import sys
+import threading
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -40,6 +41,8 @@ _yunet_size: Optional[Tuple[int, int]] = None
 _yunet_unusable = False
 _haar = None
 _announced = False
+# One detector, sized for the frame it is given: two clips must not share it at once.
+_turn = threading.RLock()
 
 
 def model_path() -> Optional[Path]:
@@ -120,10 +123,11 @@ def detect(img, min_fraction: float = 0.02) -> List[Face]:
         return []
     h, w = img.shape[:2]
     min_side = max(12, int(w * min_fraction))
-    detector = _get_yunet(w, h) if img.ndim == 3 else None
-    if detector is None:
-        return _haar_faces(img, max(20, min_side))
-    _, found = detector.detect(img)
+    with _turn:
+        detector = _get_yunet(w, h) if img.ndim == 3 else None
+        if detector is None:
+            return _haar_faces(img, max(20, min_side))
+        _, found = detector.detect(img)
     out: List[Face] = []
     for f in (found if found is not None else []):
         x, y, fw, fh = (float(v) for v in f[:4])
@@ -146,10 +150,11 @@ def detect_with_mouths(img, min_fraction: float = 0.02
         return []
     h, w = img.shape[:2]
     min_side = max(12, int(w * min_fraction))
-    detector = _get_yunet(w, h) if img.ndim == 3 else None
-    if detector is None:
-        return [(f, None) for f in _haar_faces(img, max(20, min_side))]
-    _, found = detector.detect(img)
+    with _turn:
+        detector = _get_yunet(w, h) if img.ndim == 3 else None
+        if detector is None:
+            return [(f, None) for f in _haar_faces(img, max(20, min_side))]
+        _, found = detector.detect(img)
     out: List[Tuple[Face, Optional[Tuple[float, float]]]] = []
     for f in (found if found is not None else []):
         x, y, fw, fh = (float(v) for v in f[:4])
