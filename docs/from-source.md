@@ -88,7 +88,7 @@ python build_exe.py --onefile --clean
 
 Put `ffmpeg.exe` and `ffprobe.exe` in a `./bin` folder first and they get bundled,
 which is how the published build needs nothing installed. That's what makes it
-about 204 MB, of which ffmpeg is roughly 67 MB; without them ffmpeg has to be
+about 209 MB, of which ffmpeg is roughly 67 MB; without them ffmpeg has to be
 on the user's PATH. The YuNet face model in `assets/models`, the growth playbook
 in `assets/playbook`, and the caption fonts and emoji in `assets/fonts` and
 `assets/emoji` are bundled either way. Drop

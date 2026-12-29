@@ -6,9 +6,9 @@ Every download has Python and ffmpeg inside, so there's nothing else to install.
 
 | Platform | Download | Size | Status |
 |---|---|---|---|
-| **Windows** 10 or 11 | [ClipMint.exe](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe) | 204 MB | Tested. Updates itself |
+| **Windows** 10 or 11 | [ClipMint.exe](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe) | 209 MB | Tested. Updates itself |
 | **macOS**, Apple Silicon | [ClipMint-macOS-arm64.zip](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-macOS-arm64.zip) | 167 MB | Beta, never run on a real Mac |
-| **Linux**, x86-64 | [ClipMint-linux-x86_64](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64) | 250 MB | Run by a tester on CachyOS, not by me. Updates itself |
+| **Linux**, x86-64 | [ClipMint-linux-x86_64](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64) | 242 MB | Run by a tester on CachyOS, not by me. Updates itself |
 
 **On first run** it asks for a [free Gemini API key](https://aistudio.google.com/apikey),
 which stays on your computer. Prefer no key at all? Pick **Ollama** and it uses a

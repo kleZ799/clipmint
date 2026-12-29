@@ -6,7 +6,7 @@
 
 ### Turn any long video into Shorts, Reels and TikToks, on your own PC
 
-[![Download for Windows](https://img.shields.io/badge/⬇_Download_for_Windows-204_MB-ff0033?style=for-the-badge)](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe)
+[![Download for Windows](https://img.shields.io/badge/⬇_Download_for_Windows-209_MB-ff0033?style=for-the-badge)](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe)
 [![Download for Mac](https://img.shields.io/badge/⬇_Mac-beta-f59e0b?style=for-the-badge)](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-macOS-arm64.zip)
 [![Download for Linux](https://img.shields.io/badge/⬇_Linux-x86--64-3b82f6?style=for-the-badge)](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64)
 
@@ -112,9 +112,9 @@ Every link fetches the newest release.
 
 | Platform | Download | Size | Status |
 |---|---|---|---|
-| **Windows** 10 or 11 | [**⬇ ClipMint.exe**](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe) | 204 MB | Tested. Updates itself |
+| **Windows** 10 or 11 | [**⬇ ClipMint.exe**](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint.exe) | 209 MB | Tested. Updates itself |
 | **macOS**, Apple Silicon (M1 or later) | [**⬇ ClipMint-macOS-arm64.zip**](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-macOS-arm64.zip) | 167 MB | **Beta.** Never run on a real Mac |
-| **Linux**, x86-64 | [**⬇ ClipMint-linux-x86_64**](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64) | 250 MB | Run by a tester, not by me. Updates itself |
+| **Linux**, x86-64 | [**⬇ ClipMint-linux-x86_64**](https://github.com/kleZ799/clipmint/releases/latest/download/ClipMint-linux-x86_64) | 242 MB | Run by a tester, not by me. Updates itself |
 
 - **Windows says "Windows protected your PC".** The app isn't code-signed, because
   certificates cost a few hundred dollars a year. Click **More info → Run anyway**.

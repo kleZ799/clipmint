@@ -3786,7 +3786,7 @@ everything PyInstaller's static analysis can't see:
 `google.genai`, `yt_dlp`, and the uvicorn loop/protocol/lifespan modules.
 `av` is excluded for its licence (see Transcription), and
 `torch`, `matplotlib`, `tkinter` and `pytest` are excluded to keep size down
-(about 204 MB with ffmpeg as of v1.41.0; ffmpeg is roughly 67 MB of that). The webview backend is the one hidden
+(about 209 MB with ffmpeg as of v1.45.0; ffmpeg is roughly 67 MB of that). The webview backend is the one hidden
 import that differs per platform, and each is unavailable on the others.
 
 **Where `./bin` comes from on a release.** Each release job downloads a static
