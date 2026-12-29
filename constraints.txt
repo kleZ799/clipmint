@@ -20,7 +20,7 @@ anthropic==2.8.0
 annotated-doc==0.0.5
 annotated-types==0.8.0
 anyio==4.15.1
-av==18.1.0
+av==18.1.1
 bottle==0.13.4
 cffi==2.1.1
 charset-normalizer==3.5.2
