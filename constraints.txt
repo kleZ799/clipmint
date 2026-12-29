@@ -28,7 +28,7 @@ click==8.5.0
 clr-loader==0.3.1
 colorama==0.4.6
 cryptography==50.0.2
-ctranslate2==4.8.2
+ctranslate2==4.9.5
 distro==1.9.0
 docstring-parser==0.18.0
 fastapi==0.142.2
