@@ -4250,7 +4250,7 @@ function clipCard(c) {
     <div class="clip${rank === 1 ? " first" : ""}" data-i="${i}" style="animation-delay:${Math.min(i, 12) * 45}ms">
       <div class="thumb">
         <input type="checkbox" class="pick" data-pick="${i}" aria-label="${esc(title)}">
-        <video src="${esc(c.url)}#t=0.5" preload="metadata" muted playsinline data-i="${i}"></video>
+        <video src="${esc(clipSrc(c))}#t=0.5" preload="metadata" muted playsinline data-i="${i}"></video>
         <div class="veil"><span class="pbtn"><svg><use href="#i-play"/></svg></span></div>
         <span class="rank">${rank ? `#${esc(rank)}` : ""}${
           c.score != null ? `<i class="${card ? `g-${esc(card.grade.key)}` : ""}"
@@ -4557,7 +4557,7 @@ function openPlayer(i) {
   cur = i;
   closeMini();
 
-  vid.src = c.url;
+  vid.src = clipSrc(c);
   vid.muted = false;
   vid.currentTime = 0;
   $("pTitle").textContent = (c.seo && c.seo.title) || c.title || "Untitled";
@@ -4583,6 +4583,7 @@ function openPlayer(i) {
   $("pReactBtn").classList.toggle("hidden", !canFrame(c));
   $("pZoomBtn").classList.toggle("hidden", !canFrame(c));
   $("player").classList.remove("text-on", "react-on", "zoom-on");
+  drawBusy();
   renderSeo();
   setMuteIcon();
   vid.play().catch(() => {});
@@ -5146,7 +5147,9 @@ async function saveSeo() {
       `/api/jobs/${encodeURIComponent(jobOf(c))}/clips/${encodeURIComponent(c.file)}/seo`,
       json("PUT", body));
     const renamed = d.file && d.file !== c.file;
-    patchClip(cur, { seo: d.seo, file: d.file, url: d.url, subject_override: d.subject_override });
+    patchClip(c, { seo: d.seo, file: d.file, url: d.url, subject_override: d.subject_override });
+    const said = renamed ? "Saved — the file was renamed to match." : "Saved.";
+    if (!inPlayer(c)) { toast(said); return; }
     if (renamed) {
       const at = vid.currentTime, playing = !vid.paused;
       vid.src = `${d.url}?v=${Date.now()}`;
@@ -5158,8 +5161,9 @@ async function saveSeo() {
     $("pTitle").textContent = (d.seo && d.seo.title) || d.title || "Untitled";
     seoDirty = false;
     btn.textContent = "Saved";
-    toast(renamed ? "Saved — the file was renamed to match." : "Saved.");
+    toast(said);
   } catch (e) {
+    if (!inPlayer(c)) { toast(e.message, true); return; }
     $("seoMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
     btn.disabled = false;
     btn.textContent = "Save changes";
@@ -5224,7 +5228,7 @@ async function rewriteSeo() {
   if (!c) return;
   const btn = $("seoRedo");
   btn.disabled = true;
-  busy(true, "Writing the title and tags…");
+  busy(c, "Writing the title and tags…");
   $("seoMsg").innerHTML = "";
   try {
     // A name typed into "What's in this clip" is the reason to rewrite, so it
@@ -5235,7 +5239,7 @@ async function rewriteSeo() {
       const s = await api(
         `/api/jobs/${encodeURIComponent(jobOf(c))}/clips/${encodeURIComponent(c.file)}/seo`,
         json("PUT", { subject: typed }));
-      patchClip(cur, { subject_override: s.subject_override });
+      patchClip(c, { subject_override: s.subject_override });
     }
     // Just this clip. The rest of the run keeps its titles, and is sent along
     // so the new one does not open the same way as any of them.
@@ -5250,13 +5254,14 @@ async function rewriteSeo() {
     const fresh = (x) => ({ seo: x.seo, file: x.file, url: x.url, title: x.title,
                             scene: x.scene, subject_override: x.subject_override });
     const mine = (d.clips || []).find((x) => x.index === c.index);
-    if (mine) patchClip(cur, fresh(mine));
+    if (mine) patchClip(c, fresh(mine));
     // Everything else in that run was rewritten too — take the new copy.
     (d.clips || []).forEach((x) => {
       const local = clips.find((y) => y.index === x.index && jobOf(y) === jobOf(c));
       if (local && local !== c) Object.assign(local, fresh(x));
     });
     renderClips();
+    if (!inPlayer(c)) { toast("Rewritten."); return; }
     renderSeo();
     // The open <video> keeps whatever src it was rendered with, so a rename
     // has to be pushed onto the element by hand -- same as the trim path.
@@ -5271,9 +5276,9 @@ async function rewriteSeo() {
     $("pTitle").textContent = (clips[cur].seo && clips[cur].seo.title) || clips[cur].title;
     toast("Rewritten.");
   } catch (e) {
-    $("seoMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    editFailed(c, "seoMsg", e);
   } finally {
-    busy(false);
+    busy(c);
     btn.disabled = false;
   }
 }
@@ -5330,24 +5335,18 @@ $("capApply").onclick = async () => {
   const c = clips[cur];
   if (!canFixCaptions(c)) return;
   $("capApply").disabled = true;
-  busy(true, "Burning the captions in again…");
+  busy(c, "Burning the captions in again…");
   $("capFixMsg").innerHTML = "";
   vid.pause();
   try {
     const updated = await api(
       `/api/jobs/${encodeURIComponent(jobOf(c))}/clips/${encodeURIComponent(c.file)}/captions`,
       json("PUT", { text: $("capText").value }));
-    patchClip(cur, updated);
-    vid.src = `${updated.url}?v=${Date.now()}`;
-    $("pDownload").href = updated.url;
-    $("pDownload").setAttribute("download", updated.file);
-    vid.play().catch(() => {});
-    toast("Captions fixed.");
-    $("player").classList.remove("cap-on");
+    if (showEdited(c, updated, "Captions fixed.")) $("player").classList.remove("cap-on");
   } catch (e) {
-    $("capFixMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    editFailed(c, "capFixMsg", e);
   } finally {
-    busy(false);
+    busy(c);
     $("capApply").disabled = false;
   }
 };
@@ -5559,27 +5558,22 @@ async function sendFrame(body, doing, done) {
   const c = framer && framer.clip;
   if (!c) return;
   $("frApply").disabled = $("frAuto").disabled = true;
-  busy(true, doing);
+  busy(c, doing);
   $("frMsg").innerHTML = "";
   vid.pause();
   try {
     const updated = await api(frameUrl(c, "frame"), json("PUT", body));
-    patchClip(cur, updated);
+    const open = showEdited(c, updated, done);
     // The rest of the run is being made again: show it like a retry.
     if (updated.rerendering) {
       $("progress").classList.remove("hidden");
       follow(jobOf(c));
     }
-    vid.src = `${updated.url}?v=${Date.now()}`;
-    $("pDownload").href = updated.url;
-    $("pDownload").setAttribute("download", updated.file);
-    vid.play().catch(() => {});
-    toast(done);
-    closeFrame();
+    if (open) closeFrame();
   } catch (e) {
-    $("frMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    editFailed(c, "frMsg", e);
   } finally {
-    busy(false);
+    busy(c);
     $("frAuto").disabled = false;
     if (framer) drawFrame();
   }
@@ -5764,7 +5758,7 @@ $("txApply").onclick = async () => {
   const c = clips[cur];
   if (!canFrame(c)) return;
   $("txApply").disabled = true;
-  busy(true, I18N.t("Burning the words in again…"));
+  busy(c, I18N.t("Burning the words in again…"));
   $("txMsg").innerHTML = "";
   vid.pause();
   try {
@@ -5772,18 +5766,13 @@ $("txApply").onclick = async () => {
     const updated = await api(frameUrl(c, "text"),
                               json("PUT", { text: $("txText").value, mode: textMode,
                                             layers: layersForServer(c), layers_all: all }));
-    patchClip(cur, updated);
-    vid.src = `${updated.url}?v=${Date.now()}`;
-    $("pDownload").href = updated.url;
-    $("pDownload").setAttribute("download", updated.file);
-    vid.play().catch(() => {});
-    toast(I18N.t(updated.rerendering ? "Putting the text on the run's other clips too."
-                                     : "Words on screen changed."));
-    $("player").classList.remove("text-on");
+    if (showEdited(c, updated, I18N.t(
+      updated.rerendering ? "Putting the text on the run's other clips too."
+                          : "Words on screen changed."))) $("player").classList.remove("text-on");
   } catch (e) {
-    $("txMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    editFailed(c, "txMsg", e);
   } finally {
-    busy(false);
+    busy(c);
     $("txApply").disabled = false;
   }
 };
@@ -5949,24 +5938,18 @@ $("zmApply").onclick = async () => {
     return;
   }
   $("zmApply").disabled = true;
-  busy(true, I18N.t("Zooming in…"));
+  busy(c, I18N.t("Zooming in…"));
   $("zmMsg").innerHTML = "";
   vid.pause();
   try {
     const body = zmList.map((z) => ({ ...z, start: Math.max(0, txRound(z.start - off)),
                                       end: Math.max(0, txRound(z.end - off)) }));
     const updated = await api(frameUrl(c, "zooms"), json("PUT", { zooms: body }));
-    patchClip(cur, updated);
-    vid.src = `${updated.url}?v=${Date.now()}`;
-    $("pDownload").href = updated.url;
-    $("pDownload").setAttribute("download", updated.file);
-    vid.play().catch(() => {});
-    toast(I18N.t(body.length ? "Zooms in." : "Zooms taken off."));
-    closeZoom();
+    if (showEdited(c, updated, I18N.t(body.length ? "Zooms in." : "Zooms taken off."))) closeZoom();
   } catch (e) {
-    $("zmMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    editFailed(c, "zmMsg", e);
   } finally {
-    busy(false);
+    busy(c);
     $("zmApply").disabled = false;
   }
 };
@@ -6033,22 +6016,19 @@ $("rxApply").onclick = async () => {
   const c = clips[cur];
   if (!canFrame(c) || rxPick === null) return;
   $("rxApply").disabled = true;
-  busy(true, I18N.t(rxPick ? "Putting the reaction in…" : "Taking the reaction off…"));
+  const name = rxPick;      // opening another clip's reactions clears it
+  busy(c, I18N.t(name ? "Putting the reaction in…" : "Taking the reaction off…"));
   $("rxMsg").innerHTML = "";
   vid.pause();
   try {
-    const updated = await api(frameUrl(c, "reaction"), json("PUT", { name: rxPick }));
-    patchClip(cur, updated);
-    vid.src = `${updated.url}?v=${Date.now()}`;
-    $("pDownload").href = updated.url;
-    $("pDownload").setAttribute("download", updated.file);
-    vid.play().catch(() => {});
-    toast(I18N.t(rxPick ? "Reaction changed." : "Reaction taken off."));
-    $("player").classList.remove("react-on");
+    const updated = await api(frameUrl(c, "reaction"), json("PUT", { name }));
+    if (showEdited(c, updated, I18N.t(name ? "Reaction changed." : "Reaction taken off."))) {
+      $("player").classList.remove("react-on");
+    }
   } catch (e) {
-    $("rxMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    editFailed(c, "rxMsg", e);
   } finally {
-    busy(false);
+    busy(c);
     drawReaction();
   }
 };
@@ -6138,24 +6118,60 @@ document.querySelectorAll("[data-nudge]").forEach((b) => {
   };
 });
 
-function busy(on, text) {
-  $("pBusy").classList.toggle("hidden", !on);
-  if (text) $("pBusyText").textContent = text;
+// An edit takes a while, and the player can be on another clip, or closed, by
+// the time it is done. So an edit holds on to the clip it began on, and what
+// comes back goes to that clip, never to whichever one is open.
+const working = new Map();      // clip -> what is being done to it
+
+function sameClip(a, b) {
+  return !!a && !!b && (a === b || (jobOf(a) === jobOf(b) && a.index != null && a.index === b.index));
+}
+function inPlayer(c) {
+  return body.classList.contains("player-on") && sameClip(clips[cur], c);
+}
+function busy(c, text) {
+  if (text) working.set(c, text); else working.delete(c);
+  drawBusy();
+}
+function drawBusy() {
+  const now = [...working].find(([c]) => sameClip(c, clips[cur]));
+  $("pBusy").classList.toggle("hidden", !now);
+  if (now) $("pBusyText").textContent = now[1];
 }
 
 // The flat list and the per-run lists hold the same clip objects, so patching
 // one in place keeps the grid and the player telling the same story.
-function patchClip(i, updates) {
-  const c = clips[i];
+function patchClip(clip, updates) {
+  const c = clips.find((x) => sameClip(x, clip));     // the library may have been read again
   if (!c) return null;
   Object.assign(c, updates);
   renderClips();
   return c;
 }
 
-function dropClip(i) {
-  const c = clips[i];
-  if (!c) return;
+// Its address, changed by an edit: a clip made again can keep a name the
+// browser already holds the old video under.
+function clipSrc(c) { return c.v ? `${c.url}?v=${c.v}` : c.url; }
+
+// A clip made again. True when it is the one in the player, which then plays it.
+function showEdited(c, updated, said) {
+  const now = patchClip(c, { ...updated, v: Date.now() });
+  toast(said);
+  if (!now || !inPlayer(c)) return false;
+  vid.src = clipSrc(now);
+  $("pDownload").href = updated.url;
+  $("pDownload").setAttribute("download", updated.file);
+  vid.play().catch(() => {});
+  return true;
+}
+function editFailed(c, id, e) {
+  if (inPlayer(c)) $(id).innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  else toast(e.message, true);
+}
+
+function dropClip(c) {
+  const i = clips.indexOf(c);
+  if (i < 0) return;
   const run = runs.find((r) => r.id === jobOf(c));
   if (run) run.clips = run.clips.filter((x) => x !== c);
   runs = runs.filter((r) => r.clips.length);
@@ -6231,30 +6247,25 @@ $("tApply").onclick = async () => {
   const c = clips[cur];
   if (!c || !trim) return;
   $("tApply").disabled = true;
-  busy(true, "Re-cutting from the source…");
+  busy(c, "Re-cutting from the source…");
   $("tMsg").innerHTML = "";
   vid.pause();
   try {
     const updated = await api(
       `/api/jobs/${encodeURIComponent(jobOf(c))}/clips/${encodeURIComponent(c.file)}/trim`,
       json("POST", { start: trim.start, end: trim.end, mute: $("tMute").checked }));
-    patchClip(cur, updated);
-    renderWhy(clips[cur]);
-    $("pCapBtn").classList.toggle("hidden", !canFixCaptions(clips[cur]));
-    // Cache-bust: the new render can reuse a name the browser already holds.
-    vid.src = `${updated.url}?v=${Date.now()}`;
-    $("pMeta").textContent =
-      `${clock(updated.start_time)} → ${clock(updated.end_time)} · ${updated.duration}s`
-      + (updated.muted ? " · muted" : "");
-    $("pDownload").href = updated.url;
-    $("pDownload").setAttribute("download", updated.file);
-    vid.play().catch(() => {});
-    toast("Clip re-cut.");
-    $("player").classList.remove("trim-on");
+    if (showEdited(c, updated, "Clip re-cut.")) {
+      renderWhy(clips[cur]);
+      $("pCapBtn").classList.toggle("hidden", !canFixCaptions(clips[cur]));
+      $("pMeta").textContent =
+        `${clock(updated.start_time)} → ${clock(updated.end_time)} · ${updated.duration}s`
+        + (updated.muted ? " · muted" : "");
+      $("player").classList.remove("trim-on");
+    }
   } catch (e) {
-    $("tMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    editFailed(c, "tMsg", e);
   } finally {
-    busy(false);
+    busy(c);
     $("tApply").disabled = false;
   }
 };
@@ -6376,7 +6387,7 @@ $("pSave").onclick = async () => {
     const d = await api(
       `/api/jobs/${encodeURIComponent(jobOf(c))}/clips/${encodeURIComponent(c.file)}/save`,
       json("POST", { name: ((c.seo && c.seo.title) || c.title || "short").slice(0, 60) }));
-    patchClip(cur, { saved_to: d.path });
+    patchClip(c, { saved_to: d.path });
     toast(`Saved to ${d.path}`);
   } catch (e) {
     toast(e.message, true);
@@ -6392,7 +6403,7 @@ $("pDelete").onclick = () => {
     async () => {
       try {
         await deleteClipFile(c);
-        dropClip(cur);
+        dropClip(c);
         toast("Clip deleted.");
         if (!clips.length) { closePlayer(); closeMini(); return; }
         openPlayer(Math.min(cur, clips.length - 1));
