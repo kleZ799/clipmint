@@ -11,6 +11,8 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from .. import user_config
+
 MAX_BYTES = 10 * 1024 * 1024    # a day of speech is well under this
 
 _TIME = r"(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?"
@@ -95,17 +97,17 @@ def attach(video_path: str, raw: bytes) -> Dict:
     # Beside the video, which is looked in first: a transcript left in the
     # clips folder by another video of the same name must not be written over.
     _write_srt_cache(video_path, {"segments": found["segments"]},
-                     cache_path=Path(video_path).with_suffix(".srt"))
+                     cache_path=user_config.side_file(video_path, ".srt"))
     return {"lines": len(found["segments"]), "warning": found["warning"]}
 
 
 def _forget_ranking(video_path: str) -> None:
     # The saved ranking is matched on the video's length, not on its words, so
     # it would answer for a transcript it never read.
-    Path(video_path).with_suffix(".highlights.json").unlink(missing_ok=True)
+    user_config.side_file(video_path, ".highlights.json").unlink(missing_ok=True)
 
 
 def detach(video_path: str) -> None:
     _forget_ranking(video_path)
     for suffix in (".srt", ".lang"):
-        Path(video_path).with_suffix(suffix).unlink(missing_ok=True)
+        user_config.side_file(video_path, suffix).unlink(missing_ok=True)

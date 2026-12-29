@@ -749,7 +749,7 @@ class JobStore:
             downloads = user_config.source_dir().resolve()
         except Exception:
             downloads = None
-        if (src and downloads and _inside(src, downloads)
+        if (src and downloads and _inside(src, downloads) and not user_config.is_picked(src)
                 and not any(o.source_path and Path(o.source_path) == src for o in others)):
             # The video, and what was made from it beside it: the transcript,
             # the ranking checkpoint, half-finished download pieces.
@@ -1604,7 +1604,7 @@ class JobStore:
             # Beside the video, next to its .srt, so resuming works the same
             # way transcript reuse already does: point at the same source and
             # the work you already paid for is still there.
-            checkpoint = Path(source_path).with_suffix(".highlights.json")
+            checkpoint = user_config.side_file(source_path, ".highlights.json")
             # What was asked for, as the groups pick() fills first. A single
             # brief is a group of its own, so the signals and the judge can
             # reorder the moments that fit it, but never put a loud one that
@@ -1848,7 +1848,7 @@ def _clip_words(job: Job, clip: Dict) -> str:
     if job.source_path and start is not None and end is not None:
         stem = Path(job.source_path).stem
         for candidate in (
-            Path(job.source_path).with_suffix(".srt"),
+            user_config.side_file(job.source_path, ".srt"),
             user_config.source_dir() / f"{stem}.srt",
         ):
             if not candidate.exists():

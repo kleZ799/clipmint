@@ -898,9 +898,7 @@ async def match_style(req: StyleRequest) -> dict:
     if re.match(r"https?://", source, re.I):
         pass
     else:
-        try:
-            Path(source).resolve().relative_to(UPLOAD_DIR.resolve())
-        except ValueError:
+        if not _chosen_here(Path(source)):
             raise HTTPException(400, "Paste a link to a video, or choose its file.")
         if not Path(source).is_file():
             raise HTTPException(404, "That file is gone. Choose it again.")
@@ -2168,6 +2166,30 @@ def _disk_error(e: OSError, size: int = 0) -> str:
     return f"The video couldn't be saved to {UPLOAD_DIR.resolve()}: {e.strerror or e}"
 
 
+def use_in_place(path: str) -> dict:
+    """Run from a video where it is, answering as /api/upload does.
+
+    Called by the app's own window, never over HTTP: a web page must not get to
+    choose which files on this computer are read.
+    """
+    from shorts_generator import user_config
+
+    video = Path(path).resolve()
+    if video.suffix.lower() not in VIDEO_SUFFIXES or not video.is_file():
+        raise ValueError("not a video")
+    user_config.pick(video)
+    return {"type": "video", "source": str(video), "name": video.name,
+            "size": video.stat().st_size}
+
+
+def _chosen_here(path: Path) -> bool:
+    """Whether a file came from the person choosing it: copied in, or picked."""
+    from shorts_generator import user_config
+
+    path = path.resolve()
+    return path.is_relative_to(UPLOAD_DIR.resolve()) or user_config.is_picked(path)
+
+
 async def _video_in_form(request: Request):
     """Yield the bytes of the one file in an upload form, as they arrive.
 
@@ -2242,13 +2264,9 @@ async def upload(request: Request, name: str) -> dict:
 
 
 def _uploaded_video(source: str) -> Path:
-    """The copied video a subtitle file is for. Nothing outside the upload folder."""
+    """The chosen video a subtitle file is for. Nothing else on the computer."""
     path = Path(source).resolve()
-    try:
-        path.relative_to(UPLOAD_DIR.resolve())
-    except ValueError:
-        path = None
-    if path is None or path.suffix.lower() not in VIDEO_SUFFIXES or not path.is_file():
+    if not _chosen_here(path) or path.suffix.lower() not in VIDEO_SUFFIXES or not path.is_file():
         raise HTTPException(400, "Add the video file first, then its .srt.")
     if any(j["status"] in ("queued", "running") and j["source"] == str(path)
            for j in STORE.list()):
